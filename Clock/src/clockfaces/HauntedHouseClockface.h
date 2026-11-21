@@ -101,11 +101,11 @@ class HauntedHouseClockface : public IClockface {
     struct Skeleton {
       SkeletonPhase phase = SKEL_HIDDEN;
       SkeletonRoute route = ROUTE_DOOR_TO_RIGHT;
-      float x = 22.0f;
+      float x = 23.0f;
       float speed = 7.2f;
       float animPhase = 0.0f;
       float stateTimer = 0.0f;
-      float pauseAtX = 48.0f;
+      float pauseAtX = 49.0f;
       bool hasPaused = false;
       int8_t dir = 1;
       uint8_t nextRouteIndex = 0;
@@ -113,9 +113,9 @@ class HauntedHouseClockface : public IClockface {
 
     struct Ghost {
       bool active = false;
-      float x = 43.0f;
-      float baseX = 43.0f;
-      float y = 45.0f;
+      float x = 44.0f;
+      float baseX = 44.0f;
+      float y = 46.0f;
       float phase = 0.0f;
       float alpha = 0.0f;
     };
