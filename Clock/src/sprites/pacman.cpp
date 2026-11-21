@@ -82,7 +82,7 @@ void Pacman::setState(State state) {
 
   if (state == INVENCIBLE) {
     invencibleTimeout = millis();
-    randomSeed(millis());
+    randomSeed(esp_random());
   }
 
   _state = state;

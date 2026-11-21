@@ -27,6 +27,7 @@ class HourglassClockface : public IClockface {
     CWDateTime *_dateTime = nullptr;
 
     unsigned long _lastFrameMillis = 0;
+    bool _hasLastFrame = false;
     unsigned long _secStartMillis = 0;
     int _lastSecond = -1;
     int _lastHour12 = -1;

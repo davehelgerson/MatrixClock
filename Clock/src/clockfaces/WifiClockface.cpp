@@ -302,7 +302,7 @@ WifiClockface::WifiClockface(Adafruit_GFX *display,
 
 WifiClockface::~WifiClockface()
 {
-  teardown();
+  stopServices();
 }
 
 void WifiClockface::setup(CWDateTime *dateTime)
@@ -372,9 +372,8 @@ void WifiClockface::update()
   }
 }
 
-void WifiClockface::teardown()
+void WifiClockface::stopServices()
 {
-  bool wasActive = _active;
   _active = false;
 
   if (_server) {
@@ -390,10 +389,37 @@ void WifiClockface::teardown()
   WiFi.softAPdisconnect(true);
   WiFi.disconnect(true);
   WiFi.mode(WIFI_OFF);
+}
+
+void WifiClockface::teardown()
+{
+  bool wasActive = _active;
+  stopServices();
 
   if (wasActive && _display) {
     _display->fillScreen(COLOR_BG);
   }
+}
+
+String WifiClockface::buildCardPage(const char *title, const String &bodyHtml,
+                                    const char *backHref, const char *backLabel)
+{
+  String page;
+  page.reserve(bodyHtml.length() + 512);
+  page += "<!DOCTYPE html><html><head><meta charset='utf-8'>"
+          "<meta name='viewport' content='width=device-width,initial-scale=1'><title>";
+  page += title;
+  page += "</title><style>body{font-family:sans-serif;background:#0f172a;color:#e2e8f0;padding:20px;display:flex;justify-content:center}"
+          ".card{max-width:420px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:20px}"
+          "a{display:inline-block;margin-top:16px;padding:10px 14px;background:#0284c7;color:#fff;text-decoration:none;border-radius:8px}</style>"
+          "</head><body><div class='card'>";
+  page += bodyHtml;
+  page += "<a href='";
+  page += backHref;
+  page += "'>";
+  page += backLabel;
+  page += "</a></div></body></html>";
+  return page;
 }
 
 void WifiClockface::handleRoot()
@@ -401,7 +427,9 @@ void WifiClockface::handleRoot()
   String dummyPass;
   WifiConfig::load(_savedSsid, dummyPass);
 
-  String html = FPSTR(INDEX_HTML);
+  String html;
+  html.reserve(sizeof(INDEX_HTML) + 2048);
+  html = FPSTR(INDEX_HTML);
   String savedLabel = (_savedSsid.length() > 0) ? escapeHtml(_savedSsid) : String("Not configured");
   html.replace("__SAVED_SSID__", savedLabel);
   html.replace("__SAVED_SSID_ATTR__", escapeHtml(_savedSsid));
@@ -530,30 +558,21 @@ void WifiClockface::handleSave()
   }
   _dirtyDisplay = true;
 
-  String page = "<!DOCTYPE html><html><head><meta charset='utf-8'>"
-                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-                "<title>WiFi Saved</title>"
-                "<style>body{font-family:sans-serif;background:#0f172a;color:#e2e8f0;padding:20px;display:flex;justify-content:center}"
-                ".card{max-width:420px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:20px}"
-                "a{display:inline-block;margin-top:16px;padding:10px 14px;background:#0284c7;color:#fff;text-decoration:none;border-radius:8px}</style>"
-                "</head><body><div class='card'>";
-
+  String body;
   if (connected) {
-    page += "<h2 style='color:#4ade80;margin-top:0'>Saved &amp; Connected!</h2>";
-    page += "<p>Network: <strong>" + escapeHtml(ssid) + "</strong></p>";
-    page += "<p>IP Address: <code>" + escapeHtml(staIp) + "</code></p>";
-    page += "<p>Clock NTP sync: <strong>" + String(ntpSynced ? "Updated" : "Pending") + "</strong></p>";
-    page += "<p>Clock display time: <strong>" + escapeHtml(formatClockTime()) + "</strong></p>";
+    body += "<h2 style='color:#4ade80;margin-top:0'>Saved &amp; Connected!</h2>";
+    body += "<p>Network: <strong>" + escapeHtml(ssid) + "</strong></p>";
+    body += "<p>IP Address: <code>" + escapeHtml(staIp) + "</code></p>";
+    body += "<p>Clock NTP sync: <strong>" + String(ntpSynced ? "Updated" : "Pending") + "</strong></p>";
+    body += "<p>Clock display time: <strong>" + escapeHtml(formatClockTime()) + "</strong></p>";
   } else {
-    page += "<h2 style='color:#fbbf24;margin-top:0'>Credentials Saved</h2>";
-    page += "<p>Saved network: <strong>" + escapeHtml(ssid) + "</strong></p>";
-    page += "<p>Could not confirm connection within 8 seconds. Double-check the password or switch away from Settings when done.</p>";
+    body += "<h2 style='color:#fbbf24;margin-top:0'>Credentials Saved</h2>";
+    body += "<p>Saved network: <strong>" + escapeHtml(ssid) + "</strong></p>";
+    body += "<p>Could not confirm connection within 8 seconds. Double-check the password or switch away from Settings when done.</p>";
   }
+  body += "<p style='color:#94a3b8;font-size:.9rem'>Turn the dial to any clock face when finished to turn off the WiFi antenna.</p>";
 
-  page += "<p style='color:#94a3b8;font-size:.9rem'>Turn the dial to any clock face when finished to turn off the WiFi antenna.</p>";
-  page += "<a href='/'>Back to Settings</a></div></body></html>";
-
-  _server->send(200, "text/html", page);
+  _server->send(200, "text/html", buildCardPage("WiFi Saved", body, "/", "Back to Settings"));
 }
 
 namespace {
@@ -623,21 +642,13 @@ void WifiClockface::handleDisplay()
   String dimLabel = String(normalizedDim) + " min";
   String offLabel = String(normalizedOff) + " min";
 
-  String page = "<!DOCTYPE html><html><head><meta charset='utf-8'>"
-                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-                "<title>Settings Saved</title>"
-                "<style>body{font-family:sans-serif;background:#0f172a;color:#e2e8f0;padding:20px;display:flex;justify-content:center}"
-                ".card{max-width:420px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:20px}"
-                "a{display:inline-block;margin-top:16px;padding:10px 14px;background:#0284c7;color:#fff;text-decoration:none;border-radius:8px}</style>"
-                "</head><body><div class='card'>"
-                "<h2 style='color:#4ade80;margin-top:0'>Display &amp; Power Saved</h2>"
+  String body = "<h2 style='color:#4ade80;margin-top:0'>Display &amp; Power Saved</h2>"
                 "<p>Dial orientation: <strong>" + String(degLabel) + "</strong></p>"
                 "<p>Dim clock after: <strong>" + dimLabel + "</strong></p>"
                 "<p>Turn display off after: <strong>" + offLabel + "</strong></p>"
-                "<p style='color:#94a3b8;font-size:.9rem'>Changes applied immediately and saved permanently across reboots.</p>"
-                "<a href='/'>Back to Settings</a></div></body></html>";
+                "<p style='color:#94a3b8;font-size:.9rem'>Changes applied immediately and saved permanently across reboots.</p>";
 
-  _server->send(200, "text/html", page);
+  _server->send(200, "text/html", buildCardPage("Settings Saved", body, "/", "Back to Settings"));
 }
 
 bool WifiClockface::syncNtpWithCredentials(const String &ssid, const String &password,
@@ -649,7 +660,16 @@ bool WifiClockface::syncNtpWithCredentials(const String &ssid, const String &pas
 
   unsigned long start = millis();
   while (WiFi.status() != WL_CONNECTED && (millis() - start) < timeoutMs) {
-    delay(100);
+    if (_dnsServer) {
+      _dnsServer->processNextRequest();
+    }
+    unsigned long now = millis();
+    if (now - _lastAnimMillis >= ANIM_INTERVAL_MS) {
+      _lastAnimMillis = now;
+      _animFrame = (_animFrame + 1) % 4;
+      drawAntennaIcon(_animFrame);
+    }
+    vTaskDelay(pdMS_TO_TICKS(50));
   }
 
   connectedOut = (WiFi.status() == WL_CONNECTED);
@@ -713,21 +733,13 @@ void WifiClockface::handleMessages()
   _statusColor = COLOR_GREEN;
   _dirtyDisplay = true;
 
-  String page = "<!DOCTYPE html><html><head><meta charset='utf-8'>"
-                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-                "<title>Message Settings Saved</title>"
-                "<style>body{font-family:sans-serif;background:#0f172a;color:#e2e8f0;padding:20px;display:flex;justify-content:center}"
-                ".card{max-width:420px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:20px}"
-                "a{display:inline-block;margin-top:16px;padding:10px 14px;background:#0284c7;color:#fff;text-decoration:none;border-radius:8px}</style>"
-                "</head><body><div class='card'>"
-                "<h2 style='color:#4ade80;margin-top:0'>Message Settings Saved!</h2>"
+  String body = "<h2 style='color:#4ade80;margin-top:0'>Message Settings Saved!</h2>"
                 "<p>Menu Name: <strong>" + escapeHtml(WifiConfig::loadMessagesMenuName()) + "</strong></p>"
                 "<p>Top Text: <strong>" + escapeHtml(topText) + "</strong></p>"
                 "<p>Bottom Text: <strong>" + escapeHtml(botText) + "</strong></p>"
-                "<p>Sayings saved: <strong>" + String(sayings.size()) + "</strong></p>"
-                "<a href='/?tab=messages'>Back to Message Settings</a></div></body></html>";
+                "<p>Sayings saved: <strong>" + String(sayings.size()) + "</strong></p>";
 
-  _server->send(200, "text/html", page);
+  _server->send(200, "text/html", buildCardPage("Message Settings Saved", body, "/?tab=messages", "Back to Message Settings"));
 }
 
 void WifiClockface::handleFaces()
@@ -751,18 +763,11 @@ void WifiClockface::handleFaces()
   _statusColor = COLOR_GREEN;
   _dirtyDisplay = true;
 
-  String page = "<!DOCTYPE html><html><head><meta charset='utf-8'>"
-                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-                "<title>Menu Faces Saved</title>"
-                "<style>body{font-family:sans-serif;background:#0f172a;color:#e2e8f0;padding:20px;display:flex;justify-content:center}"
-                ".card{max-width:420px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:20px}"
-                "a{display:inline-block;margin-top:16px;padding:10px 14px;background:#0284c7;color:#fff;text-decoration:none;border-radius:8px}</style>"
-                "</head><body><div class='card'>"
-                "<h2 style='color:#4ade80;margin-top:0'>Menu Faces Saved!</h2>"
-                "<p>Enabled clock faces: <strong>" + String(enabledCount) + " of " + String(ClockfaceRegistry::SELECTABLE_COUNT) + "</strong> (+ Settings)</p>"
-                "<a href='/?tab=faces'>Back to Faces Settings</a></div></body></html>";
+  String body = "<h2 style='color:#4ade80;margin-top:0'>Menu Faces Saved!</h2>"
+                "<p>Enabled clock faces: <strong>" + String(enabledCount) + " of " +
+                String(ClockfaceRegistry::SELECTABLE_COUNT) + "</strong> (+ Settings)</p>";
 
-  _server->send(200, "text/html", page);
+  _server->send(200, "text/html", buildCardPage("Menu Faces Saved", body, "/?tab=faces", "Back to Faces Settings"));
 }
 
 void WifiClockface::handleTimeZone()
@@ -817,21 +822,13 @@ void WifiClockface::handleTimeZone()
     syncMsg = "Saved. Connect WiFi above or restart once WiFi is configured to sync the clock.";
   }
 
-  String page = "<!DOCTYPE html><html><head><meta charset='utf-8'>"
-                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-                "<title>Time Zone Saved</title>"
-                "<style>body{font-family:sans-serif;background:#0f172a;color:#e2e8f0;padding:20px;display:flex;justify-content:center}"
-                ".card{max-width:420px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:20px}"
-                "a{display:inline-block;margin-top:16px;padding:10px 14px;background:#0284c7;color:#fff;text-decoration:none;border-radius:8px}</style>"
-                "</head><body><div class='card'>"
-                "<h2 style='color:#4ade80;margin-top:0'>Time Zone Saved</h2>"
+  String body = "<h2 style='color:#4ade80;margin-top:0'>Time Zone Saved</h2>"
                 "<p>Clock display time: <strong>" + clockTimeStr + "</strong></p>"
                 "<p>Time zone: <strong>" + tzLabel + "</strong></p>"
                 "<p>Daylight Saving Time: <strong>" + dstLabel + "</strong></p>"
-                "<p>" + syncMsg + "</p>"
-                "<a href='/'>Back to Settings</a></div></body></html>";
+                "<p>" + syncMsg + "</p>";
 
-  _server->send(200, "text/html", page);
+  _server->send(200, "text/html", buildCardPage("Time Zone Saved", body, "/", "Back to Settings"));
 }
 
 String WifiClockface::formatClockTime() const

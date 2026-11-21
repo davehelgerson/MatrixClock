@@ -1,40 +1,34 @@
 #include "DadClockface.h"
 #include "ClockfaceCommon.h"
-#include "../core/Locator.h"
 #include "../core/WifiConfig.h"
 
 namespace {
-  const uint16_t DAD_BG            = 0x0000;
-  const uint16_t DAD_CLOCK_COLOR   = 0xFFFF;
-  const uint16_t DAD_LABEL_COLOR   = 0xFED6; // Warm cream-gold
-  const uint16_t DAD_COLORS[]      = {
-    0x07FF, // Cyan
-    0xFFE0, // Gold
-    0xFD20, // Orange
-    0xF81F, // Pink
-    0x07E0, // Green
-    0x5DFF  // Sky blue
-  };
-  const uint8_t DAD_COLOR_COUNT    = sizeof(DAD_COLORS) / sizeof(DAD_COLORS[0]);
-  const uint8_t  DAD_TEXT_SCALE    = 1;
-  const int16_t  DAD_CHAR_W        = 6 * DAD_TEXT_SCALE;
-  const int16_t  DAD_CHAR_H        = 8 * DAD_TEXT_SCALE;
-  const int16_t  DAD_SCROLL_Y      = 28;
-  const uint16_t DAD_SCROLL_MS     = 35;
-  const uint16_t DAD_CLOCK_POLL_MS = 500;
-}
+const uint16_t DAD_BG            = 0x0000;
+const uint16_t DAD_CLOCK_COLOR   = 0xFFFF;
+const uint16_t DAD_LABEL_COLOR   = 0xFED6; // Warm cream-gold
+const uint16_t DAD_COLORS[]      = {
+  0x07FF, // Cyan
+  0xFFE0, // Gold
+  0xFD20, // Orange
+  0xF81F, // Pink
+  0x07E0, // Green
+  0x5DFF  // Sky blue
+};
+const uint8_t DAD_COLOR_COUNT    = sizeof(DAD_COLORS) / sizeof(DAD_COLORS[0]);
+const uint8_t  DAD_TEXT_SCALE    = 1;
+const int16_t  DAD_CHAR_W        = 6 * DAD_TEXT_SCALE;
+const int16_t  DAD_CHAR_H        = 8 * DAD_TEXT_SCALE;
+const int16_t  DAD_SCROLL_Y      = 28;
+const uint16_t DAD_SCROLL_MS     = 35;
+const uint16_t DAD_CLOCK_POLL_MS = 500;
+}  // namespace
 
-Clockface5::Clockface5(Adafruit_GFX* display)
-    : _display(display), _dateTime(nullptr), _msgIndex(-1),
-      _scrollX(64), _msgWidth(0), _msgColor(DAD_COLORS[0]),
-      _lastScrollMillis(0), _lastClockMillis(0),
-      _lastHour(-1), _lastMinute(-1), _lastIsAM(true)
+DadClockface::DadClockface(Adafruit_GFX* display)
+    : _display(display), _msgColor(DAD_COLORS[0])
 {
-  Locator::provide(display);
-  Locator::provide(&eventBus);
 }
 
-void Clockface5::setup(CWDateTime *dateTime)
+void DadClockface::setup(CWDateTime *dateTime)
 {
   _dateTime = dateTime;
   randomSeed(esp_random());
@@ -46,8 +40,9 @@ void Clockface5::setup(CWDateTime *dateTime)
     WifiConfig::loadDefaultMessages(_sayings);
   }
 
-  auto* d = Locator::getDisplay();
-  d->fillRect(0, 0, 64, 64, DAD_BG);
+  if (_display) {
+    _display->fillRect(0, 0, 64, 64, DAD_BG);
+  }
 
   _lastHour = -1;
   _lastMinute = -1;
@@ -58,37 +53,46 @@ void Clockface5::setup(CWDateTime *dateTime)
   pickNextMessage();
 
   _lastScrollMillis = millis();
-  _lastClockMillis = millis();
+  _lastClockMillis = _lastScrollMillis;
 }
 
-void Clockface5::drawLabels()
+void DadClockface::teardown()
 {
-  auto* d = Locator::getDisplay();
-  d->setFont(nullptr);
-  d->setTextWrap(false);
-  d->setTextSize(1);
-  d->setTextColor(DAD_LABEL_COLOR, DAD_BG);
-
-  // Upper-left header in crisp 5x7 font
-  d->setCursor(2, 2);
-  d->print(_topText);
-
-  // Lower-right footer in crisp 5x7 font
-  if (_bottomText == "- Dad") {
-    d->fillRect(39, 58, 4, 1, DAD_LABEL_COLOR);
-    d->setCursor(45, 55);
-    d->print("Dad");
-  } else {
-    int16_t footerX = 63 - (int16_t)_bottomText.length() * DAD_CHAR_W;
-    if (footerX < 33) footerX = 33;
-    d->setCursor(footerX, 55);
-    d->print(_bottomText);
+  _lastHour = -1;
+  _lastMinute = -1;
+  if (_display) {
+    _display->fillRect(0, 0, 64, 64, DAD_BG);
   }
 }
 
-void Clockface5::pickNextMessage()
+void DadClockface::drawLabels()
 {
-  int16_t msgCount = (int16_t)_sayings.size();
+  if (!_display) return;
+  _display->setFont(nullptr);
+  _display->setTextWrap(false);
+  _display->setTextSize(1);
+  _display->setTextColor(DAD_LABEL_COLOR, DAD_BG);
+
+  // Upper-left header in crisp 5x7 font
+  _display->setCursor(2, 2);
+  _display->print(_topText);
+
+  // Lower-right footer in crisp 5x7 font
+  if (_bottomText == "- Dad") {
+    _display->fillRect(39, 58, 4, 1, DAD_LABEL_COLOR);
+    _display->setCursor(45, 55);
+    _display->print("Dad");
+  } else {
+    int16_t footerX = 63 - static_cast<int16_t>(_bottomText.length()) * DAD_CHAR_W;
+    if (footerX < 33) footerX = 33;
+    _display->setCursor(footerX, 55);
+    _display->print(_bottomText);
+  }
+}
+
+void DadClockface::pickNextMessage()
+{
+  int16_t msgCount = static_cast<int16_t>(_sayings.size());
   if (msgCount <= 0) {
     _msgIndex = 0;
     _msgWidth = 0;
@@ -111,88 +115,65 @@ void Clockface5::pickNextMessage()
     nextColorIdx = (nextColorIdx + 1) % DAD_COLOR_COUNT;
   }
   _msgColor = DAD_COLORS[nextColorIdx];
-  _msgWidth = (int16_t)_sayings[_msgIndex].length() * DAD_CHAR_W;
+  _msgWidth = static_cast<int16_t>(_sayings[_msgIndex].length()) * DAD_CHAR_W;
   _scrollX = 64;
 }
 
-void Clockface5::updateClock()
+void DadClockface::updateClock()
 {
-  if (!_dateTime) return;
+  if (!_display || !_dateTime) return;
 
   TimeSnapshot snap = _dateTime->snapshot();
-  int h24 = snap.hour;
-  int minute = snap.minute;
-  bool am = snap.isAM;
-  int h12 = h24 % 12;
+  int h12 = snap.hour % 12;
   if (h12 == 0) h12 = 12;
 
-  if (h12 == _lastHour && minute == _lastMinute && am == _lastIsAM) {
+  if (h12 == _lastHour && snap.minute == _lastMinute && snap.isAM == _lastIsAM) {
     return;
   }
-  _lastHour = h12;
-  _lastMinute = minute;
-  _lastIsAM = am;
+  _lastHour = static_cast<int8_t>(h12);
+  _lastMinute = static_cast<int8_t>(snap.minute);
+  _lastIsAM = snap.isAM;
 
-  auto* d = Locator::getDisplay();
-  d->fillRect(0, 55, 32, 9, DAD_BG);
-
-  int16_t x = 2;
-  const int16_t y = 57;
-
-  if (h12 >= 10) {
-    drawCompactClockDigit(d, h12 / 10, x, y, DAD_CLOCK_COLOR, 1);
-    x += 4;
-  }
-  drawCompactClockDigit(d, h12 % 10, x, y, DAD_CLOCK_COLOR, 1);
-  x += 4;
-
-  d->drawPixel(x, y + 1, DAD_CLOCK_COLOR);
-  d->drawPixel(x, y + 3, DAD_CLOCK_COLOR);
-  x += 2;
-
-  drawCompactClockDigit(d, minute / 10, x, y, DAD_CLOCK_COLOR, 1);
-  x += 4;
-  drawCompactClockDigit(d, minute % 10, x, y, DAD_CLOCK_COLOR, 1);
-  x += 5;
-
-  drawAmPm(d, am, x, y, DAD_CLOCK_COLOR);
+  _display->fillRect(0, 55, 32, 9, DAD_BG);
+  drawCompactTime12h(_display, snap.hour, snap.minute, snap.isAM, 2, 57, DAD_CLOCK_COLOR, DAD_CLOCK_COLOR);
 }
 
-void Clockface5::drawScrollingMessage()
+void DadClockface::drawScrollingMessage()
 {
-  auto* d = Locator::getDisplay();
-  d->setFont(nullptr);
-  d->setTextWrap(false);
-  d->setTextSize(1);
+  if (!_display) return;
+  _display->setFont(nullptr);
+  _display->setTextWrap(false);
+  _display->setTextSize(1);
 
-  if (_sayings.empty() || _msgIndex < 0 || _msgIndex >= (int16_t)_sayings.size()) return;
+  if (_sayings.empty() || _msgIndex < 0 || _msgIndex >= static_cast<int16_t>(_sayings.size())) return;
   const String &msg = _sayings[_msgIndex];
   size_t len = msg.length();
 
   for (size_t i = 0; i < len; i++) {
-    int16_t charX = _scrollX + (int16_t)i * DAD_CHAR_W;
+    int16_t charX = _scrollX + static_cast<int16_t>(i) * DAD_CHAR_W;
     if (charX + DAD_CHAR_W <= 0) continue;
     if (charX >= 64) break;
-    d->drawChar(charX, DAD_SCROLL_Y, (unsigned char)msg[i], _msgColor, DAD_BG, DAD_TEXT_SCALE, DAD_TEXT_SCALE);
+    _display->drawChar(charX, DAD_SCROLL_Y, static_cast<unsigned char>(msg[i]),
+                       _msgColor, DAD_BG, DAD_TEXT_SCALE, DAD_TEXT_SCALE);
   }
 
   int16_t trailX = _scrollX + _msgWidth;
   if (trailX >= 0 && trailX < 64) {
-    d->drawFastVLine(trailX, DAD_SCROLL_Y, DAD_CHAR_H, DAD_BG);
+    _display->drawFastVLine(trailX, DAD_SCROLL_Y, DAD_CHAR_H, DAD_BG);
   }
 }
 
-void Clockface5::update()
+void DadClockface::update()
 {
-  if (!_dateTime) return;
+  if (!_display || !_dateTime) return;
 
   unsigned long now = millis();
-  if ((unsigned long)(now - _lastClockMillis) >= DAD_CLOCK_POLL_MS) {
+  if ((now - _lastClockMillis) >= DAD_CLOCK_POLL_MS) {
     _lastClockMillis = now;
     updateClock();
   }
 
-  if ((unsigned long)(now - _lastScrollMillis) >= DAD_SCROLL_MS) {
+  if ((now - _lastScrollMillis) >= DAD_SCROLL_MS) {
     _lastScrollMillis = now;
     _scrollX--;
     if (_scrollX < -_msgWidth) {
@@ -202,4 +183,3 @@ void Clockface5::update()
     }
   }
 }
-

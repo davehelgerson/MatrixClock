@@ -34,6 +34,7 @@ class StarsClockface : public IClockface {
     Adafruit_GFX *_display;
     Star _stars[MAX_STARS];
     unsigned long _lastFrameMillis = 0;
+    bool _hasLastFrame = false;
     unsigned long _lastSpawnMillis = 0;
 
     void spawnStar(Star &star);

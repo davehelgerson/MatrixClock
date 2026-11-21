@@ -58,6 +58,9 @@ class WifiClockface : public IClockface {
     static String escapeHtml(const String &src);
     static String escapeJson(const String &src);
     static String buildScanJson();
+    static String buildCardPage(const char *title, const String &bodyHtml,
+                                const char *backHref, const char *backLabel);
+    void stopServices();
     String formatClockTime() const;
     bool syncNtpWithCredentials(const String &ssid, const String &password,
                                 unsigned long timeoutMs, bool &connectedOut,
@@ -69,6 +72,8 @@ class WifiClockface : public IClockface {
                   PowerTimeoutCallback onPowerTimeoutsChanged = nullptr,
                   MenuSettingsCallback onMenuSettingsChanged = nullptr);
     ~WifiClockface() override;
+    WifiClockface(const WifiClockface &) = delete;
+    WifiClockface &operator=(const WifiClockface &) = delete;
 
     void setup(CWDateTime *dateTime) override;
     void update() override;

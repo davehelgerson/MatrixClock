@@ -114,6 +114,7 @@ void HourglassClockface::setup(CWDateTime *dateTime)
 {
   _dateTime = dateTime;
   _lastFrameMillis = 0;
+  _hasLastFrame = false;
   _secStartMillis = millis();
   _lastSecond = -1;
   _lastHour12 = -1;
@@ -260,23 +261,7 @@ void HourglassClockface::drawTime(int hour24, int minute, bool isAM, bool force)
 
   // Clear lower-left time area
   _display->fillRect(0, 55, 34, 9, COLOR_BLACK);
-
-  int16_t x = 2;
-  const int16_t y = 57;
-  if (h12 >= 10) {
-    drawCompactClockDigit(_display, h12 / 10, x, y, COLOR_TIME, 1);
-    x += 4;
-  }
-  drawCompactClockDigit(_display, h12 % 10, x, y, COLOR_TIME, 1);
-  x += 4;
-  _display->drawPixel(x, y + 1, COLOR_TIME);
-  _display->drawPixel(x, y + 3, COLOR_TIME);
-  x += 2;
-  drawCompactClockDigit(_display, minute / 10, x, y, COLOR_TIME, 1);
-  x += 4;
-  drawCompactClockDigit(_display, minute % 10, x, y, COLOR_TIME, 1);
-  x += 5;
-  drawAmPm(_display, isAM, x, y, COLOR_AMPM);
+  drawCompactTime12h(_display, hour24, minute, isAM, 2, 57, COLOR_TIME, COLOR_AMPM);
 }
 
 void HourglassClockface::update()
@@ -284,10 +269,11 @@ void HourglassClockface::update()
   if (!_display || !_dateTime) return;
 
   unsigned long now = millis();
-  if (_lastFrameMillis != 0 && (now - _lastFrameMillis) < FRAME_INTERVAL_MS) {
+  if (_hasLastFrame && (now - _lastFrameMillis) < FRAME_INTERVAL_MS) {
     return;
   }
   _lastFrameMillis = now;
+  _hasLastFrame = true;
   ++_animTick;
 
   TimeSnapshot snap = _dateTime->snapshot();

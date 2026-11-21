@@ -156,12 +156,7 @@ void PipesClockface::drawJoint(int8_t gx, int8_t gy, PipeStyle style)
   int16_t py = gy * CELL_PX;
 
   uint16_t bright, dark;
-  if (style == STYLE_CANDY) {
-    bright = COLOR_RED;
-    dark   = 0x9000;
-  } else {
-    getStyleColors(style, bright, dark);
-  }
+  getStyleColors(style, bright, dark);
 
   // 4x4 corner-clipped spherical joint with top-left specular highlight
   _display->drawPixel(px + 1, py + 0, bright);

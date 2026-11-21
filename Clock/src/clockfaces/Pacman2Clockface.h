@@ -39,10 +39,6 @@ class Pacman2Clockface : public IClockface {
 
     Ghost _ghosts[GHOST_COUNT];
 
-    const char* _weekDayNames[7] = {"SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"};
-    const char* _monthWords = "JAN\0FEB\0MAR\0APR\0MAY\0JUN\0JUL\0AUG\0SEP\0OCT\0NOV\0DEC\0";
-    char monthTemp[4] = "\0";
-
     enum MapBlock {
       EMPTY = 0,
       FOOD = 1,
@@ -50,34 +46,14 @@ class Pacman2Clockface : public IClockface {
       GATE = 3,
       SUPER_FOOD = 4,
       CLOCK = 5,
-      GHOST = 6,
       PACMAN = 7,
       OUT_OF_MAP = 99
     };
 
-    const byte _MAP_CONST[12][12] = {
-      {4,1,1,1,1,1,1,1,1,1,1,4},
-      {1,2,2,1,2,2,2,2,1,2,2,1},
-      {1,1,1,1,1,2,2,1,1,1,1,1},
-      {2,1,5,5,5,5,5,5,5,5,1,2},
-      {2,1,5,5,5,5,5,5,5,5,1,2},
-      {3,1,5,5,5,5,5,5,5,5,1,3},
-      {3,1,5,5,5,5,5,5,5,5,1,3},
-      {2,1,5,5,5,5,5,5,5,5,1,2},
-      {2,1,5,5,5,5,5,5,5,5,1,2},
-      {1,1,1,1,7,2,2,1,1,1,1,1},
-      {1,2,2,1,2,2,2,2,1,2,2,1},
-      {4,1,1,1,1,1,1,1,1,1,1,4}
-    };
+    static const byte MAP_CONST[MAP_SIZE][MAP_SIZE];
+    byte _MAP[MAP_SIZE][MAP_SIZE] = {};
 
-    byte _MAP[12][12] = {};
-
-    const byte MAP_BORDER_SIZE = 2;
-    const byte MAP_MIN_POS = 0 + MAP_BORDER_SIZE;
-    const byte MAP_MAX_POS = 64 - MAP_BORDER_SIZE;
-
-    const int PACMAN_MOVING_BLOCKS[5] = {4, MapBlock::EMPTY, MapBlock::FOOD, MapBlock::GATE, MapBlock::SUPER_FOOD};
-    const int PACMAN_BLOCKING_BLOCKS[4] = {3, MapBlock::OUT_OF_MAP, MapBlock::WALL, MapBlock::CLOCK};
+    static const int PACMAN_MOVING_BLOCKS[5];
 
     void drawMap();
     void redrawCell(int col, int row);
@@ -95,20 +71,18 @@ class Pacman2Clockface : public IClockface {
     bool isTileNearGhost(int col, int row) const;
 
     MapBlock nextBlockAt(int x, int y, Direction dir);
-    MapBlock nextBlock(Direction dir);
-    MapBlock nextBlock();
-    void turnRandom();
     void turnGhost(int ghostIdx);
     int countBlocks(MapBlock elem);
     bool contains(int v, const int* values);
     void resetMap();
     void choosePacmanDirection();
     void updateClock();
-    const char* weekDayName(int weekday);
-    const char* monthName(int month);
 
   public:
     Pacman2Clockface(Adafruit_GFX* display);
+    ~Pacman2Clockface() override;
+    Pacman2Clockface(const Pacman2Clockface &) = delete;
+    Pacman2Clockface &operator=(const Pacman2Clockface &) = delete;
     void setup(CWDateTime *dateTime) override;
     void update() override;
     void teardown() override;

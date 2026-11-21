@@ -34,6 +34,7 @@ class Block: public Sprite, public EventTask {
     Block(int x, int y);
     void setText(String text);
     void init();
+    void teardown();
     void update();    
     const char* name();
     void execute(EventType event, Sprite* caller);

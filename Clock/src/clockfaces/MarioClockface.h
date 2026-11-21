@@ -4,32 +4,36 @@
 #include <Adafruit_GFX.h>
 #include "../core/IClockface.h"
 #include "../core/CWDateTime.h"
+#include "../core/Tile.h"
+#include "../core/Object.h"
+#include "../sprites/mario.h"
+#include "../sprites/block.h"
 
-class Clockface: public IClockface {
+class MarioClockface : public IClockface {
   private:
     Adafruit_GFX* _display;
-    CWDateTime* _dateTime;
-    void updateTime();
+    CWDateTime* _dateTime = nullptr;
+
+    Tile _ground;
+    Object _bush;
+    Object _cloud1;
+    Object _cloud2;
+    Object _hill;
+    Mario _mario;
+    Block _hourBlock;
+    Block _minuteBlock;
+
+    int8_t _lastHour = -1;
+    int8_t _lastMinute = -1;
+    bool _walkedThisMinute = false;
+
+    void updateTime(const TimeSnapshot &snap);
 
   public:
-    Clockface(Adafruit_GFX* display);
+    MarioClockface(Adafruit_GFX* display);
     void setup(CWDateTime *dateTime) override;
     void update() override;
-    void externalEvent(int type);
-};
-
-class Clockface3: public IClockface {
-  private:
-    Adafruit_GFX* _display;
-    CWDateTime* _dateTime;
-    void updateTime3();
-
-  public:
-    Clockface3(Adafruit_GFX* display);
-    void setup(CWDateTime *dateTime) override;
-    void update() override;
-    void externalEvent3(int type);
+    void teardown() override;
 };
 
 #endif
-

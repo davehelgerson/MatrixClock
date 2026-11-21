@@ -68,9 +68,26 @@ void Block::setText(String text)
 //***********************************************************************************
 void Block::init() 
 {
-  Locator::getEventBus()->subscribe(this);
-  Locator::getDisplay()->drawRGBBitmap(_x, _y, BLOCK, _width, _height);
-  setTextBlock();  
+  _y = _firstY;
+  _state = IDLE;
+  _lastState = IDLE;
+  if (Locator::getEventBus()) {
+    Locator::getEventBus()->subscribe(this);
+  }
+  if (Locator::getDisplay()) {
+    Locator::getDisplay()->drawRGBBitmap(_x, _y, BLOCK, _width, _height);
+    setTextBlock();
+  }
+}
+
+void Block::teardown()
+{
+  if (Locator::getEventBus()) {
+    Locator::getEventBus()->unsubscribe(this);
+  }
+  _y = _firstY;
+  _state = IDLE;
+  _lastState = IDLE;
 }
 //***********************************************************************************
 void Block::update() 

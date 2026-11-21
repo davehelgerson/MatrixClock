@@ -191,12 +191,12 @@ void ClockApp::initMatrix()
 void ClockApp::initClockfaces()
 {
   using namespace ClockfaceRegistry;
-  _clockfaces[FACE_MARIO]     = new Clockface3(_dmaDisplay);
-  _clockfaces[FACE_PACMAN]    = new Clockface2(_dmaDisplay);
+  _clockfaces[FACE_MARIO]     = new MarioClockface(_dmaDisplay);
+  _clockfaces[FACE_PACMAN]    = new PacmanClockface(_dmaDisplay);
   _clockfaces[FACE_PACMAN2]   = new Pacman2Clockface(_dmaDisplay);
-  _clockfaces[FACE_POKEDEX]   = new Clockface1(_dmaDisplay);
-  _clockfaces[FACE_MAPLE]     = new Clockface4(_dmaDisplay);
-  _clockfaces[FACE_MESSAGES]  = new Clockface5(_dmaDisplay);
+  _clockfaces[FACE_POKEDEX]   = new PokedexClockface(_dmaDisplay);
+  _clockfaces[FACE_MAPLE]     = new MapleClockface(_dmaDisplay);
+  _clockfaces[FACE_MESSAGES]  = new DadClockface(_dmaDisplay);
   _clockfaces[FACE_STARS]     = new StarsClockface(_dmaDisplay);
   _clockfaces[FACE_PIPES]     = new PipesClockface(_dmaDisplay);
   _clockfaces[FACE_ANALOG]    = new AnalogClockface(_dmaDisplay);

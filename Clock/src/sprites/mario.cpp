@@ -5,6 +5,11 @@ Mario::Mario(int x, int y)
 {
   _x = x;
   _y = y;
+  _startX = x;
+  _startY = y;
+  _width = MARIO_IDLE_SIZE[0];
+  _height = MARIO_IDLE_SIZE[1];
+  _sprite = MARIO_IDLE;
 }
 //***********************************************************************************
 void Mario::move(Direction dir, int times) 
@@ -75,8 +80,30 @@ void Mario::idle()
 //***********************************************************************************
 void Mario::init() 
 {
-  Locator::getEventBus()->subscribe(this);
-  Locator::getDisplay()->drawRGBBitmap(_x, _y, MARIO_IDLE, MARIO_IDLE_SIZE[0], MARIO_IDLE_SIZE[1]);
+  _x = _startX;
+  _y = _startY;
+  _state = IDLE;
+  _lastState = IDLE;
+  _width = MARIO_IDLE_SIZE[0];
+  _height = MARIO_IDLE_SIZE[1];
+  _sprite = MARIO_IDLE;
+  if (Locator::getEventBus()) {
+    Locator::getEventBus()->subscribe(this);
+  }
+  if (Locator::getDisplay()) {
+    Locator::getDisplay()->drawRGBBitmap(_x, _y, MARIO_IDLE, MARIO_IDLE_SIZE[0], MARIO_IDLE_SIZE[1]);
+  }
+}
+
+void Mario::teardown()
+{
+  if (Locator::getEventBus()) {
+    Locator::getEventBus()->unsubscribe(this);
+  }
+  _x = _startX;
+  _y = _startY;
+  _state = IDLE;
+  _lastState = IDLE;
 }
 //***********************************************************************************
 void Mario::update() 

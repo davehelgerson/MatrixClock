@@ -77,7 +77,9 @@ class InvadersClockface : public IClockface {
     unsigned long _lastBombMillis = 0;
     unsigned long _lastUfoMillis = 0;
     unsigned long _lastClockMillis = 0;
+    int8_t _lastHour = -1;
     int8_t _lastMinute = -1;
+    int8_t _lastDay = -1;
 
     void resetWave();
     void resetBunkers();

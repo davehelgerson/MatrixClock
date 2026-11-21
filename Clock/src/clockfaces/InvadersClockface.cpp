@@ -42,11 +42,6 @@ const uint8_t UFO_SPRITE[3] = {
   0b1101011,
   0b0111110
 };
-
-const char *const MONTH_NAMES[12] = {
-  "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-  "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
-};
 }  // namespace
 
 InvadersClockface::InvadersClockface(Adafruit_GFX *display)
@@ -70,7 +65,9 @@ void InvadersClockface::setup(CWDateTime *dateTime)
   _laserActive = false;
   _boomActive = false;
   _ufoActive = false;
+  _lastHour = -1;
   _lastMinute = -1;
+  _lastDay = -1;
   for (int i = 0; i < MAX_BOMBS; i++) {
     _bombs[i].active = false;
   }
@@ -203,6 +200,9 @@ void InvadersClockface::drawUfo(int16_t x, uint16_t color)
 void InvadersClockface::triggerBoom(int16_t cx, int16_t cy, uint16_t color)
 {
   if (!_display) return;
+  if (_boomActive) {
+    _display->fillRect(_boomX - 2, _boomY - 2, 5, 5, COLOR_BLACK);
+  }
   _boomActive = true;
   _boomX = cx;
   _boomY = cy;
@@ -481,38 +481,16 @@ void InvadersClockface::updateClockBar()
   if (!_dateTime || !_display) return;
 
   TimeSnapshot snap = _dateTime->snapshot();
-  int minute = snap.minute;
-  if (minute == _lastMinute) return;
-  _lastMinute = minute;
+  if (snap.hour == _lastHour && snap.minute == _lastMinute && snap.day == _lastDay) return;
+  _lastHour = static_cast<int8_t>(snap.hour);
+  _lastMinute = static_cast<int8_t>(snap.minute);
+  _lastDay = static_cast<int8_t>(snap.day);
 
   _display->fillRect(0, 51, 64, 13, COLOR_BLACK);
+  drawCompactTime12h(_display, snap.hour, snap.minute, snap.isAM, 2, 55, 0xFFFF, 0xFFE0);
 
-  int h24 = snap.hour;
-  bool am = snap.isAM;
-  int h12 = h24 % 12;
-  if (h12 == 0) h12 = 12;
-
-  int16_t x = 2;
-  const int16_t y = 55;
-  if (h12 >= 10) {
-    drawCompactClockDigit(_display, h12 / 10, x, y, 0xFFFF, 1);
-    x += 4;
-  }
-  drawCompactClockDigit(_display, h12 % 10, x, y, 0xFFFF, 1);
-  x += 4;
-  _display->drawPixel(x, y + 1, 0xFFFF);
-  _display->drawPixel(x, y + 3, 0xFFFF);
-  x += 2;
-  drawCompactClockDigit(_display, minute / 10, x, y, 0xFFFF, 1);
-  x += 4;
-  drawCompactClockDigit(_display, minute % 10, x, y, 0xFFFF, 1);
-  x += 5;
-  drawAmPm(_display, am, x, y, 0xFFE0);
-
-  int m = _dateTime->getMonth();
-  const char *mon = (m >= 1 && m <= 12) ? MONTH_NAMES[m - 1] : "---";
   char dateBuf[8];
-  snprintf(dateBuf, sizeof(dateBuf), "%s %d", mon, _dateTime->getDay());
+  snprintf(dateBuf, sizeof(dateBuf), "%s %d", shortMonthName(snap.month), snap.day);
 
   _display->setFont(&Picopixel);
   _display->setTextSize(1);

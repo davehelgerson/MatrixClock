@@ -94,6 +94,47 @@ void drawAmPm(Adafruit_GFX* d, bool am, int16_t lx, int16_t ly, uint16_t color)
   d->drawPixel(mx,     ly + 4, color); d->drawPixel(mx + 2, ly + 4, color);
 }
 
+void drawCompactTime12h(Adafruit_GFX* display, int hour24, int minute, bool isAM,
+                        int16_t x, int16_t y, uint16_t timeColor, uint16_t amPmColor)
+{
+  if (!display) return;
+
+  int h12 = hour24 % 12;
+  if (h12 == 0) h12 = 12;
+
+  if (h12 >= 10) {
+    drawCompactClockDigit(display, static_cast<uint8_t>(h12 / 10), x, y, timeColor, 1);
+    x += 4;
+  }
+  drawCompactClockDigit(display, static_cast<uint8_t>(h12 % 10), x, y, timeColor, 1);
+  x += 4;
+  display->drawPixel(x, y + 1, timeColor);
+  display->drawPixel(x, y + 3, timeColor);
+  x += 2;
+  drawCompactClockDigit(display, static_cast<uint8_t>(minute / 10), x, y, timeColor, 1);
+  x += 4;
+  drawCompactClockDigit(display, static_cast<uint8_t>(minute % 10), x, y, timeColor, 1);
+  x += 5;
+  drawAmPm(display, isAM, x, y, amPmColor);
+}
+
+const char* shortMonthName(int month)
+{
+  static const char* const MONTHS[12] = {
+    "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+    "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
+  };
+  return (month >= 1 && month <= 12) ? MONTHS[month - 1] : "---";
+}
+
+const char* upperWeekdayName(int weekday)
+{
+  static const char* const WEEKDAYS[7] = {
+    "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"
+  };
+  return (weekday >= 0 && weekday < 7) ? WEEKDAYS[weekday] : "";
+}
+
 float randFloat(float lo, float hi)
 {
   float u = static_cast<float>(random(0, 10001)) / 10000.0f;

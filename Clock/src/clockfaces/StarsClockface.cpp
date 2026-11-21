@@ -36,6 +36,7 @@ void StarsClockface::setup(CWDateTime *dateTime)
   }
 
   _lastFrameMillis = 0;
+  _hasLastFrame = false;
   _lastSpawnMillis = millis();
 }
 
@@ -46,10 +47,11 @@ void StarsClockface::update()
   }
 
   unsigned long now = millis();
-  if ((now - _lastFrameMillis) < FRAME_INTERVAL_MS) {
+  if (_hasLastFrame && (now - _lastFrameMillis) < FRAME_INTERVAL_MS) {
     return;
   }
   _lastFrameMillis = now;
+  _hasLastFrame = true;
 
   // Erase previous pixels first so overlapping stars don't erase each other
   for (uint8_t i = 0; i < MAX_STARS; ++i) {

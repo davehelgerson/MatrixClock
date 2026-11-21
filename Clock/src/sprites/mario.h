@@ -22,14 +22,16 @@ class Mario: public Sprite, public EventTask {
 
     Direction direction;
 
-    int _lastX;
-    int _lastY;
+    int _startX = 0;
+    int _startY = 0;
+    int _lastX = 0;
+    int _lastY = 0;
     int _walkStartX = 0;
     int _walkStartY = 0;
     bool _walkFrame = false;
     static const uint8_t MARIO_WALK_DISTANCE = 6;
 
-    const unsigned short* _sprite;
+    const unsigned short* _sprite = nullptr;
     unsigned long lastMillis = 0;
     State _state = IDLE; 
     State _lastState = IDLE; 
@@ -39,6 +41,7 @@ class Mario: public Sprite, public EventTask {
   public:
     Mario(int x, int y);
     void init();
+    void teardown();
     void move(Direction dir, int times);
     void jump();
     void walk(Direction dir);

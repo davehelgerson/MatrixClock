@@ -7,22 +7,23 @@
 #include "../core/Game.h"
 #include "../sprites/maple.h"
 
-class Clockface4: public IClockface {
+class MapleClockface : public IClockface {
   private:
     Adafruit_GFX* _display;
-    CWDateTime* _dateTime;
+    CWDateTime* _dateTime = nullptr;
     MapleCat _maple;
-    unsigned long _lastMinMillis;
-    Direction _nextWalkDir;
+    int8_t _lastHour = -1;
+    int8_t _lastMinute = -1;
+    Direction _nextWalkDir = RIGHT;
 
     void drawBackground();
-    void updateClock();
+    void updateClock(const TimeSnapshot &snap);
 
   public:
-    Clockface4(Adafruit_GFX* display);
+    MapleClockface(Adafruit_GFX* display);
     void setup(CWDateTime *dateTime) override;
     void update() override;
+    void teardown() override;
 };
 
 #endif
-

@@ -1,100 +1,122 @@
 #include "PokedexClockface.h"
 #include "ClockfaceCommon.h"
-#include "../core/Locator.h"
 #include "../assets/assets.h"
 #include "../fonts/PKMN_RBYGSC4pt7b.h"
 
-#define LIGHT_GREEN 0x754d
-#define DARK_GREEN 0x0264
-#define DARK_BLUE 0x016D
-#define LIGHT_BLUE 0x24fe
-#define LIGHT_BLACK 0X10c4
-
 namespace {
-  const uint16_t* const pokemons[] PROGMEM = {
-    pokemon1, pokemon2, pokemon3, pokemon4, pokemon5, pokemon6, pokemon7
-  };
-}
+const uint16_t COLOR_LIGHT_GREEN = 0x754D;
+const uint16_t COLOR_DARK_GREEN  = 0x0264;
+const uint16_t COLOR_DARK_BLUE   = 0x016D;
+const uint16_t COLOR_LIGHT_BLUE  = 0x24FE;
+const uint16_t COLOR_LIGHT_BLACK = 0x10C4;
 
-Clockface1::Clockface1(Adafruit_GFX* display)
-    : _display(display), _dateTime(nullptr)
+const uint16_t* const POKEMONS[] PROGMEM = {
+  pokemon1, pokemon2, pokemon3, pokemon4, pokemon5, pokemon6, pokemon7
+};
+const size_t POKEMON_COUNT = sizeof(POKEMONS) / sizeof(POKEMONS[0]);
+}  // namespace
+
+PokedexClockface::PokedexClockface(Adafruit_GFX* display)
+    : _display(display)
 {
-  Locator::provide(display);
-  Locator::provide(&eventBus);
 }
 
-void Clockface1::setup(CWDateTime *dateTime)
+void PokedexClockface::setup(CWDateTime *dateTime)
 {
   _dateTime = dateTime;
+  randomSeed(esp_random());
+  _lastHour = -1;
+  _lastMinute = -1;
+  _lastWeekday = -1;
 
-  Locator::getDisplay()->fillRect(0, 0, 64, 64, 0x0000);
-  Locator::getDisplay()->drawRGBBitmap(0, 0, POKEDEX_BG, 64, 64);
-  Locator::getDisplay()->setTextSize(1);
-  Locator::getDisplay()->setFont(&PKMN_RBYGSC4pt7b);
+  if (!_display || !_dateTime) return;
 
-  refreshTime();
-  _lastWeekday = _dateTime->getWeekday();
-  refreshDate(_lastWeekday, DARK_BLUE);
+  _display->fillRect(0, 0, 64, 64, 0x0000);
+  _display->drawRGBBitmap(0, 0, POKEDEX_BG, 64, 64);
+  _display->setTextSize(1);
+  _display->setFont(&PKMN_RBYGSC4pt7b);
+
+  TimeSnapshot snap = _dateTime->snapshot();
+  refreshTime(snap);
+  _lastWeekday = static_cast<int8_t>(snap.weekday);
+  refreshDate(static_cast<uint8_t>(_lastWeekday), COLOR_DARK_BLUE);
   updatePokemon();
+  updateLoadingBar(static_cast<uint8_t>(snap.second));
   _lastMillis = millis();
 }
 
-void Clockface1::update()
+void PokedexClockface::teardown()
 {
-  if (!_dateTime) return;
+  _lastHour = -1;
+  _lastMinute = -1;
+  _lastWeekday = -1;
+  if (_display) {
+    _display->fillRect(0, 0, 64, 64, 0x0000);
+  }
+}
 
-  if (millis() - _lastMillis >= 1000) {
-    uint8_t seconds = _dateTime->getSecond();
+void PokedexClockface::update()
+{
+  if (!_display || !_dateTime) return;
 
-    refreshTime();
+  unsigned long now = millis();
+  if (now - _lastMillis >= 1000) {
+    _lastMillis = now;
+    TimeSnapshot snap = _dateTime->snapshot();
+
+    if (snap.hour != _lastHour || snap.minute != _lastMinute) {
+      refreshTime(snap);
+    }
     updatePokemon();
-    // Track the weekday directly: sampling every ~1s can skip second 0, which
-    // used to leave the old day highlighted after midnight.
-    int8_t wd = _dateTime->getWeekday();
+
+    // Track the weekday directly so midnight rollovers never miss even if second 0 is skipped.
+    int8_t wd = static_cast<int8_t>(snap.weekday);
     if (wd != _lastWeekday) {
       if (_lastWeekday >= 0) {
-        refreshDate(_lastWeekday, LIGHT_BLUE);
+        refreshDate(static_cast<uint8_t>(_lastWeekday), COLOR_LIGHT_BLUE);
       }
-      refreshDate(wd, DARK_BLUE);
+      refreshDate(static_cast<uint8_t>(wd), COLOR_DARK_BLUE);
       _lastWeekday = wd;
     }
 
-    updateLoadingBar(seconds);
+    updateLoadingBar(static_cast<uint8_t>(snap.second));
 
-    uint16_t color = random(LONG_MAX);
-    Locator::getDisplay()->fillRect(5, 4, 2, 4, color);
-    Locator::getDisplay()->fillRect(4, 5, 4, 2, color);
-
-    _lastMillis = millis();
+    uint16_t color = static_cast<uint16_t>(random(1, 0x10000));
+    _display->fillRect(5, 4, 2, 4, color);
+    _display->fillRect(4, 5, 4, 2, color);
   }
 }
 
-void Clockface1::updatePokemon()
+void PokedexClockface::updatePokemon()
 {
-  Locator::getDisplay()->drawRGBBitmap(8, 21, pokemons[random(sizeof(pokemons) / sizeof(pokemons[0]))], 16, 16);
+  if (!_display) return;
+  _display->drawRGBBitmap(8, 21, POKEMONS[random(POKEMON_COUNT)], 16, 16);
 }
 
-void Clockface1::refreshTime()
+void PokedexClockface::refreshTime(const TimeSnapshot &snap)
 {
-  Locator::getDisplay()->fillRect(35, 17, 26, 14, LIGHT_BLACK);
-  drawClockNumber(Locator::getDisplay(), _dateTime->getHour(), 36, 17, 0xffff);
-  drawClockNumber(Locator::getDisplay(), _dateTime->getMinute(), 49, 24, 0xffff);
+  if (!_display) return;
+  _lastHour = static_cast<int8_t>(snap.hour);
+  _lastMinute = static_cast<int8_t>(snap.minute);
+  _display->fillRect(35, 17, 26, 14, COLOR_LIGHT_BLACK);
+  drawClockNumber(_display, static_cast<uint8_t>(snap.hour), 36, 17, 0xFFFF);
+  drawClockNumber(_display, static_cast<uint8_t>(snap.minute), 49, 24, 0xFFFF);
 }
 
-void Clockface1::refreshDate(uint8_t weekday, uint16_t color)
+void PokedexClockface::refreshDate(uint8_t weekday, uint16_t color)
 {
+  if (!_display || weekday > 6) return;
   uint8_t x = 36 + ((weekday > 3 ? (weekday - 4) : weekday) * 6);
   uint8_t y = 35 + (weekday > 3 ? 5 : 0);
-
-  Locator::getDisplay()->fillRect(x, y, 5, 4, color);
+  _display->fillRect(x, y, 5, 4, color);
 }
 
-void Clockface1::updateLoadingBar(uint8_t seconds)
+void PokedexClockface::updateLoadingBar(uint8_t seconds)
 {
+  if (!_display) return;
   if (seconds == 0) {
-    Locator::getDisplay()->fillRect(9, 53, 11, 5, LIGHT_GREEN);
+    _display->fillRect(9, 53, 11, 5, COLOR_LIGHT_GREEN);
   } else {
-    Locator::getDisplay()->fillRect(9, 53, ((10 * seconds) / 59) + 1, 5, DARK_GREEN);
+    _display->fillRect(9, 53, ((10 * seconds) / 59) + 1, 5, COLOR_DARK_GREEN);
   }
 }
-

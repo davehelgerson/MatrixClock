@@ -77,24 +77,52 @@ Direction oppositeDir(Direction dir)
 }
 }  // namespace
 
+const byte Pacman2Clockface::MAP_CONST[MAP_SIZE][MAP_SIZE] = {
+  {4,1,1,1,1,1,1,1,1,1,1,4},
+  {1,2,2,1,2,2,2,2,1,2,2,1},
+  {1,1,1,1,1,2,2,1,1,1,1,1},
+  {2,1,5,5,5,5,5,5,5,5,1,2},
+  {2,1,5,5,5,5,5,5,5,5,1,2},
+  {3,1,5,5,5,5,5,5,5,5,1,3},
+  {3,1,5,5,5,5,5,5,5,5,1,3},
+  {2,1,5,5,5,5,5,5,5,5,1,2},
+  {2,1,5,5,5,5,5,5,5,5,1,2},
+  {1,1,1,1,7,2,2,1,1,1,1,1},
+  {1,2,2,1,2,2,2,2,1,2,2,1},
+  {4,1,1,1,1,1,1,1,1,1,1,4}
+};
+
+const int Pacman2Clockface::PACMAN_MOVING_BLOCKS[5] = {
+  4, MapBlock::EMPTY, MapBlock::FOOD, MapBlock::GATE, MapBlock::SUPER_FOOD
+};
+
 Pacman2Clockface::Pacman2Clockface(Adafruit_GFX* display)
     : _display(display), _dateTime(nullptr)
 {
-  Locator::provide(display);
-  Locator::provide(&eventBus);
+}
+
+Pacman2Clockface::~Pacman2Clockface()
+{
+  delete _pacman;
+  _pacman = nullptr;
 }
 
 void Pacman2Clockface::setup(CWDateTime *dateTime)
 {
   _dateTime = dateTime;
+  randomSeed(esp_random());
   _dying = false;
   _deathFrame = 0;
   _showColon = true;
   _invincibleStartMillis = 0;
 
-  memcpy(_MAP, _MAP_CONST, sizeof(_MAP_CONST));
-  Locator::getDisplay()->setTextSize(1);
-  Locator::getDisplay()->setFont(&hourFont);
+  if (!_display) return;
+  Locator::provide(_display);
+  Locator::provide(&eventBus);
+
+  memcpy(_MAP, MAP_CONST, sizeof(MAP_CONST));
+  _display->setTextSize(1);
+  _display->setFont(&hourFont);
   drawMap();
   initGhosts();
   updateClock();
@@ -109,6 +137,9 @@ void Pacman2Clockface::teardown()
 {
   delete _pacman;
   _pacman = nullptr;
+  if (_display) {
+    _display->fillRect(0, 0, 64, 64, 0x0000);
+  }
 }
 
 void Pacman2Clockface::spawnPacman()
@@ -138,7 +169,7 @@ void Pacman2Clockface::resetGhost(Ghost &g)
 
 void Pacman2Clockface::drawGhost(const Ghost &g)
 {
-  auto* display = Locator::getDisplay();
+  if (!_display) return;
   uint16_t bodyColor = g.color;
   uint16_t eyeColor = 0xFFFF;
 
@@ -154,7 +185,7 @@ void Pacman2Clockface::drawGhost(const Ghost &g)
     for (int c = 0; c < 5; c++) {
       if (rows[r] & (1 << (4 - c))) {
         uint16_t pxColor = (r == 1 && (c == 1 || c == 3)) ? eyeColor : bodyColor;
-        display->drawPixel(g.x + c, g.y + r, pxColor);
+        _display->drawPixel(g.x + c, g.y + r, pxColor);
       }
     }
   }
@@ -162,21 +193,21 @@ void Pacman2Clockface::drawGhost(const Ghost &g)
 
 void Pacman2Clockface::redrawCell(int col, int row)
 {
-  if (col < 0 || col >= MAP_SIZE || row < 0 || row >= MAP_SIZE) {
+  if (!_display || col < 0 || col >= MAP_SIZE || row < 0 || row >= MAP_SIZE) {
     return;
   }
-  auto* display = Locator::getDisplay();
   byte blk = _MAP[row][col];
   if (blk == MapBlock::FOOD || blk == MapBlock::GATE) {
-    display->fillRect((col * 5) + 3, (row * 5) + 4, 3, 1, FOOD_COLOR);
+    _display->fillRect((col * 5) + 3, (row * 5) + 4, 3, 1, FOOD_COLOR);
   } else if (blk == MapBlock::SUPER_FOOD) {
-    display->fillRect((col * 5) + 3, (row * 5) + 3, 3, 3, SPCFOOD_COLOR);
+    _display->fillRect((col * 5) + 3, (row * 5) + 3, 3, 3, SPCFOOD_COLOR);
   }
 }
 
 void Pacman2Clockface::eraseGhostAndRestore(const Ghost &g)
 {
-  Locator::getDisplay()->fillRect(g.x, g.y, 5, 5, 0x0000);
+  if (!_display) return;
+  _display->fillRect(g.x, g.y, 5, 5, 0x0000);
 
   int col0 = (g.x - 2) / 5;
   int row0 = (g.y - 2) / 5;
@@ -191,7 +222,7 @@ void Pacman2Clockface::eraseGhostAndRestore(const Ghost &g)
 
 void Pacman2Clockface::update()
 {
-  if (!_dateTime || !_pacman) return;
+  if (!_display || !_dateTime || !_pacman) return;
 
   if ((millis() - _lastSecMillis) >= 1000) {
     _showColon = !_showColon;
@@ -233,12 +264,12 @@ void Pacman2Clockface::update()
       // Side tunnel wrap-around on rows 5 and 6
       if (isTunnelRow(row)) {
         if (col == 0 && _pacman->_direction == Direction::LEFT) {
-          Locator::getDisplay()->fillRect(_pacman->getX(), _pacman->getY(), 5, 5, 0x0000);
+          _display->fillRect(_pacman->getX(), _pacman->getY(), 5, 5, 0x0000);
           _pacman->setPosition(((MAP_SIZE - 1) * 5) + 2, _pacman->getY());
           _pacman->init();
           wrapped = true;
         } else if (col == MAP_SIZE - 1 && _pacman->_direction == Direction::RIGHT) {
-          Locator::getDisplay()->fillRect(_pacman->getX(), _pacman->getY(), 5, 5, 0x0000);
+          _display->fillRect(_pacman->getX(), _pacman->getY(), 5, 5, 0x0000);
           _pacman->setPosition(2, _pacman->getY());
           _pacman->init();
           wrapped = true;
@@ -396,22 +427,22 @@ bool Pacman2Clockface::checkGhostCollisions()
 
 void Pacman2Clockface::updateDeathAnimation()
 {
+  if (!_display) return;
   if (millis() - _lastDeathMillis < 120) {
     return;
   }
   _lastDeathMillis = millis();
 
-  auto* display = Locator::getDisplay();
   int px = _pacman->getX();
   int py = _pacman->getY();
 
-  display->fillRect(px, py, 5, 5, 0x0000);
+  _display->fillRect(px, py, 5, 5, 0x0000);
 
   if (_deathFrame < 5) {
     for (int r = 0; r < 5; r++) {
       for (int c = 0; c < 5; c++) {
         if (DEATH_FRAMES[_deathFrame][r] & (1 << (4 - c))) {
-          display->drawPixel(px + c, py + r, PACMAN_COLOR);
+          _display->drawPixel(px + c, py + r, PACMAN_COLOR);
         }
       }
     }
@@ -429,26 +460,24 @@ void Pacman2Clockface::updateDeathAnimation()
 
 void Pacman2Clockface::drawMap()
 {
-  auto* display = Locator::getDisplay();
-  display->fillRect(0, 0, 64, 64, 0x0000);
+  if (!_display) return;
+  _display->fillRect(0, 0, 64, 64, 0x0000);
 
-  display->drawRect(0, 0, 64, 64, WALL_COLOR);
-  display->drawRect(1, 1, 62, 62, WALL_COLOR);
+  _display->drawRect(0, 0, 64, 64, WALL_COLOR);
+  _display->drawRect(1, 1, 62, 62, WALL_COLOR);
 
   // Open side tunnels on rows 5 and 6 (y = 27..36)
-  display->fillRect(0, 27, 2, 10, 0x0000);
-  display->fillRect(62, 27, 2, 10, 0x0000);
+  _display->fillRect(0, 27, 2, 10, 0x0000);
+  _display->fillRect(62, 27, 2, 10, 0x0000);
 
   for (int i = 0; i < MAP_SIZE; i++) {
     for (int j = 0; j < MAP_SIZE; j++) {
-      if (_MAP[j][i] == MapBlock::FOOD) {
-        display->fillRect((i * 5) + 3, (j * 5) + 4, 3, 1, FOOD_COLOR);
+      if (_MAP[j][i] == MapBlock::FOOD || _MAP[j][i] == MapBlock::GATE) {
+        _display->fillRect((i * 5) + 3, (j * 5) + 4, 3, 1, FOOD_COLOR);
       } else if (_MAP[j][i] == MapBlock::WALL || _MAP[j][i] == MapBlock::CLOCK) {
-        display->fillRect((i * 5) + 2, (j * 5) + 2, 5, 5, WALL_COLOR);
-      } else if (_MAP[j][i] == MapBlock::GATE) {
-        display->fillRect((i * 5) + 3, (j * 5) + 4, 3, 1, FOOD_COLOR);
+        _display->fillRect((i * 5) + 2, (j * 5) + 2, 5, 5, WALL_COLOR);
       } else if (_MAP[j][i] == MapBlock::SUPER_FOOD) {
-        display->fillRect((i * 5) + 3, (j * 5) + 3, 3, 3, SPCFOOD_COLOR);
+        _display->fillRect((i * 5) + 3, (j * 5) + 3, 3, 3, SPCFOOD_COLOR);
       } else if (_MAP[j][i] == MapBlock::PACMAN) {
         spawnPacman();
       }
@@ -458,43 +487,33 @@ void Pacman2Clockface::drawMap()
 
 void Pacman2Clockface::updateClock()
 {
-  auto* display = Locator::getDisplay();
-  display->drawRect(12, 17, 40, 30, WALL_COLOR);
-  display->drawRect(13, 18, 38, 28, WALL_COLOR);
-  display->fillRect(14, 19, 36, 26, 0x0000);
+  if (!_display || !_dateTime) return;
+  TimeSnapshot snap = _dateTime->snapshot();
 
-  display->setTextSize(1);
-  display->setFont(&Picopixel);
-  display->setTextColor(0xAD55);
+  _display->drawRect(12, 17, 40, 30, WALL_COLOR);
+  _display->drawRect(13, 18, 38, 28, WALL_COLOR);
+  _display->fillRect(14, 19, 36, 26, 0x0000);
+
+  _display->setTextSize(1);
+  _display->setFont(&Picopixel);
+  _display->setTextColor(0xAD55);
 
   char dateBuf[12];
-  snprintf(dateBuf, sizeof(dateBuf), "%s %d",
-           monthName(_dateTime->getMonth()),
-           _dateTime->getDay());
+  snprintf(dateBuf, sizeof(dateBuf), "%s %d", shortMonthName(snap.month), snap.day);
 
   int16_t x1, y1;
   uint16_t w, h;
-  display->getTextBounds(dateBuf, 0, 36, &x1, &y1, &w, &h);
-  display->setCursor(32 - (w / 2) - x1, 36);
-  display->print(dateBuf);
+  _display->getTextBounds(dateBuf, 0, 36, &x1, &y1, &w, &h);
+  _display->setCursor(32 - (w / 2) - x1, 36);
+  _display->print(dateBuf);
 
-  display->setTextColor(PACMAN_COLOR);
-  const char* dayStr = weekDayName(_dateTime->getWeekday());
-  display->getTextBounds(dayStr, 0, 43, &x1, &y1, &w, &h);
-  display->setCursor(32 - (w / 2) - x1, 43);
-  display->print(dayStr);
+  _display->setTextColor(PACMAN_COLOR);
+  const char* dayStr = upperWeekdayName(snap.weekday);
+  _display->getTextBounds(dayStr, 0, 43, &x1, &y1, &w, &h);
+  _display->setCursor(32 - (w / 2) - x1, 43);
+  _display->print(dayStr);
 
-  drawCompactClockTime(display, _dateTime->getHour(), _dateTime->getMinute(), 15, 20, PACMAN_COLOR, 2, _showColon);
-}
-
-Pacman2Clockface::MapBlock Pacman2Clockface::nextBlock()
-{
-  return nextBlock(_pacman->_direction);
-}
-
-Pacman2Clockface::MapBlock Pacman2Clockface::nextBlock(Direction dir)
-{
-  return nextBlockAt(_pacman->getX(), _pacman->getY(), dir);
+  drawCompactClockTime(_display, static_cast<uint8_t>(snap.hour), static_cast<uint8_t>(snap.minute), 15, 20, PACMAN_COLOR, 2, _showColon);
 }
 
 bool Pacman2Clockface::isTunnelRow(int row) const
@@ -566,24 +585,9 @@ Pacman2Clockface::MapBlock Pacman2Clockface::nextBlockAt(int x, int y, Direction
   return MapBlock::OUT_OF_MAP;
 }
 
-const char* Pacman2Clockface::weekDayName(int weekday)
-{
-  return (weekday >= 0 && weekday < 7) ? _weekDayNames[weekday] : "";
-}
-
-const char* Pacman2Clockface::monthName(int month)
-{
-  if (month < 1 || month > 12) {
-    return "---";
-  }
-  strncpy(monthTemp, _monthWords + ((month - 1) * 4), 4);
-  monthTemp[3] = '\0';
-  return monthTemp;
-}
-
 void Pacman2Clockface::resetMap()
 {
-  memcpy(_MAP, _MAP_CONST, sizeof(_MAP_CONST));
+  memcpy(_MAP, MAP_CONST, sizeof(MAP_CONST));
   drawMap();
   initGhosts();
   updateClock();
@@ -704,23 +708,6 @@ bool Pacman2Clockface::contains(int v, const int* values)
       return true;
   }
   return false;
-}
-
-void Pacman2Clockface::turnRandom()
-{
-  for (int attempt = 0; attempt < 20; attempt++) {
-    int dir = random(4);
-    _pacman->turn(static_cast<Direction>(dir));
-    if (contains(nextBlock(), PACMAN_MOVING_BLOCKS)) {
-      return;
-    }
-  }
-  for (int d = 0; d < 4; d++) {
-    _pacman->turn(static_cast<Direction>(d));
-    if (contains(nextBlock(), PACMAN_MOVING_BLOCKS)) {
-      return;
-    }
-  }
 }
 
 int Pacman2Clockface::countBlocks(MapBlock elem)

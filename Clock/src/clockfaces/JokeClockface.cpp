@@ -161,23 +161,7 @@ void JokeClockface::updateClock(const TimeSnapshot &snap)
   _lastIsAM = am;
 
   _display->fillRect(0, 54, 64, 10, COLOR_BLACK);
-
-  int16_t x = 3;
-  const int16_t y = 56;
-  if (h12 >= 10) {
-    drawCompactClockDigit(_display, h12 / 10, x, y, COLOR_WHITE, 1);
-    x += 4;
-  }
-  drawCompactClockDigit(_display, h12 % 10, x, y, COLOR_WHITE, 1);
-  x += 4;
-  _display->drawPixel(x, y + 1, COLOR_WHITE);
-  _display->drawPixel(x, y + 3, COLOR_WHITE);
-  x += 2;
-  drawCompactClockDigit(_display, minute / 10, x, y, COLOR_WHITE, 1);
-  x += 4;
-  drawCompactClockDigit(_display, minute % 10, x, y, COLOR_WHITE, 1);
-  x += 5;
-  drawAmPm(_display, am, x, y, COLOR_GOLD);
+  drawCompactTime12h(_display, snap.hour, snap.minute, snap.isAM, 3, 56, COLOR_WHITE, COLOR_GOLD);
 }
 
 void JokeClockface::drawScrollingJoke()

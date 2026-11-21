@@ -4,9 +4,7 @@
 
 namespace {
 const uint16_t COLOR_BLACK  = 0x0000;
-const uint16_t COLOR_BEZEL  = 0x3186;
 const uint16_t COLOR_TICK   = 0x7BEF;
-const uint16_t COLOR_CARD   = 0xFFFF;
 const uint16_t COLOR_HOUR   = 0x04E0;  // Medium green
 const uint16_t COLOR_MINUTE = 0x05FF;  // Sky blue
 const uint16_t COLOR_SECOND = 0xFC00;  // Bright orange
