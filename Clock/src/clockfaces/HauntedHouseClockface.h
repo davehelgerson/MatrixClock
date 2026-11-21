@@ -9,12 +9,13 @@
  * 64x64 Haunted House Clockface.
  *
  * Features a moonlit gothic haunted house with a pointed turret, crooked
- * smoking chimney, flickering candlelit windows (with occasional ghostly green
- * glow or peeking eyes), a two-gravestone graveyard with a wrought-iron fence
- * and drifting mist on the right, ambient twinkling stars, drifting clouds,
- * swooping bats, occasional lightning flashes, a rising graveyard ghost cameo,
- * an animated walking skeleton that strolls between the house and graveyard,
- * and a lower-left HH:MM AM/PM readout.
+ * smoking chimney, flickering candlelit windows (which periodically morph
+ * into a giant looking eye that scares the skeleton away), a two-gravestone
+ * graveyard with creeping mist on the right, an animated walking skeleton,
+ * and rotating spooky cameos: a broom-riding witch,
+ * perching raven, scampering goblin, grave-rising zombie, shoulder-height
+ * trick-or-treaters, giant crawling spider, moon-howling hellhound, swooping
+ * bats, lightning flashes, and a rising graveyard ghost.
  */
 class HauntedHouseClockface : public IClockface {
   private:
@@ -28,6 +29,7 @@ class HauntedHouseClockface : public IClockface {
     static const uint8_t BAT_COUNT    = 2;
     static const uint8_t MIST_COUNT   = 5;
     static const uint8_t BOLT_SEGS    = 8;
+    static const uint8_t SPARK_COUNT  = 6;
 
     struct Star {
       int8_t x;
@@ -50,6 +52,16 @@ class HauntedHouseClockface : public IClockface {
       float vy;
       float life;
       float maxLife;
+      bool active;
+    };
+
+    struct Sparkle {
+      float x;
+      float y;
+      float vy;
+      float life;
+      float maxLife;
+      uint16_t color;
       bool active;
     };
 
@@ -84,12 +96,15 @@ class HauntedHouseClockface : public IClockface {
       uint8_t length;
     };
 
+    // --- Walking Skeleton (gets scared & runs away when the giant house eye opens!) ---
     enum SkeletonPhase : uint8_t {
-      SKEL_HIDDEN      = 0,
-      SKEL_DOOR_OPEN   = 1,
-      SKEL_WALKING     = 2,
-      SKEL_PAUSING     = 3,
-      SKEL_DOOR_CLOSE  = 4
+      SKEL_HIDDEN       = 0,
+      SKEL_DOOR_OPEN    = 1,
+      SKEL_WALKING      = 2,
+      SKEL_PAUSING      = 3,
+      SKEL_DOOR_CLOSE   = 4,
+      SKEL_SCARED       = 5,
+      SKEL_RUNNING_AWAY = 6
     };
 
     enum SkeletonRoute : uint8_t {
@@ -109,6 +124,100 @@ class HauntedHouseClockface : public IClockface {
       bool hasPaused = false;
       int8_t dir = 1;
       uint8_t nextRouteIndex = 0;
+    };
+
+    // --- Sky Cameos: Witch on Broom & Perching Raven ---
+    enum SkyEventType : uint8_t {
+      SKY_NONE  = 0,
+      SKY_WITCH = 1,
+      SKY_RAVEN = 2
+    };
+
+    enum RavenPhase : uint8_t {
+      RAVEN_FLY_IN  = 0,
+      RAVEN_PERCHED = 1,
+      RAVEN_FLY_OUT = 2
+    };
+
+    struct SkyEvent {
+      SkyEventType type = SKY_NONE;
+      RavenPhase ravenPhase = RAVEN_FLY_IN;
+      float x = 0.0f;
+      float y = 0.0f;
+      float startX = 0.0f;
+      float startY = 0.0f;
+      float targetX = 44.0f;
+      float targetY = 41.0f;
+      float vx = 0.0f;
+      float baseY = 12.0f;
+      float phase = 0.0f;
+      float timer = 0.0f;
+      float cawTimer = 0.0f;
+      int8_t dir = 1;
+      uint8_t nextIndex = 0;
+    };
+
+    // --- Yard Cameos: Goblin, Grave-Rising Zombie, Trick-or-Treaters, Hellhound ---
+    enum YardEventType : uint8_t {
+      YARD_NONE       = 0,
+      YARD_GOBLIN     = 1,
+      YARD_ZOMBIE     = 2,
+      YARD_TRICK_OR_T = 3,
+      YARD_HELLHOUND  = 4
+    };
+
+    struct YardEvent {
+      YardEventType type = YARD_NONE;
+      uint8_t subPhase = 0;
+      float x = 0.0f;
+      float y = 0.0f;
+      float vx = 0.0f;
+      float phase = 0.0f;
+      float timer = 0.0f;
+      float progress = 0.0f; // Rise height for zombie or leap arc t for hellhound
+      int8_t dir = 1;
+      int16_t graveX = 44;
+      uint8_t nextIndex = 0;
+    };
+
+    // --- House Facade Cameos: Giant Crawling Spider & 3-Window Morphing Giant Eye ---
+    enum HouseEventType : uint8_t {
+      HOUSE_NONE   = 0,
+      HOUSE_SPIDER = 1,
+      HOUSE_EYE    = 2
+    };
+
+    enum SpiderPhase : uint8_t {
+      SPIDER_CRAWL_ROOF = 0,
+      SPIDER_DROP_SILK  = 1,
+      SPIDER_DANGLE     = 2,
+      SPIDER_CLIMB_UP   = 3,
+      SPIDER_EXIT       = 4
+    };
+
+    enum EyePhase : uint8_t {
+      EYE_MORPH_IN  = 0,
+      EYE_LOOKING   = 1,
+      EYE_MORPH_OUT = 2
+    };
+
+    struct HouseEvent {
+      HouseEventType type = HOUSE_NONE;
+      SpiderPhase spiderPhase = SPIDER_CRAWL_ROOF;
+      EyePhase eyePhase = EYE_MORPH_IN;
+      float x = 0.0f;
+      float y = 0.0f;
+      float anchorY = 24.0f;
+      float phase = 0.0f;
+      float timer = 0.0f;
+      float morph = 0.0f;     // 0 = normal 3 windows, 1 = full giant eye
+      float lookX = 0.0f;     // -1..+1 pupil horizontal offset
+      float lookY = 0.0f;     // -1..+1 pupil vertical offset
+      float targetLookX = 0.0f;
+      float targetLookY = 0.0f;
+      float gazeTimer = 0.0f;
+      float blinkTimer = 0.0f;
+      uint8_t nextIndex = 0;
     };
 
     struct Ghost {
@@ -138,20 +247,28 @@ class HauntedHouseClockface : public IClockface {
     Star _stars[STAR_COUNT];
     Cloud _clouds[CLOUD_COUNT];
     SmokePuff _smoke[SMOKE_COUNT];
+    Sparkle _sparks[SPARK_COUNT];
     WindowState _windows[WINDOW_COUNT];
     Bat _bats[BAT_COUNT];
     MistWisp _mist[MIST_COUNT];
     Skeleton _skeleton;
+    SkyEvent _skyEvent;
+    YardEvent _yardEvent;
+    HouseEvent _houseEvent;
     Ghost _ghost;
     Lightning _lightning;
 
     unsigned long _lastFrameMillis = 0;
     float _animTime = 0.0f;
     float _smokeSpawnTimer = 0.0f;
+    float _sparkSpawnTimer = 0.0f;
     float _batCooldown = 0.0f;
     float _lightningCooldown = 0.0f;
     float _ghostCooldown = 0.0f;
     float _skeletonCooldown = 0.0f;
+    float _skyEventCooldown = 0.0f;
+    float _yardEventCooldown = 0.0f;
+    float _houseEventCooldown = 0.0f;
     float _doorOpenAmount = 0.0f;
     int _lastMinute = -1;
     int _lastHour = -1;
@@ -159,25 +276,35 @@ class HauntedHouseClockface : public IClockface {
 
     void initScene();
     void startSkeletonWalk();
+    void startSkyEvent();
+    void startYardEvent();
+    void startHouseEvent();
     void triggerLightning();
     void spawnBats();
     void spawnGhost();
+    void spawnSpark(float x, float y, float vy, float maxLife, uint16_t col);
 
     void updateAtmosphere(float dt, int minute, int hour);
     void updateWindows(float dt);
     void updateSkeleton(float dt, int minute);
+    void updateSkyEvent(float dt);
+    void updateYardEvent(float dt);
+    void updateHouseEvent(float dt);
     void updateGhost(float dt);
     void updateLightning(float dt);
 
     void renderSkyAndMoon();
     void renderLightningBolt();
     void renderCloudsAndBats();
-    void renderSmoke();
-    void renderFence();
+    void renderSmokeAndSparks();
     void renderHouse();
+    void renderHouseEye();
+    void renderSpider();
     void renderGravestones();
+    void renderSkyEvent();
     void renderGhost();
     void renderGround();
+    void renderYardEvent();
     void renderSkeleton();
     void renderMist();
     void renderTime(const TimeSnapshot &snap);
@@ -185,8 +312,16 @@ class HauntedHouseClockface : public IClockface {
 
     void drawWindow(int16_t x, int16_t y, int16_t w, int16_t h, bool arched,
                     bool hasCrossMuntin, const WindowState &ws);
+    void drawWitch(int16_t cx, int16_t cy, int8_t dir, float phase);
+    void drawRaven(int16_t cx, int16_t cy, int8_t dir, bool flying, bool wingsUp, bool cawing);
+    void drawGoblin(int16_t cx, int16_t footY, int8_t dir, uint8_t frame, bool paused);
+    void drawZombie(int16_t cx, int16_t footY, int8_t dir, uint8_t frame, int16_t clipMaxY);
+    void drawTrickOrTreater(int16_t cx, int16_t footY, int8_t dir, uint8_t frame, bool isPumpkinKid, int16_t bounceY);
+    void drawHellhound(int16_t cx, int16_t footY, int8_t dir, bool howling, bool leaping, float phase);
+
     inline void setFbPixel(int16_t x, int16_t y, uint16_t color);
     inline void blendFbPixel(int16_t x, int16_t y, uint16_t color, uint8_t alpha);
+    inline void setFbPixelClipY(int16_t x, int16_t y, int16_t maxY, uint16_t color);
 
   public:
     HauntedHouseClockface(Adafruit_GFX *display);

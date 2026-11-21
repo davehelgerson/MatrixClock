@@ -31,7 +31,7 @@ uint16_t blend565(uint16_t bg, uint16_t fg, uint8_t alpha)
   return static_cast<uint16_t>((r << 11) | (g << 5) | b);
 }
 
-// Palette (carefully dimmed backgrounds so foreground silhouettes pop on HUB75 LEDs)
+// Sky, moon & atmosphere palette
 const uint16_t COLOR_BLACK         = 0x0000;
 const uint16_t COLOR_MOON_BRIGHT   = rgb565(255, 250, 215);
 const uint16_t COLOR_MOON_BODY     = rgb565(235, 224, 175);
@@ -65,7 +65,7 @@ const uint16_t COLOR_DOOR_GLOW_OUT = rgb565(215, 118, 24);
 const uint16_t COLOR_DOOR_GLOW_IN  = rgb565(255, 185, 65);
 const uint16_t COLOR_PORCH_STEP    = rgb565(78, 74, 94);
 
-// Window lighting palette
+// Window & Giant Morphing Eye palette
 const uint16_t COLOR_WIN_FRAME     = rgb565(14, 12, 22);
 const uint16_t COLOR_WIN_SHUTTER   = rgb565(22, 18, 34);
 const uint16_t COLOR_WIN_DARK      = rgb565(10, 8, 18);
@@ -75,10 +75,13 @@ const uint16_t COLOR_WIN_WARM_HI   = rgb565(255, 206, 80);
 const uint16_t COLOR_WIN_GREEN_LO  = rgb565(24, 155, 62);
 const uint16_t COLOR_WIN_GREEN_HI  = rgb565(88, 245, 118);
 const uint16_t COLOR_PEEK_EYE      = rgb565(255, 224, 48);
+const uint16_t COLOR_EYE_SCLERA    = rgb565(255, 236, 130);
+const uint16_t COLOR_EYE_VEIN      = rgb565(235, 160, 42);
+const uint16_t COLOR_EYE_IRIS      = rgb565(220, 36, 28);
+const uint16_t COLOR_EYE_GLINT     = rgb565(255, 255, 255);
+const uint16_t COLOR_EYE_LID       = rgb565(22, 14, 34);
 
-// Graveyard, fence, ground & mist palette
-const uint16_t COLOR_FENCE_IRON    = rgb565(42, 42, 56);
-const uint16_t COLOR_FENCE_TIP     = rgb565(74, 76, 98);
+// Graveyard, ground & mist palette
 const uint16_t COLOR_STONE_BODY    = rgb565(118, 126, 144);
 const uint16_t COLOR_STONE_LIGHT   = rgb565(176, 186, 206);
 const uint16_t COLOR_STONE_DARK    = rgb565(74, 80, 96);
@@ -89,14 +92,64 @@ const uint16_t COLOR_GRASS_DARK    = rgb565(18, 36, 20);
 const uint16_t COLOR_SOIL_BASE     = rgb565(18, 14, 22);
 const uint16_t COLOR_SOIL_LIGHT    = rgb565(28, 22, 32);
 const uint16_t COLOR_SOIL_DARK     = rgb565(10, 8, 14);
+const uint16_t COLOR_DIRT_CLOD     = rgb565(92, 64, 44);
 const uint16_t COLOR_PATH_STONE    = rgb565(54, 50, 64);
 const uint16_t COLOR_MIST          = rgb565(120, 142, 168);
 
-// Skeleton & ghost palette
+// Character palettes
 const uint16_t COLOR_BONE_WHITE    = rgb565(248, 248, 240);
 const uint16_t COLOR_BONE_SHADE    = rgb565(172, 174, 184);
+const uint16_t COLOR_ALERT_EXCL    = rgb565(255, 232, 64);
 const uint16_t COLOR_GHOST_GLOW    = rgb565(175, 245, 255);
 const uint16_t COLOR_GHOST_CORE    = rgb565(235, 255, 255);
+
+// Witch & Raven
+const uint16_t COLOR_WITCH_CLOAK   = rgb565(58, 24, 92);
+const uint16_t COLOR_WITCH_BAND    = rgb565(196, 76, 248);
+const uint16_t COLOR_WITCH_SKIN    = rgb565(96, 206, 82);
+const uint16_t COLOR_BROOM_WOOD    = rgb565(150, 92, 42);
+const uint16_t COLOR_BROOM_STRAW   = rgb565(238, 186, 68);
+const uint16_t COLOR_MAGIC_SPARK   = rgb565(225, 125, 255);
+const uint16_t COLOR_RAVEN_DARK    = rgb565(16, 18, 34);
+const uint16_t COLOR_RAVEN_SHEEN   = rgb565(64, 82, 128);
+const uint16_t COLOR_RAVEN_BEAK    = rgb565(168, 168, 186);
+
+// Goblin
+const uint16_t COLOR_GOBLIN_SKIN   = rgb565(78, 198, 56);
+const uint16_t COLOR_GOBLIN_DARK   = rgb565(42, 124, 34);
+const uint16_t COLOR_GOBLIN_TUNIC  = rgb565(118, 72, 34);
+const uint16_t COLOR_GOBLIN_EYE    = rgb565(255, 220, 40);
+
+// Zombie
+const uint16_t COLOR_ZOMBIE_SKIN   = rgb565(114, 152, 92);
+const uint16_t COLOR_ZOMBIE_DARK   = rgb565(68, 96, 58);
+const uint16_t COLOR_ZOMBIE_SHIRT  = rgb565(52, 78, 96);
+const uint16_t COLOR_ZOMBIE_PANTS  = rgb565(42, 46, 62);
+const uint16_t COLOR_ZOMBIE_EYE    = rgb565(235, 255, 90);
+
+// Trick-or-Treaters
+const uint16_t COLOR_PUMPKIN_HI    = rgb565(255, 132, 20);
+const uint16_t COLOR_PUMPKIN_LO    = rgb565(198, 78, 12);
+const uint16_t COLOR_PUMPKIN_STEM  = rgb565(56, 176, 56);
+const uint16_t COLOR_KID_SHEET     = rgb565(238, 240, 248);
+const uint16_t COLOR_KID_CAPE      = rgb565(184, 26, 44);
+const uint16_t COLOR_KID_HAT       = rgb565(82, 34, 128);
+const uint16_t COLOR_KID_FACE      = rgb565(242, 196, 152);
+
+// Giant Spider
+const uint16_t COLOR_SPIDER_BODY   = rgb565(24, 16, 34);
+const uint16_t COLOR_SPIDER_HI     = rgb565(94, 78, 120);
+const uint16_t COLOR_SPIDER_LEG    = rgb565(116, 102, 138);
+const uint16_t COLOR_SPIDER_MARK   = rgb565(235, 36, 44);
+const uint16_t COLOR_SPIDER_SILK   = rgb565(184, 194, 212);
+
+// Hellhound
+const uint16_t COLOR_HOUND_DARK    = rgb565(58, 32, 40);
+const uint16_t COLOR_HOUND_FUR     = rgb565(108, 70, 78);
+const uint16_t COLOR_HOUND_FIRE    = rgb565(255, 76, 16);
+const uint16_t COLOR_HOUND_EMBER   = rgb565(255, 186, 44);
+const uint16_t COLOR_HOUND_EYE     = rgb565(255, 28, 28);
+const uint16_t COLOR_HOWL_WAVE     = rgb565(185, 222, 250);
 
 // Time overlay palette
 const uint16_t COLOR_TIME_BG       = 0x0000;
@@ -117,7 +170,7 @@ const uint8_t DIGITS_3X5[10][5] = {
   { 0x7, 0x5, 0x7, 0x1, 0x7 }
 };
 
-// Key scene landmarks (zoomed in ~10-15% with ground lowered 5px)
+// Key scene landmarks
 const int16_t MOON_X     = 52;
 const int16_t MOON_Y     = 11;
 const int16_t DOOR_CX    = 23;
@@ -125,6 +178,8 @@ const int16_t GRAVE1_CX  = 44;
 const int16_t GRAVE2_CX  = 57;
 const int16_t CHIMNEY_X  = 31;
 const int16_t CHIMNEY_Y  = 9;
+const int16_t EYE_CX     = 23;
+const int16_t EYE_CY     = 26;
 
 float randFloat(float lo, float hi)
 {
@@ -134,7 +189,6 @@ float randFloat(float lo, float hi)
 
 uint16_t skyGradientColor(int16_t y)
 {
-  // Very dim deep midnight-indigo to twilight-violet gradient
   if (y < 0) y = 0;
   if (y > 54) y = 54;
   uint8_t r = static_cast<uint8_t>(4 + (14 * y) / 54);
@@ -170,10 +224,15 @@ void HauntedHouseClockface::setup(CWDateTime *dateTime)
   _lastFrameMillis = 0;
   _animTime = 0.0f;
   _smokeSpawnTimer = 0.4f;
-  _batCooldown = randFloat(7.0f, 13.0f);
-  _lightningCooldown = randFloat(16.0f, 28.0f);
-  _ghostCooldown = randFloat(22.0f, 38.0f);
-  _skeletonCooldown = 3.0f; // First walk starts promptly so the user sees it right away
+  _sparkSpawnTimer = 0.0f;
+  _batCooldown = randFloat(12.0f, 20.0f);
+  _lightningCooldown = randFloat(22.0f, 36.0f);
+  _ghostCooldown = randFloat(28.0f, 45.0f);
+  // Stagger initial timers so the scene comes alive quickly without overlapping
+  _skeletonCooldown = 2.5f;
+  _skyEventCooldown = 6.0f;
+  _yardEventCooldown = 12.0f;
+  _houseEventCooldown = 18.0f;
   _doorOpenAmount = 0.0f;
   _lastMinute = -1;
   _lastHour = -1;
@@ -213,9 +272,32 @@ inline void HauntedHouseClockface::blendFbPixel(int16_t x, int16_t y, uint16_t c
   }
 }
 
+inline void HauntedHouseClockface::setFbPixelClipY(int16_t x, int16_t y, int16_t maxY, uint16_t color)
+{
+  if (y <= maxY) {
+    setFbPixel(x, y, color);
+  }
+}
+
+void HauntedHouseClockface::spawnSpark(float x, float y, float vy, float maxLife, uint16_t col)
+{
+  for (uint8_t i = 0; i < SPARK_COUNT; ++i) {
+    if (!_sparks[i].active) {
+      _sparks[i].active = true;
+      _sparks[i].x = x;
+      _sparks[i].y = y;
+      _sparks[i].vy = vy;
+      _sparks[i].life = 0.0f;
+      _sparks[i].maxLife = maxLife;
+      _sparks[i].color = col;
+      return;
+    }
+  }
+}
+
 void HauntedHouseClockface::initScene()
 {
-  // Ground contour lowered 5px: house at y=53 (leaving ~2px of dirt above the clock pill),
+  // Ground contour: house at y=53 (leaving ~2px of dirt above the clock pill),
   // sloping gently into the graveyard at y=54..55
   for (int x = 0; x < MATRIX_SIZE; ++x) {
     if (x <= 36) {
@@ -230,7 +312,6 @@ void HauntedHouseClockface::initScene()
   _groundTop[43] = 54; _groundTop[44] = 54; _groundTop[45] = 54;
   _groundTop[56] = 54; _groundTop[57] = 54; _groundTop[58] = 54;
 
-  // Deterministic open-sky star positions (clear of moon & taller zoomed-in roof)
   const int8_t starX[STAR_COUNT] = { 2, 11, 17, 28, 37, 41, 44, 61 };
   const int8_t starY[STAR_COUNT] = { 3,  4,  2,  4,  8,  3, 19,  4 };
   for (uint8_t i = 0; i < STAR_COUNT; ++i) {
@@ -240,7 +321,6 @@ void HauntedHouseClockface::initScene()
     _stars[i].speed = randFloat(1.4f, 3.0f);
   }
 
-  // Slowly drifting thin night cloud wisps
   _clouds[0].x = 34.0f;
   _clouds[0].y = 14;
   _clouds[0].speed = 1.15f;
@@ -251,11 +331,9 @@ void HauntedHouseClockface::initScene()
   _clouds[1].speed = 0.75f;
   _clouds[1].width = 12;
 
-  for (uint8_t i = 0; i < SMOKE_COUNT; ++i) {
-    _smoke[i].active = false;
-  }
+  for (uint8_t i = 0; i < SMOKE_COUNT; ++i) _smoke[i].active = false;
+  for (uint8_t i = 0; i < SPARK_COUNT; ++i) _sparks[i].active = false;
 
-  // Initialize the 6 house windows with warm candlelit glow (with 1 randomly dark for mystery)
   uint8_t darkIdx = static_cast<uint8_t>(random(0, WINDOW_COUNT));
   for (uint8_t i = 0; i < WINDOW_COUNT; ++i) {
     _windows[i].mode = (i == darkIdx) ? WIN_DARK : WIN_WARM;
@@ -264,11 +342,8 @@ void HauntedHouseClockface::initScene()
     _windows[i].flickerSpeed = randFloat(4.0f, 7.5f);
   }
 
-  for (uint8_t i = 0; i < BAT_COUNT; ++i) {
-    _bats[i].active = false;
-  }
+  for (uint8_t i = 0; i < BAT_COUNT; ++i) _bats[i].active = false;
 
-  // Low creeping mist wisps over the graveyard on the right
   for (uint8_t i = 0; i < MIST_COUNT; ++i) {
     _mist[i].x = randFloat(38.0f, 62.0f);
     _mist[i].y = static_cast<int8_t>(53 + (i % 3));
@@ -278,6 +353,12 @@ void HauntedHouseClockface::initScene()
 
   _skeleton.phase = SKEL_HIDDEN;
   _skeleton.nextRouteIndex = 0;
+  _skyEvent.type = SKY_NONE;
+  _skyEvent.nextIndex = 0;
+  _yardEvent.type = YARD_NONE;
+  _yardEvent.nextIndex = 0;
+  _houseEvent.type = HOUSE_NONE;
+  _houseEvent.nextIndex = 0;
   _ghost.active = false;
   _lightning.active = false;
   _lightning.intensity = 0.0f;
@@ -293,6 +374,12 @@ void HauntedHouseClockface::startSkeletonWalk()
   _skeleton.animPhase = 0.0f;
   _skeleton.hasPaused = false;
 
+  // Avoid door conflict if trick-or-treaters are currently at the porch
+  if (_yardEvent.type == YARD_TRICK_OR_T &&
+      (_skeleton.route == ROUTE_DOOR_TO_RIGHT || _skeleton.route == ROUTE_RIGHT_TO_DOOR)) {
+    _skeleton.route = ROUTE_RIGHT_TO_LEFT;
+  }
+
   if (_skeleton.route == ROUTE_DOOR_TO_RIGHT) {
     _skeleton.dir = 1;
     _skeleton.x = static_cast<float>(DOOR_CX);
@@ -306,12 +393,124 @@ void HauntedHouseClockface::startSkeletonWalk()
     _skeleton.phase = SKEL_WALKING;
     _skeleton.stateTimer = 0.0f;
   } else {
-    // ROUTE_RIGHT_TO_DOOR: strolls in through the graveyard and enters the haunted house
     _skeleton.dir = -1;
     _skeleton.x = 68.0f;
     _skeleton.pauseAtX = randFloat(48.0f, 53.0f);
     _skeleton.phase = SKEL_WALKING;
     _skeleton.stateTimer = 0.0f;
+  }
+}
+
+void HauntedHouseClockface::startSkyEvent()
+{
+  if (_skyEvent.type != SKY_NONE) return;
+
+  uint8_t pick = _skyEvent.nextIndex % 2;
+  _skyEvent.nextIndex = static_cast<uint8_t>((_skyEvent.nextIndex + 1) % 2);
+  _skyEvent.phase = 0.0f;
+  _skyEvent.timer = 0.0f;
+  _skyEvent.cawTimer = 0.0f;
+
+  if (pick == 0) {
+    // 1) Witch flying across the moonlit sky on her broom
+    _skyEvent.type = SKY_WITCH;
+    _skyEvent.dir = (random(0, 2) == 0) ? 1 : -1;
+    _skyEvent.x = (_skyEvent.dir > 0) ? -12.0f : 76.0f;
+    _skyEvent.baseY = randFloat(9.0f, 15.0f);
+    _skyEvent.y = _skyEvent.baseY;
+    _skyEvent.vx = static_cast<float>(_skyEvent.dir) * randFloat(12.5f, 16.0f);
+  } else {
+    // 2) Raven swooping in to perch on one of the gravestones
+    _skyEvent.type = SKY_RAVEN;
+    _skyEvent.ravenPhase = RAVEN_FLY_IN;
+    bool grave1 = (random(0, 2) == 0);
+    _skyEvent.targetX = grave1 ? static_cast<float>(GRAVE1_CX) : static_cast<float>(GRAVE2_CX);
+    _skyEvent.targetY = grave1 ? 41.0f : 37.0f;
+    _skyEvent.dir = (random(0, 2) == 0) ? -1 : 1;
+    _skyEvent.startX = (_skyEvent.dir > 0) ? -6.0f : 70.0f;
+    _skyEvent.startY = randFloat(5.0f, 14.0f);
+    _skyEvent.x = _skyEvent.startX;
+    _skyEvent.y = _skyEvent.startY;
+    _skyEvent.timer = 0.0f;
+  }
+}
+
+void HauntedHouseClockface::startYardEvent()
+{
+  if (_yardEvent.type != YARD_NONE) return;
+
+  uint8_t pick = _yardEvent.nextIndex % 4;
+  _yardEvent.nextIndex = static_cast<uint8_t>((_yardEvent.nextIndex + 1) % 4);
+  _yardEvent.subPhase = 0;
+  _yardEvent.phase = 0.0f;
+  _yardEvent.timer = 0.0f;
+  _yardEvent.progress = 0.0f;
+
+  if (pick == 0) {
+    // 3) Mischievous green Goblin scampering through the yard
+    _yardEvent.type = YARD_GOBLIN;
+    _yardEvent.dir = (random(0, 2) == 0) ? 1 : -1;
+    _yardEvent.x = (_yardEvent.dir > 0) ? -6.0f : 70.0f;
+    _yardEvent.vx = static_cast<float>(_yardEvent.dir) * randFloat(11.5f, 14.5f);
+    _yardEvent.timer = randFloat(1.4f, 2.4f);
+  } else if (pick == 1) {
+    // 4) Zombie clawing its way out of a grave and shambling away
+    _yardEvent.type = YARD_ZOMBIE;
+    _yardEvent.graveX = (random(0, 2) == 0) ? GRAVE1_CX : GRAVE2_CX;
+    _yardEvent.x = static_cast<float>(_yardEvent.graveX);
+    _yardEvent.dir = (_yardEvent.graveX == GRAVE2_CX) ? -1 : ((random(0, 2) == 0) ? 1 : -1);
+    _yardEvent.subPhase = 0; // 0=hand breaking out, 1=rising, 2=shambling
+    _yardEvent.timer = 1.2f;
+    _yardEvent.progress = 0.0f;
+  } else if (pick == 2) {
+    // 5) Pair of shoulder-height Trick-or-Treaters walking up to the front door
+    _yardEvent.type = YARD_TRICK_OR_T;
+    _yardEvent.dir = -1;
+    _yardEvent.x = 69.0f;
+    _yardEvent.subPhase = 0; // 0=walk to door, 1=knock/door opens, 2=get candy, 3=walk away
+    _yardEvent.timer = 0.0f;
+  } else {
+    // 7) Hellhound leaps out from behind the house and howls at the moon!
+    _yardEvent.type = YARD_HELLHOUND;
+    _yardEvent.subPhase = 0; // 0=leap out, 1=howl at moon, 2=leap back behind house
+    _yardEvent.dir = 1;
+    _yardEvent.x = 32.0f;
+    _yardEvent.y = 53.0f;
+    _yardEvent.progress = 0.0f;
+    _yardEvent.timer = 0.0f;
+  }
+}
+
+void HauntedHouseClockface::startHouseEvent()
+{
+  if (_houseEvent.type != HOUSE_NONE) return;
+
+  // Alternate between Giant Spider and 3-Window Morphing Giant Eye;
+  // if the skeleton is currently strolling out, favor the Giant Eye so it scares him!
+  bool skeletonVisible = (_skeleton.phase == SKEL_WALKING || _skeleton.phase == SKEL_PAUSING);
+  uint8_t pick = skeletonVisible ? 1 : (_houseEvent.nextIndex % 2);
+  _houseEvent.nextIndex = static_cast<uint8_t>((_houseEvent.nextIndex + 1) % 2);
+  _houseEvent.phase = 0.0f;
+  _houseEvent.timer = 0.0f;
+
+  if (pick == 0) {
+    // 6) Giant Spider crawling across roof/walls and dangling on a silk thread
+    _houseEvent.type = HOUSE_SPIDER;
+    _houseEvent.spiderPhase = SPIDER_CRAWL_ROOF;
+    _houseEvent.x = 5.0f;
+    _houseEvent.y = 19.0f;
+    _houseEvent.anchorY = 24.0f;
+  } else {
+    // 8) The 3 upper windows morph into a giant searching eye!
+    _houseEvent.type = HOUSE_EYE;
+    _houseEvent.eyePhase = EYE_MORPH_IN;
+    _houseEvent.morph = 0.0f;
+    _houseEvent.lookX = 0.0f;
+    _houseEvent.lookY = 0.0f;
+    _houseEvent.targetLookX = 0.0f;
+    _houseEvent.targetLookY = 0.0f;
+    _houseEvent.gazeTimer = 0.5f;
+    _houseEvent.blinkTimer = 0.0f;
   }
 }
 
@@ -321,7 +520,6 @@ void HauntedHouseClockface::triggerLightning()
   _lightning.timer = 0.0f;
   _lightning.intensity = 0.0f;
 
-  // Build a jagged fork bolt in the open sky between house and moon (x = 37..47)
   int16_t bx = static_cast<int16_t>(random(37, 46));
   int16_t by = 0;
   _lightning.boltX[0] = static_cast<int8_t>(bx);
@@ -369,7 +567,6 @@ void HauntedHouseClockface::updateAtmosphere(float dt, int minute, int hour)
 {
   (void)minute;
 
-  // Drifting clouds
   for (uint8_t i = 0; i < CLOUD_COUNT; ++i) {
     _clouds[i].x += _clouds[i].speed * dt;
     if (_clouds[i].x > static_cast<float>(MATRIX_SIZE + 8)) {
@@ -377,7 +574,6 @@ void HauntedHouseClockface::updateAtmosphere(float dt, int minute, int hour)
     }
   }
 
-  // Rising chimney smoke wisps
   _smokeSpawnTimer -= dt;
   if (_smokeSpawnTimer <= 0.0f) {
     _smokeSpawnTimer = randFloat(0.65f, 1.25f);
@@ -405,6 +601,17 @@ void HauntedHouseClockface::updateAtmosphere(float dt, int minute, int hour)
     _smoke[i].y += _smoke[i].vy * dt;
   }
 
+  // Update sparkles / dirt clods / dust puffs
+  for (uint8_t i = 0; i < SPARK_COUNT; ++i) {
+    if (!_sparks[i].active) continue;
+    _sparks[i].life += dt;
+    if (_sparks[i].life >= _sparks[i].maxLife) {
+      _sparks[i].active = false;
+      continue;
+    }
+    _sparks[i].y += _sparks[i].vy * dt;
+  }
+
   // Swooping bats
   bool anyBatActive = false;
   for (uint8_t i = 0; i < BAT_COUNT; ++i) {
@@ -422,21 +629,16 @@ void HauntedHouseClockface::updateAtmosphere(float dt, int minute, int hour)
     _batCooldown -= dt;
     if (_batCooldown <= 0.0f) {
       spawnBats();
-      _batCooldown = randFloat(14.0f, 24.0f);
+      _batCooldown = randFloat(18.0f, 30.0f);
     }
   }
 
-  // Low creeping mist in the graveyard
   for (uint8_t i = 0; i < MIST_COUNT; ++i) {
     _mist[i].x += _mist[i].speed * dt;
-    if (_mist[i].x > 65.0f) {
-      _mist[i].x = 36.0f;
-    } else if (_mist[i].x < 35.0f) {
-      _mist[i].x = 64.0f;
-    }
+    if (_mist[i].x > 65.0f) _mist[i].x = 36.0f;
+    else if (_mist[i].x < 35.0f) _mist[i].x = 64.0f;
   }
 
-  // Hour rollover triggers lightning + rising graveyard ghost
   if (_lastHour == -1) {
     _lastHour = hour;
   } else if (hour != _lastHour) {
@@ -445,12 +647,11 @@ void HauntedHouseClockface::updateAtmosphere(float dt, int minute, int hour)
     spawnGhost();
   }
 
-  // Periodic ghost cameo
   if (!_ghost.active) {
     _ghostCooldown -= dt;
     if (_ghostCooldown <= 0.0f) {
       spawnGhost();
-      _ghostCooldown = randFloat(75.0f, 130.0f);
+      _ghostCooldown = randFloat(65.0f, 115.0f);
     }
   }
 }
@@ -473,7 +674,6 @@ void HauntedHouseClockface::updateWindows(float dt)
         w.mode = WIN_GREEN;
         w.modeTimer = randFloat(4.0f, 8.0f);
       } else {
-        // Pair of peeking glowing eyes in a dark window (on larger 2nd-floor windows 2 & 3)
         w.mode = (i == 2 || i == 3) ? WIN_EYES : WIN_DARK;
         w.modeTimer = randFloat(3.5f, 6.5f);
       }
@@ -491,8 +691,25 @@ void HauntedHouseClockface::updateSkeleton(float dt, int minute)
     minuteChanged = true;
   }
 
+  // Check if the Giant House Eye is wide open and scaring the skeleton!
+  bool giantEyeOpen = (_houseEvent.type == HOUSE_EYE &&
+                       _houseEvent.eyePhase == EYE_LOOKING &&
+                       _houseEvent.morph >= 0.85f);
+  bool skeletonOnScreen = (_skeleton.x >= 4.0f && _skeleton.x <= 60.0f);
+  if (giantEyeOpen && skeletonOnScreen &&
+      (_skeleton.phase == SKEL_WALKING || _skeleton.phase == SKEL_PAUSING)) {
+    _skeleton.phase = SKEL_SCARED;
+    _skeleton.stateTimer = 0.55f;
+    // Face the house in shock before fleeing away from it!
+    _skeleton.dir = (_skeleton.x >= static_cast<float>(EYE_CX)) ? -1 : 1;
+    return;
+  }
+
   if (_skeleton.phase == SKEL_HIDDEN) {
-    if (_doorOpenAmount > 0.0f) {
+    // Only close the front door if trick-or-treaters aren't currently holding it open
+    bool totHoldingDoor = (_yardEvent.type == YARD_TRICK_OR_T &&
+                           (_yardEvent.subPhase == 1 || _yardEvent.subPhase == 2));
+    if (!totHoldingDoor && _doorOpenAmount > 0.0f) {
       _doorOpenAmount -= dt * 2.5f;
       if (_doorOpenAmount < 0.0f) _doorOpenAmount = 0.0f;
     }
@@ -500,7 +717,7 @@ void HauntedHouseClockface::updateSkeleton(float dt, int minute)
     _skeletonCooldown -= dt;
     if (minuteChanged || _skeletonCooldown <= 0.0f) {
       startSkeletonWalk();
-      _skeletonCooldown = 48.0f;
+      _skeletonCooldown = 44.0f;
     }
     return;
   }
@@ -521,13 +738,11 @@ void HauntedHouseClockface::updateSkeleton(float dt, int minute)
     _skeleton.x += static_cast<float>(_skeleton.dir) * _skeleton.speed * dt;
     _skeleton.animPhase += dt * 6.5f;
 
-    // Close front door once skeleton has stepped well away from the porch
     if (_skeleton.route == ROUTE_DOOR_TO_RIGHT && _skeleton.x > static_cast<float>(DOOR_CX + 8)) {
       _doorOpenAmount -= dt * 2.2f;
       if (_doorOpenAmount < 0.0f) _doorOpenAmount = 0.0f;
     }
 
-    // Brief spooky pause in the graveyard to look around
     if (!_skeleton.hasPaused) {
       bool reachedPause = (_skeleton.dir > 0 && _skeleton.x >= _skeleton.pauseAtX) ||
                           (_skeleton.dir < 0 && _skeleton.x <= _skeleton.pauseAtX);
@@ -539,7 +754,6 @@ void HauntedHouseClockface::updateSkeleton(float dt, int minute)
       }
     }
 
-    // Check route completion
     if (_skeleton.route == ROUTE_DOOR_TO_RIGHT && _skeleton.x > 70.0f) {
       _skeleton.phase = SKEL_HIDDEN;
     } else if (_skeleton.route == ROUTE_RIGHT_TO_LEFT && _skeleton.x < -8.0f) {
@@ -554,6 +768,31 @@ void HauntedHouseClockface::updateSkeleton(float dt, int minute)
     if (_skeleton.stateTimer <= 0.0f) {
       _skeleton.phase = SKEL_WALKING;
     }
+  } else if (_skeleton.phase == SKEL_SCARED) {
+    // Brief spooked jump in place before bolting away
+    _skeleton.stateTimer -= dt;
+    if (_skeleton.stateTimer <= 0.0f) {
+      // Bolt away from the haunted house!
+      _skeleton.dir = (_skeleton.x >= static_cast<float>(DOOR_CX)) ? 1 : -1;
+      _skeleton.phase = SKEL_RUNNING_AWAY;
+    }
+  } else if (_skeleton.phase == SKEL_RUNNING_AWAY) {
+    // Frantic panic sprint away from the giant eye!
+    const float fleeSpeed = 22.0f;
+    _skeleton.x += static_cast<float>(_skeleton.dir) * fleeSpeed * dt;
+    _skeleton.animPhase += dt * 16.5f;
+
+    // Kick up little dust puffs behind fleeing feet
+    _sparkSpawnTimer -= dt;
+    if (_sparkSpawnTimer <= 0.0f) {
+      _sparkSpawnTimer = 0.12f;
+      spawnSpark(_skeleton.x - static_cast<float>(_skeleton.dir) * 2.0f,
+                 54.0f, -3.5f, 0.35f, COLOR_BONE_SHADE);
+    }
+
+    if (_skeleton.x > 71.0f || _skeleton.x < -9.0f) {
+      _skeleton.phase = SKEL_HIDDEN;
+    }
   } else if (_skeleton.phase == SKEL_DOOR_CLOSE) {
     _doorOpenAmount -= dt * 2.2f;
     if (_doorOpenAmount < 0.0f) _doorOpenAmount = 0.0f;
@@ -561,6 +800,324 @@ void HauntedHouseClockface::updateSkeleton(float dt, int minute)
     if (_skeleton.stateTimer <= 0.0f) {
       _doorOpenAmount = 0.0f;
       _skeleton.phase = SKEL_HIDDEN;
+    }
+  }
+}
+
+void HauntedHouseClockface::updateSkyEvent(float dt)
+{
+  if (_skyEvent.type == SKY_NONE) {
+    _skyEventCooldown -= dt;
+    if (_skyEventCooldown <= 0.0f) {
+      startSkyEvent();
+      _skyEventCooldown = randFloat(14.0f, 22.0f);
+    }
+    return;
+  }
+
+  _skyEvent.phase += dt;
+
+  if (_skyEvent.type == SKY_WITCH) {
+    _skyEvent.x += _skyEvent.vx * dt;
+    _skyEvent.y = _skyEvent.baseY + sinf(_skyEvent.phase * 2.6f) * 2.0f;
+
+    // Magic broomstick dust sparkles
+    _sparkSpawnTimer -= dt;
+    if (_sparkSpawnTimer <= 0.0f && _skyEvent.x > 0.0f && _skyEvent.x < 63.0f) {
+      _sparkSpawnTimer = 0.14f;
+      float tailX = _skyEvent.x - static_cast<float>(_skyEvent.dir) * 6.0f;
+      float tailY = _skyEvent.y + randFloat(-1.0f, 1.5f);
+      uint16_t col = (random(0, 2) == 0) ? COLOR_MAGIC_SPARK : COLOR_BROOM_STRAW;
+      spawnSpark(tailX, tailY, randFloat(1.0f, 3.0f), randFloat(0.4f, 0.8f), col);
+    }
+
+    if ((_skyEvent.dir > 0 && _skyEvent.x > 78.0f) ||
+        (_skyEvent.dir < 0 && _skyEvent.x < -14.0f)) {
+      _skyEvent.type = SKY_NONE;
+    }
+  } else if (_skyEvent.type == SKY_RAVEN) {
+    if (_skyEvent.ravenPhase == RAVEN_FLY_IN) {
+      _skyEvent.timer += dt;
+      float dur = 2.0f;
+      float t = _skyEvent.timer / dur;
+      if (t >= 1.0f) {
+        _skyEvent.x = _skyEvent.targetX;
+        _skyEvent.y = _skyEvent.targetY;
+        _skyEvent.ravenPhase = RAVEN_PERCHED;
+        _skyEvent.timer = randFloat(4.2f, 6.2f);
+        _skyEvent.cawTimer = randFloat(1.0f, 2.0f);
+      } else {
+        // Smooth swooping arc onto the gravestone
+        float ease = 1.0f - (1.0f - t) * (1.0f - t);
+        _skyEvent.x = _skyEvent.startX + (_skyEvent.targetX - _skyEvent.startX) * ease;
+        _skyEvent.y = _skyEvent.startY + (_skyEvent.targetY - _skyEvent.startY) * ease
+                      - sinf(t * PI_F) * 5.0f;
+        _skyEvent.dir = (_skyEvent.targetX >= _skyEvent.startX) ? 1 : -1;
+      }
+    } else if (_skyEvent.ravenPhase == RAVEN_PERCHED) {
+      _skyEvent.timer -= dt;
+      _skyEvent.cawTimer -= dt;
+      if (_skyEvent.cawTimer <= -0.45f) {
+        _skyEvent.cawTimer = randFloat(1.4f, 2.5f);
+        if (random(0, 2) == 0) _skyEvent.dir = -_skyEvent.dir;
+      }
+      if (_skyEvent.timer <= 0.0f) {
+        _skyEvent.ravenPhase = RAVEN_FLY_OUT;
+        _skyEvent.startX = _skyEvent.x;
+        _skyEvent.startY = _skyEvent.y;
+        _skyEvent.dir = (random(0, 2) == 0) ? 1 : -1;
+        _skyEvent.timer = 0.0f;
+      }
+    } else {
+      // RAVEN_FLY_OUT: flap upward & away
+      _skyEvent.timer += dt;
+      _skyEvent.x += static_cast<float>(_skyEvent.dir) * 18.0f * dt;
+      _skyEvent.y -= 13.0f * dt;
+      if (_skyEvent.y < -6.0f || _skyEvent.x < -8.0f || _skyEvent.x > 72.0f) {
+        _skyEvent.type = SKY_NONE;
+      }
+    }
+  }
+}
+
+void HauntedHouseClockface::updateYardEvent(float dt)
+{
+  if (_yardEvent.type == YARD_NONE) {
+    _yardEventCooldown -= dt;
+    if (_yardEventCooldown <= 0.0f) {
+      startYardEvent();
+      _yardEventCooldown = randFloat(15.0f, 24.0f);
+    }
+    return;
+  }
+
+  _yardEvent.phase += dt;
+
+  if (_yardEvent.type == YARD_GOBLIN) {
+    // Quick mischievous scamper with a brief crouched pause in the yard
+    if (_yardEvent.subPhase == 0) {
+      _yardEvent.x += _yardEvent.vx * dt;
+      _yardEvent.timer -= dt;
+      if (_yardEvent.timer <= 0.0f && _yardEvent.x > 14.0f && _yardEvent.x < 52.0f) {
+        _yardEvent.subPhase = 1;
+        _yardEvent.timer = randFloat(0.9f, 1.5f);
+      }
+    } else if (_yardEvent.subPhase == 1) {
+      _yardEvent.timer -= dt;
+      if (_yardEvent.timer <= 0.0f) {
+        _yardEvent.subPhase = 2;
+      }
+    } else {
+      _yardEvent.x += _yardEvent.vx * 1.15f * dt;
+    }
+
+    if ((_yardEvent.dir > 0 && _yardEvent.x > 72.0f) ||
+        (_yardEvent.dir < 0 && _yardEvent.x < -8.0f)) {
+      _yardEvent.type = YARD_NONE;
+    }
+  } else if (_yardEvent.type == YARD_ZOMBIE) {
+    if (_yardEvent.subPhase == 0) {
+      // Hand bursts out of the grave mound with flying dirt clods
+      _yardEvent.timer -= dt;
+      _sparkSpawnTimer -= dt;
+      if (_sparkSpawnTimer <= 0.0f) {
+        _sparkSpawnTimer = 0.25f;
+        spawnSpark(_yardEvent.x + randFloat(-2.0f, 2.0f), 54.0f, -6.0f, 0.45f, COLOR_DIRT_CLOD);
+      }
+      if (_yardEvent.timer <= 0.0f) {
+        _yardEvent.subPhase = 1;
+        _yardEvent.progress = 0.0f;
+      }
+    } else if (_yardEvent.subPhase == 1) {
+      // Slowly hauls itself straight up out of the dirt
+      _yardEvent.progress += dt / 2.2f;
+      if (_yardEvent.progress >= 1.0f) {
+        _yardEvent.progress = 1.0f;
+        _yardEvent.subPhase = 2;
+      }
+    } else {
+      // Shambles slowly across the graveyard & yard
+      _yardEvent.x += static_cast<float>(_yardEvent.dir) * 3.8f * dt;
+      if (_yardEvent.x > 71.0f || _yardEvent.x < -8.0f) {
+        _yardEvent.type = YARD_NONE;
+      }
+    }
+  } else if (_yardEvent.type == YARD_TRICK_OR_T) {
+    // 2 shoulder-height kids walk up to the haunted front door, knock, get candy, and leave!
+    if (_yardEvent.subPhase == 0) {
+      _yardEvent.x -= 6.5f * dt;
+      if (_yardEvent.x <= static_cast<float>(DOOR_CX + 2)) {
+        _yardEvent.x = static_cast<float>(DOOR_CX + 2);
+        _yardEvent.subPhase = 1;
+        _yardEvent.timer = 0.7f;
+      }
+    } else if (_yardEvent.subPhase == 1) {
+      // Knocking & door creaking open
+      _doorOpenAmount += dt * 2.4f;
+      if (_doorOpenAmount > 1.0f) _doorOpenAmount = 1.0f;
+      _yardEvent.timer -= dt;
+      if (_yardEvent.timer <= 0.0f) {
+        _yardEvent.subPhase = 2;
+        _yardEvent.timer = 1.6f;
+      }
+    } else if (_yardEvent.subPhase == 2) {
+      // Happy bounce receiving candy at open doorway
+      _doorOpenAmount = 1.0f;
+      _yardEvent.timer -= dt;
+      if (_yardEvent.timer <= 0.0f) {
+        _yardEvent.subPhase = 3;
+        _yardEvent.dir = 1;
+      }
+    } else {
+      // Door closes as they walk back right with their candy buckets
+      if (_skeleton.phase != SKEL_DOOR_OPEN) {
+        _doorOpenAmount -= dt * 2.2f;
+        if (_doorOpenAmount < 0.0f) _doorOpenAmount = 0.0f;
+      }
+      _yardEvent.x += 7.2f * dt;
+      if (_yardEvent.x > 74.0f) {
+        _yardEvent.type = YARD_NONE;
+      }
+    }
+  } else if (_yardEvent.type == YARD_HELLHOUND) {
+    if (_yardEvent.subPhase == 0) {
+      // Dramatic leap out from behind the right wall of the house (x=31 -> x=39)
+      _yardEvent.progress += dt / 0.65f;
+      if (_yardEvent.progress >= 1.0f) {
+        _yardEvent.progress = 1.0f;
+        _yardEvent.x = 39.0f;
+        _yardEvent.y = 55.0f;
+        _yardEvent.subPhase = 1;
+        _yardEvent.timer = 3.0f;
+      } else {
+        float t = _yardEvent.progress;
+        _yardEvent.x = 31.0f + 8.0f * t;
+        _yardEvent.y = 54.0f - sinf(t * PI_F) * 7.5f;
+      }
+    } else if (_yardEvent.subPhase == 1) {
+      // Sits back and howls at the full moon!
+      _yardEvent.timer -= dt;
+      if (_yardEvent.timer <= 0.0f) {
+        _yardEvent.subPhase = 2;
+        _yardEvent.dir = -1;
+        _yardEvent.progress = 0.0f;
+      }
+    } else {
+      // Bounds back behind the haunted house
+      _yardEvent.progress += dt / 0.65f;
+      if (_yardEvent.progress >= 1.0f) {
+        _yardEvent.type = YARD_NONE;
+      } else {
+        float t = _yardEvent.progress;
+        _yardEvent.x = 39.0f - 8.5f * t;
+        _yardEvent.y = 54.0f - sinf(t * PI_F) * 6.5f;
+      }
+    }
+  }
+}
+
+void HauntedHouseClockface::updateHouseEvent(float dt)
+{
+  if (_houseEvent.type == HOUSE_NONE) {
+    _houseEventCooldown -= dt;
+    // Also allow an early Eye trigger if the skeleton is walking out and cooldown is nearly ready
+    bool skelOut = (_skeleton.phase == SKEL_WALKING || _skeleton.phase == SKEL_PAUSING);
+    if (_houseEventCooldown <= 0.0f || (skelOut && _houseEventCooldown < 6.0f)) {
+      startHouseEvent();
+      _houseEventCooldown = randFloat(18.0f, 28.0f);
+    }
+    return;
+  }
+
+  _houseEvent.phase += dt;
+
+  if (_houseEvent.type == HOUSE_SPIDER) {
+    if (_houseEvent.spiderPhase == SPIDER_CRAWL_ROOF) {
+      // Crawl from turret eaves across roof/upper facade to x=26, y=24
+      _houseEvent.x += 5.5f * dt;
+      _houseEvent.y = 20.0f + (_houseEvent.x - 5.0f) * 0.22f;
+      if (_houseEvent.x >= 26.0f) {
+        _houseEvent.x = 26.0f;
+        _houseEvent.anchorY = _houseEvent.y;
+        _houseEvent.spiderPhase = SPIDER_DROP_SILK;
+      }
+    } else if (_houseEvent.spiderPhase == SPIDER_DROP_SILK) {
+      // Lower straight down on a silver silk thread
+      _houseEvent.y += 9.5f * dt;
+      if (_houseEvent.y >= 41.0f) {
+        _houseEvent.y = 41.0f;
+        _houseEvent.spiderPhase = SPIDER_DANGLE;
+        _houseEvent.timer = 2.0f;
+      }
+    } else if (_houseEvent.spiderPhase == SPIDER_DANGLE) {
+      _houseEvent.timer -= dt;
+      if (_houseEvent.timer <= 0.0f) {
+        _houseEvent.spiderPhase = SPIDER_CLIMB_UP;
+      }
+    } else if (_houseEvent.spiderPhase == SPIDER_CLIMB_UP) {
+      _houseEvent.y -= 10.5f * dt;
+      if (_houseEvent.y <= _houseEvent.anchorY) {
+        _houseEvent.y = _houseEvent.anchorY;
+        _houseEvent.spiderPhase = SPIDER_EXIT;
+      }
+    } else {
+      // Crawl off right roof/eave edge
+      _houseEvent.x += 7.5f * dt;
+      _houseEvent.y -= 1.8f * dt;
+      if (_houseEvent.x > 40.0f) {
+        _houseEvent.type = HOUSE_NONE;
+      }
+    }
+  } else if (_houseEvent.type == HOUSE_EYE) {
+    if (_houseEvent.eyePhase == EYE_MORPH_IN) {
+      _houseEvent.morph += dt / 1.15f;
+      if (_houseEvent.morph >= 1.0f) {
+        _houseEvent.morph = 1.0f;
+        _houseEvent.eyePhase = EYE_LOOKING;
+        _houseEvent.timer = 5.4f;
+        _houseEvent.gazeTimer = 0.2f;
+        _houseEvent.blinkTimer = 0.0f;
+      }
+    } else if (_houseEvent.eyePhase == EYE_LOOKING) {
+      _houseEvent.timer -= dt;
+      if (_houseEvent.blinkTimer > 0.0f) {
+        _houseEvent.blinkTimer -= dt;
+      }
+
+      // If the skeleton is visible, lock the giant eye's pupil directly onto it!
+      if (_skeleton.phase == SKEL_WALKING || _skeleton.phase == SKEL_PAUSING ||
+          _skeleton.phase == SKEL_SCARED || _skeleton.phase == SKEL_RUNNING_AWAY) {
+        float dx = (_skeleton.x - static_cast<float>(EYE_CX)) / 24.0f;
+        if (dx < -1.0f) dx = -1.0f;
+        if (dx > 1.0f) dx = 1.0f;
+        _houseEvent.targetLookX = dx;
+        _houseEvent.targetLookY = 0.85f;
+      } else {
+        _houseEvent.gazeTimer -= dt;
+        if (_houseEvent.gazeTimer <= 0.0f) {
+          _houseEvent.gazeTimer = randFloat(0.75f, 1.35f);
+          _houseEvent.targetLookX = randFloat(-1.0f, 1.0f);
+          _houseEvent.targetLookY = randFloat(-0.6f, 0.85f);
+          if (random(0, 4) == 0) {
+            _houseEvent.blinkTimer = 0.16f;
+          }
+        }
+      }
+
+      // Smooth rapid eye saccade toward target
+      _houseEvent.lookX += (_houseEvent.targetLookX - _houseEvent.lookX) * (9.0f * dt);
+      _houseEvent.lookY += (_houseEvent.targetLookY - _houseEvent.lookY) * (9.0f * dt);
+
+      if (_houseEvent.timer <= 0.0f) {
+        _houseEvent.eyePhase = EYE_MORPH_OUT;
+      }
+    } else {
+      // Morph back into the 3 normal upper windows
+      _houseEvent.morph -= dt / 1.15f;
+      if (_houseEvent.morph <= 0.0f) {
+        _houseEvent.morph = 0.0f;
+        _houseEvent.type = HOUSE_NONE;
+      }
     }
   }
 }
@@ -573,7 +1130,6 @@ void HauntedHouseClockface::updateGhost(float dt)
   _ghost.y -= 4.2f * dt;
   _ghost.x = _ghost.baseX + sinf(_ghost.phase * 2.6f) * 2.2f;
 
-  // Smooth fade-in as it rises from behind the gravestone, fade-out in the upper sky
   if (_ghost.phase < 1.0f) {
     _ghost.alpha = _ghost.phase;
   } else if (_ghost.y < 18.0f) {
@@ -584,9 +1140,7 @@ void HauntedHouseClockface::updateGhost(float dt)
   if (_ghost.alpha < 0.0f) _ghost.alpha = 0.0f;
   if (_ghost.alpha > 1.0f) _ghost.alpha = 1.0f;
 
-  if (_ghost.y < 5.0f) {
-    _ghost.active = false;
-  }
+  if (_ghost.y < 5.0f) _ghost.active = false;
 }
 
 void HauntedHouseClockface::updateLightning(float dt)
@@ -595,14 +1149,13 @@ void HauntedHouseClockface::updateLightning(float dt)
     _lightningCooldown -= dt;
     if (_lightningCooldown <= 0.0f) {
       triggerLightning();
-      _lightningCooldown = randFloat(26.0f, 46.0f);
+      _lightningCooldown = randFloat(28.0f, 48.0f);
     }
     return;
   }
 
   _lightning.timer += dt;
   float t = _lightning.timer;
-  // Realistic quick double-flash with soft afterglow fade
   if (t < 0.09f) {
     _lightning.intensity = 0.72f;
   } else if (t < 0.16f) {
@@ -621,7 +1174,6 @@ void HauntedHouseClockface::renderSkyAndMoon()
 {
   uint8_t flashAlpha = static_cast<uint8_t>(_lightning.intensity * 150.0f);
 
-  // Night sky gradient (brightens during lightning flash)
   for (int16_t y = 0; y < MATRIX_SIZE; ++y) {
     uint16_t col = skyGradientColor(y);
     if (flashAlpha > 0 && y < 55) {
@@ -633,16 +1185,14 @@ void HauntedHouseClockface::renderSkyAndMoon()
     }
   }
 
-  // Twinkling stars
   for (uint8_t i = 0; i < STAR_COUNT; ++i) {
     const Star &s = _stars[i];
     float tw = 0.5f + 0.5f * sinf(_animTime * s.speed + s.phase);
     uint8_t a = static_cast<uint8_t>(tw * 255.0f);
-    uint16_t col = blend565(COLOR_STAR_DIM, COLOR_STAR_BRIGHT, a);
-    setFbPixel(s.x, s.y, col);
+    setFbPixel(s.x, s.y, blend565(COLOR_STAR_DIM, COLOR_STAR_BRIGHT, a));
   }
 
-  // Larger full moon (~12px diameter) + soft dim glow halo in the upper-right sky
+  // Full moon (~12px diameter) + dim halo
   for (int16_t dy = -7; dy <= 7; ++dy) {
     for (int16_t dx = -7; dx <= 7; ++dx) {
       int16_t d2 = dx * dx + dy * dy;
@@ -654,7 +1204,6 @@ void HauntedHouseClockface::renderSkyAndMoon()
       }
     }
   }
-  // Subtle lunar craters
   setFbPixel(MOON_X - 3, MOON_Y - 1, COLOR_MOON_CRATER);
   setFbPixel(MOON_X - 2, MOON_Y,     COLOR_MOON_CRATER);
   setFbPixel(MOON_X - 1, MOON_Y,     COLOR_MOON_CRATER);
@@ -690,7 +1239,6 @@ void HauntedHouseClockface::renderLightningBolt()
 
 void HauntedHouseClockface::renderCloudsAndBats()
 {
-  // Thin eerie cloud wisps that softly veil the moon as they pass
   for (uint8_t i = 0; i < CLOUD_COUNT; ++i) {
     int16_t cx = static_cast<int16_t>(roundf(_clouds[i].x));
     int16_t cy = _clouds[i].y;
@@ -710,7 +1258,6 @@ void HauntedHouseClockface::renderCloudsAndBats()
     }
   }
 
-  // Tiny flapping pixel bats silhouetted across the moonlit sky
   for (uint8_t i = 0; i < BAT_COUNT; ++i) {
     if (!_bats[i].active) continue;
     int16_t bx = static_cast<int16_t>(roundf(_bats[i].x));
@@ -733,7 +1280,7 @@ void HauntedHouseClockface::renderCloudsAndBats()
   }
 }
 
-void HauntedHouseClockface::renderSmoke()
+void HauntedHouseClockface::renderSmokeAndSparks()
 {
   for (uint8_t i = 0; i < SMOKE_COUNT; ++i) {
     if (!_smoke[i].active) continue;
@@ -746,29 +1293,14 @@ void HauntedHouseClockface::renderSmoke()
       blendFbPixel(sx + 1, sy, COLOR_SMOKE, static_cast<uint8_t>(alpha * 2 / 3));
     }
   }
-}
 
-void HauntedHouseClockface::renderFence()
-{
-  uint16_t ironCol = COLOR_FENCE_IRON;
-  uint16_t tipCol = COLOR_FENCE_TIP;
-  if (_lightning.intensity > 0.1f) {
-    uint8_t fa = static_cast<uint8_t>(_lightning.intensity * 110.0f);
-    ironCol = blend565(ironCol, COLOR_LIGHTNING, fa);
-    tipCol = blend565(tipCol, COLOR_LIGHTNING, fa);
-  }
-
-  // Horizontal wrought-iron rails spanning the graveyard behind the headstones
-  for (int16_t x = 35; x < MATRIX_SIZE; ++x) {
-    setFbPixel(x, 47, ironCol);
-    setFbPixel(x, 52, ironCol);
-  }
-  // Pointed vertical iron pickets every 4px
-  for (int16_t x = 37; x < MATRIX_SIZE; x += 4) {
-    setFbPixel(x, 44, tipCol);
-    for (int16_t y = 45; y <= _groundTop[x]; ++y) {
-      setFbPixel(x, y, ironCol);
-    }
+  for (uint8_t i = 0; i < SPARK_COUNT; ++i) {
+    if (!_sparks[i].active) continue;
+    float frac = _sparks[i].life / _sparks[i].maxLife;
+    uint8_t alpha = static_cast<uint8_t>((1.0f - frac) * 230.0f);
+    int16_t px = static_cast<int16_t>(roundf(_sparks[i].x));
+    int16_t py = static_cast<int16_t>(roundf(_sparks[i].y));
+    blendFbPixel(px, py, _sparks[i].color, alpha);
   }
 }
 
@@ -811,7 +1343,6 @@ void HauntedHouseClockface::drawWindow(int16_t x, int16_t y, int16_t w, int16_t 
     }
   }
 
-  // Peeking blinking eyes inside a dark window
   if (ws.mode == WIN_EYES && w >= 5 && h >= 5) {
     bool blink = (fmodf(_animTime + ws.flickerPhase, 3.2f) > 3.0f);
     if (!blink) {
@@ -820,7 +1351,6 @@ void HauntedHouseClockface::drawWindow(int16_t x, int16_t y, int16_t w, int16_t 
     }
   }
 
-  // Dark stone/wood sill beneath window
   for (int16_t px = x - 1; px <= x + w; ++px) {
     setFbPixel(px, y + h, COLOR_WIN_FRAME);
   }
@@ -837,13 +1367,13 @@ void HauntedHouseClockface::renderHouse()
   uint16_t roofShingle = blend565(COLOR_ROOF_SHINGLE, COLOR_LIGHTNING, flashA / 2);
   uint16_t roofMoon    = blend565(COLOR_ROOF_MOONRIM, COLOR_LIGHTNING, flashA);
 
-  // 1. Crooked Chimney (behind main gable roof, right side x=29..34, y=10..21)
+  // 1. Crooked Chimney
   for (int16_t x = 29; x <= 34; ++x) {
     setFbPixel(x, 10, COLOR_CHIMNEY);
     setFbPixel(x, 11, COLOR_CHIMNEY_DARK);
   }
   for (int16_t y = 12; y <= 21; ++y) {
-    int16_t lean = (y <= 15) ? 1 : 0; // Crooked gothic lean
+    int16_t lean = (y <= 15) ? 1 : 0;
     for (int16_t x = 29 + lean; x <= 32 + lean; ++x) {
       uint16_t col = ((x + y) & 1) ? COLOR_CHIMNEY : COLOR_CHIMNEY_DARK;
       if (x == 32 + lean) col = blend565(col, roofMoon, 95);
@@ -851,13 +1381,13 @@ void HauntedHouseClockface::renderHouse()
     }
   }
 
-  // 2. Main House Walls (x=11..35, y=24..52 — zoomed ~12% wider & taller)
+  // 2. Main House Walls (x=11..35, y=24..52)
   for (int16_t y = 24; y <= 52; ++y) {
     bool isPlankLine = ((y - 24) % 3 == 0);
     for (int16_t x = 11; x <= 35; ++x) {
       uint16_t col = isPlankLine ? wallPlank : wallBase;
       if (x == 11) col = wallTrim;
-      else if (x == 35) col = wallMoon; // Moonlit right wall edge
+      else if (x == 35) col = wallMoon;
       else if (x == 12) col = COLOR_WALL_SHADOW;
       setFbPixel(x, y, col);
     }
@@ -883,7 +1413,6 @@ void HauntedHouseClockface::renderHouse()
       }
     }
   }
-  // Roof peak finial
   setFbPixel(23, 7, wallMoon);
   setFbPixel(23, 8, roofMoon);
   setFbPixel(23, 9, roofMoon);
@@ -894,19 +1423,17 @@ void HauntedHouseClockface::renderHouse()
     for (int16_t x = 2; x <= 10; ++x) {
       uint16_t col = isPlankLine ? wallPlank : wallBase;
       if (x == 2) col = wallTrim;
-      else if (x == 10) col = COLOR_WALL_SHADOW; // Shadow crease joining main house
+      else if (x == 10) col = COLOR_WALL_SHADOW;
       setFbPixel(x, y, col);
     }
   }
-  // Turret finial / lightning rod
   setFbPixel(6, 5, wallMoon);
   setFbPixel(6, 6, roofMoon);
   setFbPixel(6, 7, roofMoon);
-  // Conical spire roof
   for (int16_t y = 8; y <= 20; ++y) {
     int16_t dy = y - 8;
     int16_t halfW = (dy * 5) / 11;
-    if (y >= 19) halfW = 5; // Eaves flare (x=1..11)
+    if (y >= 19) halfW = 5;
     int16_t lx = 6 - halfW;
     int16_t rx = 6 + halfW;
     for (int16_t x = lx; x <= rx; ++x) {
@@ -916,47 +1443,49 @@ void HauntedHouseClockface::renderHouse()
     }
   }
 
-  // 5. Six Detailed Haunted Windows (with shutters on the 2nd floor)
-  // Window 0: Turret Gothic arched 5x7 window (x=4..8, y=24..30)
+  // 5. House Windows (when the Giant Eye morph is active, the 3 upper main-house windows
+  //    — attic, 2nd-floor left, 2nd-floor right — morph into the giant eye!)
+  bool eyeMorphActive = (_houseEvent.type == HOUSE_EYE && _houseEvent.morph > 0.01f);
+
+  // Turret window + lower arrow-slit
   drawWindow(4, 24, 5, 7, true, true, _windows[0]);
-  // Decorative lower turret narrow slit sill (unlit accent detail)
   for (int16_t y = 41; y <= 45; ++y) {
     setFbPixel(5, y, COLOR_WIN_FRAME);
     setFbPixel(6, y, COLOR_WIN_DARK);
     setFbPixel(7, y, COLOR_WIN_FRAME);
   }
-  // Window 1: Attic gable arched 5x6 window (x=21..25, y=16..21)
-  drawWindow(21, 16, 5, 6, true, true, _windows[1]);
-  // Window 2: 2nd floor left 5x6 paned window (x=13..17, y=26..31) + shutters
-  for (int16_t y = 26; y <= 31; ++y) {
-    setFbPixel(12, y, COLOR_WIN_SHUTTER);
-    setFbPixel(18, y, COLOR_WIN_SHUTTER);
+
+  if (!eyeMorphActive) {
+    // Attic gable arched 5x6 window (Window 1)
+    drawWindow(21, 16, 5, 6, true, true, _windows[1]);
+    // 2nd floor left 5x6 paned window (Window 2) + shutters
+    for (int16_t y = 26; y <= 31; ++y) {
+      setFbPixel(12, y, COLOR_WIN_SHUTTER);
+      setFbPixel(18, y, COLOR_WIN_SHUTTER);
+    }
+    drawWindow(13, 26, 5, 6, false, true, _windows[2]);
+    // 2nd floor right 5x6 paned window (Window 3) + shutters
+    for (int16_t y = 26; y <= 31; ++y) {
+      setFbPixel(28, y, COLOR_WIN_SHUTTER);
+      setFbPixel(34, y, COLOR_WIN_SHUTTER);
+    }
+    drawWindow(29, 26, 5, 6, false, true, _windows[3]);
   }
-  drawWindow(13, 26, 5, 6, false, true, _windows[2]);
-  // Window 3: 2nd floor right 5x6 paned window (x=29..33, y=26..31) + shutters
-  for (int16_t y = 26; y <= 31; ++y) {
-    setFbPixel(28, y, COLOR_WIN_SHUTTER);
-    setFbPixel(34, y, COLOR_WIN_SHUTTER);
-  }
-  drawWindow(29, 26, 5, 6, false, true, _windows[3]);
-  // Window 4: 1st floor left 4x6 window (x=13..16, y=41..46)
+
+  // 1st floor windows (always stay normal)
   drawWindow(13, 41, 4, 6, false, false, _windows[4]);
-  // Window 5: 1st floor right 4x6 window (x=30..33, y=41..46)
   drawWindow(30, 41, 4, 6, false, false, _windows[5]);
 
   // 6. Front Porch, Pediment, Pillars & Creaking Arched Front Door (centered at x=23)
-  // Small gabled porch overhang
   for (int16_t x = 21; x <= 25; ++x) setFbPixel(x, 36, roofMoon);
   for (int16_t x = 18; x <= 28; ++x) {
     setFbPixel(x, 37, roofMoon);
     setFbPixel(x, 38, roofDark);
   }
-  // Porch columns
   for (int16_t y = 39; y <= 52; ++y) {
     setFbPixel(19, y, wallTrim);
     setFbPixel(27, y, wallMoon);
   }
-  // Arched Front Door (x=20..26, y=40..52)
   bool doorAjar = (_doorOpenAmount > 0.25f);
   for (int16_t y = 40; y <= 52; ++y) {
     for (int16_t x = 20; x <= 26; ++x) {
@@ -973,7 +1502,7 @@ void HauntedHouseClockface::renderHouse()
         setFbPixel(x, y, center ? COLOR_DOOR_GLOW_IN : COLOR_DOOR_GLOW_OUT);
       } else {
         uint16_t col = ((x == 20 || x == 23 || x == 26) ? COLOR_DOOR_DARK : COLOR_DOOR_WOOD);
-        if (y == 45 && x > 20 && x < 26) col = COLOR_DOOR_DARK; // Cross brace detail
+        if (y == 45 && x > 20 && x < 26) col = COLOR_DOOR_DARK;
         setFbPixel(x, y, col);
       }
     }
@@ -981,16 +1510,143 @@ void HauntedHouseClockface::renderHouse()
   if (!doorAjar) {
     setFbPixel(25, 47, COLOR_DOOR_KNOB);
   } else {
-    // Swung-open wooden door leaf along left jamb
     for (int16_t y = 41; y <= 52; ++y) {
       setFbPixel(20, y, COLOR_DOOR_WOOD);
       setFbPixel(21, y, COLOR_DOOR_DARK);
     }
   }
-  // Wide stone porch step
   for (int16_t x = 18; x <= 28; ++x) {
     setFbPixel(x, 53, COLOR_PORCH_STEP);
   }
+}
+
+void HauntedHouseClockface::renderHouseEye()
+{
+  if (_houseEvent.type != HOUSE_EYE || _houseEvent.morph <= 0.01f) return;
+
+  float m = _houseEvent.morph;
+
+  // Stage A (0..0.55): the 3 upper glowing windows pull inward and fuse at (EYE_CX, EYE_CY)
+  if (m < 0.55f) {
+    float t = m / 0.55f;
+    float ease = t * t * (3.0f - 2.0f * t);
+    auto drawSlidingBlob = [this](float cx, float cy, float rx, float ry, uint16_t col) {
+      int16_t ix = static_cast<int16_t>(roundf(cx));
+      int16_t iy = static_cast<int16_t>(roundf(cy));
+      int16_t irx = static_cast<int16_t>(ceilf(rx));
+      int16_t iry = static_cast<int16_t>(ceilf(ry));
+      for (int16_t dy = -iry; dy <= iry; ++dy) {
+        for (int16_t dx = -irx; dx <= irx; ++dx) {
+          float nx = static_cast<float>(dx) / rx;
+          float ny = static_cast<float>(dy) / ry;
+          if (nx * nx + ny * ny <= 1.0f) {
+            setFbPixel(ix + dx, iy + dy, col);
+          }
+        }
+      }
+    };
+
+    uint16_t glow = blend565(COLOR_WIN_WARM_MID, COLOR_EYE_SCLERA, static_cast<uint8_t>(ease * 255.0f));
+    // Attic window (23, 19) -> (23, 26)
+    drawSlidingBlob(23.0f, 19.0f + 7.0f * ease, 2.4f + 1.5f * ease, 2.8f - 0.6f * ease, glow);
+    // 2nd-left window (15, 28.5) -> (20, 26)
+    drawSlidingBlob(15.0f + 5.0f * ease, 28.5f - 2.5f * ease, 2.6f + 1.4f * ease, 2.8f - 0.6f * ease, glow);
+    // 2nd-right window (31, 28.5) -> (26, 26)
+    drawSlidingBlob(31.0f - 5.0f * ease, 28.5f - 2.5f * ease, 2.6f + 1.4f * ease, 2.8f - 0.6f * ease, glow);
+    return;
+  }
+
+  // Stage B (0.55..1.0): Giant almond-shaped glowing monster eye opens wide & looks around!
+  float open = (m - 0.55f) / 0.45f;
+  if (_houseEvent.blinkTimer > 0.0f) {
+    open = 0.15f; // Quick eerie blink
+  }
+  const float maxHalfW = 9.5f;
+  const float maxHalfH = 5.2f * open;
+
+  // Pupil offset controlled by lookX/lookY
+  float pupilCx = static_cast<float>(EYE_CX) + _houseEvent.lookX * 3.6f;
+  float pupilCy = static_cast<float>(EYE_CY) + _houseEvent.lookY * 1.6f;
+
+  for (int16_t dy = -6; dy <= 6; ++dy) {
+    for (int16_t dx = -10; dx <= 10; ++dx) {
+      float ax = fabsf(static_cast<float>(dx)) / maxHalfW;
+      if (ax > 1.0f) continue;
+      // Pointed almond eye curve: height tapers smoothly to sharp corners at +/-maxHalfW
+      float lidY = maxHalfH * (1.0f - ax * ax);
+      float ady = fabsf(static_cast<float>(dy));
+      if (ady <= lidY + 1.0f) {
+        int16_t px = EYE_CX + dx;
+        int16_t py = EYE_CY + dy;
+        if (ady > lidY) {
+          // Dark fleshy/shadowed eyelid rim
+          setFbPixel(px, py, COLOR_EYE_LID);
+        } else {
+          // Inside sclera + crimson iris + black cat-slit/round pupil + specular glint
+          float pdx = static_cast<float>(px) - pupilCx;
+          float pdy = static_cast<float>(py) - pupilCy;
+          float pDistSq = pdx * pdx + pdy * pdy;
+          if (open > 0.35f && (pdx * pdx * 2.2f + pdy * pdy * 0.75f) <= 3.6f) {
+            setFbPixel(px, py, COLOR_BLACK); // Piercing vertical slit pupil
+          } else if (open > 0.35f && pDistSq <= 10.5f) {
+            setFbPixel(px, py, COLOR_EYE_IRIS); // Fiery red iris
+          } else {
+            // Glowing yellow sclera with subtle edge shading/veins
+            uint16_t col = (ax > 0.72f || ady > lidY - 0.9f) ? COLOR_EYE_VEIN : COLOR_EYE_SCLERA;
+            setFbPixel(px, py, col);
+          }
+        }
+      }
+    }
+  }
+  // Crisp white eye-catch glint
+  if (open > 0.5f) {
+    setFbPixel(static_cast<int16_t>(roundf(pupilCx)) - 1,
+               static_cast<int16_t>(roundf(pupilCy)) - 1, COLOR_EYE_GLINT);
+  }
+}
+
+void HauntedHouseClockface::renderSpider()
+{
+  if (_houseEvent.type != HOUSE_SPIDER) return;
+
+  int16_t cx = static_cast<int16_t>(roundf(_houseEvent.x));
+  int16_t cy = static_cast<int16_t>(roundf(_houseEvent.y));
+  bool dangling = (_houseEvent.spiderPhase == SPIDER_DROP_SILK ||
+                   _houseEvent.spiderPhase == SPIDER_DANGLE ||
+                   _houseEvent.spiderPhase == SPIDER_CLIMB_UP);
+  if (dangling) {
+    int16_t topY = static_cast<int16_t>(roundf(_houseEvent.anchorY));
+    for (int16_t y = topY; y < cy - 2; ++y) {
+      blendFbPixel(cx, y, COLOR_SPIDER_SILK, 175);
+    }
+  }
+
+  int8_t legAlt = (static_cast<int>(_houseEvent.phase * 10.0f) & 1) ? 1 : 0;
+
+  // 8 articulated legs (4 per side) in lighter charcoal-purple so they pop over the dark house
+  const int8_t legDy[4] = { -2, -1, 1, 2 };
+  for (int i = 0; i < 4; ++i) {
+    int8_t shift = ((i + legAlt) & 1) ? -1 : 1;
+    // Left legs
+    setFbPixel(cx - 2, cy + legDy[i], COLOR_SPIDER_LEG);
+    setFbPixel(cx - 3, cy + legDy[i] + shift, COLOR_SPIDER_LEG);
+    setFbPixel(cx - 4, cy + legDy[i] + shift + (i >= 2 ? 1 : 0), COLOR_SPIDER_HI);
+    // Right legs
+    setFbPixel(cx + 2, cy + legDy[i], COLOR_SPIDER_LEG);
+    setFbPixel(cx + 3, cy + legDy[i] - shift, COLOR_SPIDER_LEG);
+    setFbPixel(cx + 4, cy + legDy[i] - shift + (i >= 2 ? 1 : 0), COLOR_SPIDER_HI);
+  }
+
+  // Plump dark body + subtle purple sheen + crimson hourglass mark + glowing red eyes
+  for (int16_t dy = -2; dy <= 1; ++dy) {
+    for (int16_t dx = -1; dx <= 1; ++dx) {
+      setFbPixel(cx + dx, cy + dy, (dy == -2 && dx == 0) ? COLOR_SPIDER_HI : COLOR_SPIDER_BODY);
+    }
+  }
+  setFbPixel(cx, cy - 1, COLOR_SPIDER_MARK); // Red hourglass marking
+  setFbPixel(cx - 1, cy + 2, COLOR_HOUND_EYE);
+  setFbPixel(cx + 1, cy + 2, COLOR_HOUND_EYE);
 }
 
 void HauntedHouseClockface::renderGravestones()
@@ -1001,14 +1657,12 @@ void HauntedHouseClockface::renderGravestones()
   uint16_t stoneDark  = blend565(COLOR_STONE_DARK,  COLOR_LIGHTNING, flashA / 2);
 
   // --- Gravestone 1 (Left: classic rounded-arch tombstone at x=40..48, y=42..54) ---
-  // Rounded top arch
   for (int16_t x = 42; x <= 46; ++x) {
     setFbPixel(x, 42, (x == 46) ? stoneLight : ((x == 42) ? stoneDark : stoneBody));
   }
   for (int16_t x = 41; x <= 47; ++x) {
     setFbPixel(x, 43, (x == 47) ? stoneLight : ((x == 41) ? stoneDark : stoneBody));
   }
-  // Main stone slab (9px wide x 10px tall)
   for (int16_t y = 44; y <= 53; ++y) {
     for (int16_t x = 40; x <= 48; ++x) {
       uint16_t col = stoneBody;
@@ -1017,7 +1671,6 @@ void HauntedHouseClockface::renderGravestones()
       setFbPixel(x, y, col);
     }
   }
-  // Weathered notch + chiseled cross & epitaph lines
   setFbPixel(41, 44, COLOR_STONE_ETCH);
   setFbPixel(44, 45, COLOR_STONE_ETCH);
   setFbPixel(43, 46, COLOR_STONE_ETCH);
@@ -1028,13 +1681,11 @@ void HauntedHouseClockface::renderGravestones()
   for (int16_t x = 42; x <= 46; ++x) setFbPixel(x, 50, COLOR_STONE_ETCH);
   for (int16_t x = 43; x <= 45; ++x) setFbPixel(x, 52, COLOR_STONE_ETCH);
   setFbPixel(41, 52, COLOR_STONE_MOSS);
-  // Wide mossy base plinth
   for (int16_t x = 39; x <= 49; ++x) {
     setFbPixel(x, 54, (x == 40 || x == 46 || x == 47) ? COLOR_STONE_MOSS : stoneDark);
   }
 
   // --- Gravestone 2 (Right: tall Gothic cross headstone at x=53..61, y=38..54) ---
-  // Sculpted top stone cross
   setFbPixel(57, 38, stoneLight);
   setFbPixel(57, 39, stoneBody);
   setFbPixel(55, 40, stoneDark);
@@ -1045,14 +1696,12 @@ void HauntedHouseClockface::renderGravestones()
   setFbPixel(57, 41, stoneBody);
   setFbPixel(57, 42, stoneBody);
   setFbPixel(57, 43, stoneBody);
-  // Stepped Gothic shoulders
   for (int16_t x = 55; x <= 59; ++x) {
     setFbPixel(x, 44, (x == 55) ? stoneDark : ((x == 59) ? stoneLight : stoneBody));
   }
   for (int16_t x = 54; x <= 60; ++x) {
     setFbPixel(x, 45, (x == 54) ? stoneDark : ((x == 60) ? stoneLight : stoneBody));
   }
-  // Pedestal slab
   for (int16_t y = 46; y <= 53; ++y) {
     for (int16_t x = 53; x <= 61; ++x) {
       uint16_t col = stoneBody;
@@ -1061,15 +1710,112 @@ void HauntedHouseClockface::renderGravestones()
       setFbPixel(x, y, col);
     }
   }
-  // Chiseled epitaph lines & moss patch
   for (int16_t x = 55; x <= 59; ++x) setFbPixel(x, 48, COLOR_STONE_ETCH);
   for (int16_t x = 55; x <= 59; ++x) setFbPixel(x, 50, COLOR_STONE_ETCH);
   for (int16_t x = 56; x <= 58; ++x) setFbPixel(x, 52, COLOR_STONE_ETCH);
   setFbPixel(54, 51, COLOR_STONE_MOSS);
   setFbPixel(54, 52, COLOR_STONE_MOSS);
-  // Wide mossy base plinth
   for (int16_t x = 52; x <= 62; ++x) {
     setFbPixel(x, 54, (x == 53 || x == 59 || x == 60) ? COLOR_STONE_MOSS : stoneDark);
+  }
+}
+
+void HauntedHouseClockface::drawWitch(int16_t cx, int16_t cy, int8_t d, float phase)
+{
+  bool capeFlutter = (static_cast<int>(phase * 8.0f) & 1) != 0;
+
+  // Long wooden broomstick (dx = -5..+5) + fanned golden straw bristles at rear
+  for (int16_t dx = -4; dx <= 5; ++dx) {
+    setFbPixel(cx + d * dx, cy + 2, COLOR_BROOM_WOOD);
+  }
+  setFbPixel(cx - d * 5, cy + 1, COLOR_BROOM_STRAW);
+  setFbPixel(cx - d * 5, cy + 2, COLOR_BROOM_STRAW);
+  setFbPixel(cx - d * 5, cy + 3, COLOR_BROOM_STRAW);
+  setFbPixel(cx - d * 6, cy + 1, COLOR_BROOM_STRAW);
+  setFbPixel(cx - d * 6, cy + 2, COLOR_BROOM_WOOD);
+  setFbPixel(cx - d * 6, cy + 3, COLOR_BROOM_STRAW);
+
+  // Witch cloak & trailing cape
+  setFbPixel(cx - d * 3, cy + (capeFlutter ? 0 : 1), COLOR_WITCH_CLOAK);
+  setFbPixel(cx - d * 2, cy,     COLOR_WITCH_CLOAK);
+  setFbPixel(cx - d * 2, cy + 1, COLOR_WITCH_CLOAK);
+  setFbPixel(cx - d * 1, cy,     COLOR_WITCH_CLOAK);
+  setFbPixel(cx - d * 1, cy + 1, COLOR_WITCH_CLOAK);
+  setFbPixel(cx,         cy,     COLOR_WITCH_CLOAK);
+  setFbPixel(cx,         cy + 1, COLOR_WITCH_CLOAK);
+  setFbPixel(cx + d * 1, cy + 1, COLOR_WITCH_CLOAK); // Hands gripping broom
+
+  // Green witch face
+  setFbPixel(cx + d * 1, cy - 1, COLOR_WITCH_SKIN);
+  setFbPixel(cx + d * 2, cy - 1, COLOR_WITCH_SKIN);
+
+  // Iconic pointed witch hat with purple band
+  for (int16_t dx = -1; dx <= 3; ++dx) {
+    setFbPixel(cx + d * dx, cy - 2, COLOR_WITCH_CLOAK); // Hat brim
+  }
+  setFbPixel(cx,         cy - 3, COLOR_WITCH_BAND);
+  setFbPixel(cx + d * 1, cy - 3, COLOR_WITCH_BAND);
+  setFbPixel(cx,         cy - 4, COLOR_WITCH_CLOAK);
+  setFbPixel(cx + d * 1, cy - 4, COLOR_WITCH_CLOAK);
+  setFbPixel(cx - d * 1, cy - 5, COLOR_WITCH_CLOAK); // Bent pointed tip!
+}
+
+void HauntedHouseClockface::drawRaven(int16_t cx, int16_t cy, int8_t d,
+                                      bool flying, bool wingsUp, bool cawing)
+{
+  if (flying) {
+    // Sleek raven in flight (larger & richer sheen than tiny bats)
+    setFbPixel(cx - d * 2, cy,     COLOR_RAVEN_DARK);
+    setFbPixel(cx - d * 1, cy,     COLOR_RAVEN_SHEEN);
+    setFbPixel(cx,         cy,     COLOR_RAVEN_DARK);
+    setFbPixel(cx + d * 1, cy,     COLOR_RAVEN_DARK);
+    setFbPixel(cx + d * 2, cy,     COLOR_RAVEN_BEAK);
+    if (wingsUp) {
+      setFbPixel(cx - d * 1, cy - 1, COLOR_RAVEN_SHEEN);
+      setFbPixel(cx,         cy - 1, COLOR_RAVEN_DARK);
+      setFbPixel(cx - d * 2, cy - 2, COLOR_RAVEN_SHEEN);
+      setFbPixel(cx + d * 1, cy - 2, COLOR_RAVEN_SHEEN);
+    } else {
+      setFbPixel(cx - d * 1, cy + 1, COLOR_RAVEN_SHEEN);
+      setFbPixel(cx,         cy + 1, COLOR_RAVEN_DARK);
+      setFbPixel(cx - d * 2, cy + 2, COLOR_RAVEN_SHEEN);
+      setFbPixel(cx + d * 1, cy + 2, COLOR_RAVEN_SHEEN);
+    }
+    return;
+  }
+
+  // Perched raven silhouette sitting on top of the gravestone (feet at cy)
+  setFbPixel(cx,         cy,     COLOR_RAVEN_BEAK);  // Claws gripping stone
+  setFbPixel(cx - d * 2, cy,     COLOR_RAVEN_DARK);  // Tail feathers
+  setFbPixel(cx - d * 1, cy - 1, COLOR_RAVEN_DARK);
+  setFbPixel(cx,         cy - 1, COLOR_RAVEN_SHEEN);
+  setFbPixel(cx + d * 1, cy - 1, COLOR_RAVEN_DARK);
+  setFbPixel(cx - d * 1, cy - 2, COLOR_RAVEN_SHEEN); // Wing shoulder
+  setFbPixel(cx,         cy - 2, COLOR_RAVEN_DARK);
+  setFbPixel(cx + d * 1, cy - 2, COLOR_RAVEN_DARK);
+  // Head + glinting eye + sharp beak
+  setFbPixel(cx,         cy - 3, COLOR_RAVEN_DARK);
+  setFbPixel(cx + d * 1, cy - 3, COLOR_EYE_GLINT);
+  setFbPixel(cx + d * 2, cy - 3, COLOR_RAVEN_BEAK);
+  if (cawing) {
+    setFbPixel(cx + d * 2, cy - 2, COLOR_RAVEN_BEAK); // Open lower beak
+    setFbPixel(cx + d * 4, cy - 4, COLOR_MIST);       // Tiny caw sound tick
+  }
+}
+
+void HauntedHouseClockface::renderSkyEvent()
+{
+  if (_skyEvent.type == SKY_WITCH) {
+    drawWitch(static_cast<int16_t>(roundf(_skyEvent.x)),
+              static_cast<int16_t>(roundf(_skyEvent.y)),
+              _skyEvent.dir, _skyEvent.phase);
+  } else if (_skyEvent.type == SKY_RAVEN) {
+    bool flying = (_skyEvent.ravenPhase != RAVEN_PERCHED);
+    bool wingsUp = sinf(_skyEvent.phase * 13.0f) > 0.0f;
+    bool cawing = (!flying && _skyEvent.cawTimer <= 0.0f && _skyEvent.cawTimer > -0.35f);
+    drawRaven(static_cast<int16_t>(roundf(_skyEvent.x)),
+              static_cast<int16_t>(roundf(_skyEvent.y)),
+              _skyEvent.dir, flying, wingsUp, cawing);
   }
 }
 
@@ -1083,10 +1829,7 @@ void HauntedHouseClockface::renderGhost()
   uint8_t aCore = static_cast<uint8_t>(_ghost.alpha * 225.0f);
   bool tailWave = (static_cast<int>(_ghost.phase * 6.0f) & 1) != 0;
 
-  // Classic 7x8 translucent glowing pixel ghost
-  for (int16_t dx = -1; dx <= 1; ++dx) {
-    blendFbPixel(gx + dx, gy - 4, COLOR_GHOST_GLOW, aBody);
-  }
+  for (int16_t dx = -1; dx <= 1; ++dx) blendFbPixel(gx + dx, gy - 4, COLOR_GHOST_GLOW, aBody);
   for (int16_t dx = -2; dx <= 2; ++dx) {
     blendFbPixel(gx + dx, gy - 3, (dx >= -1 && dx <= 1) ? COLOR_GHOST_CORE : COLOR_GHOST_GLOW, aCore);
   }
@@ -1096,13 +1839,11 @@ void HauntedHouseClockface::renderGhost()
       blendFbPixel(gx + dx, gy + dy, core ? COLOR_GHOST_CORE : COLOR_GHOST_GLOW, core ? aCore : aBody);
     }
   }
-  // Dark spooky eyes & tiny 'O' mouth
   if (_ghost.alpha > 0.35f) {
     blendFbPixel(gx - 1, gy - 2, COLOR_BLACK, aCore);
     blendFbPixel(gx + 1, gy - 2, COLOR_BLACK, aCore);
     blendFbPixel(gx,     gy,     COLOR_BLACK, static_cast<uint8_t>(aCore * 3 / 4));
   }
-  // Fluttering wispy hem
   int16_t off = tailWave ? 1 : 0;
   blendFbPixel(gx - 3 + off, gy + 2, COLOR_GHOST_GLOW, static_cast<uint8_t>(aBody * 3 / 4));
   blendFbPixel(gx - 1 + off, gy + 2, COLOR_GHOST_GLOW, static_cast<uint8_t>(aBody * 3 / 4));
@@ -1118,7 +1859,6 @@ void HauntedHouseClockface::renderGround()
       uint8_t h = static_cast<uint8_t>(((x * 37) ^ (y * 17) ^ ((x * y) >> 2)) & 0x07);
       uint16_t col = COLOR_SOIL_BASE;
       if (y == top) {
-        // 1px grass strip so there are ~2 clean rows of dirt above the clock readout
         col = (h < 5) ? COLOR_GRASS_TOP : COLOR_GRASS_DARK;
       } else if (h == 0) {
         col = COLOR_SOIL_LIGHT;
@@ -1129,14 +1869,12 @@ void HauntedHouseClockface::renderGround()
     }
   }
 
-  // Scattered tiny dead-grass blades poking 1px above the lawn
   const int16_t tuftX[] = { 1, 37, 50, 51, 63 };
   for (uint8_t i = 0; i < sizeof(tuftX) / sizeof(tuftX[0]); ++i) {
     int16_t tx = tuftX[i];
     setFbPixel(tx, _groundTop[tx] - 1, COLOR_GRASS_TOP);
   }
 
-  // Subtle stepping-stone walkway leading from the front porch toward the graveyard
   setFbPixel(22, 54, COLOR_PATH_STONE); setFbPixel(23, 54, COLOR_PATH_STONE); setFbPixel(24, 54, COLOR_PATH_STONE);
   setFbPixel(28, 54, COLOR_PATH_STONE); setFbPixel(29, 54, COLOR_PATH_STONE);
   setFbPixel(34, 55, COLOR_PATH_STONE); setFbPixel(35, 55, COLOR_PATH_STONE);
@@ -1144,9 +1882,305 @@ void HauntedHouseClockface::renderGround()
   setFbPixel(50, 56, COLOR_PATH_STONE); setFbPixel(51, 56, COLOR_PATH_STONE);
 }
 
+void HauntedHouseClockface::drawGoblin(int16_t cx, int16_t footY, int8_t d, uint8_t frame, bool paused)
+{
+  int16_t bob = (!paused && (frame & 1)) ? -1 : 0;
+  int16_t by = footY + bob;
+
+  // Stubby scampering legs
+  if (paused || (frame & 1) == 0) {
+    setFbPixel(cx - d * 1, footY - 1, COLOR_GOBLIN_DARK);
+    setFbPixel(cx - d * 1, footY,     COLOR_GOBLIN_SKIN);
+    setFbPixel(cx + d * 1, footY - 1, COLOR_GOBLIN_SKIN);
+    setFbPixel(cx + d * 2, footY,     COLOR_GOBLIN_SKIN);
+  } else {
+    setFbPixel(cx - d * 2, footY,     COLOR_GOBLIN_DARK);
+    setFbPixel(cx - d * 1, footY - 1, COLOR_GOBLIN_DARK);
+    setFbPixel(cx + d * 1, footY - 1, COLOR_GOBLIN_SKIN);
+    setFbPixel(cx + d * 1, footY,     COLOR_GOBLIN_SKIN);
+  }
+
+  // Hunched ragged brown tunic (y = by-4 .. by-2)
+  for (int16_t dy = -4; dy <= -2; ++dy) {
+    setFbPixel(cx - d * 1, by + dy, COLOR_GOBLIN_TUNIC);
+    setFbPixel(cx,         by + dy, COLOR_GOBLIN_TUNIC);
+    setFbPixel(cx + d * 1, by + dy, (dy == -2) ? COLOR_DOOR_DARK : COLOR_GOBLIN_TUNIC);
+  }
+
+  // Pointy-eared green goblin head (y = by-7 .. by-5)
+  setFbPixel(cx - d * 2, by - 7, COLOR_GOBLIN_SKIN); // Back pointy ear
+  setFbPixel(cx - d * 1, by - 6, COLOR_GOBLIN_DARK);
+  setFbPixel(cx,         by - 7, COLOR_GOBLIN_SKIN);
+  setFbPixel(cx + d * 1, by - 7, COLOR_GOBLIN_SKIN);
+  setFbPixel(cx,         by - 6, COLOR_GOBLIN_SKIN);
+  setFbPixel(cx + d * 1, by - 6, COLOR_GOBLIN_EYE);  // Mischievous glowing eye
+  setFbPixel(cx + d * 2, by - 6, COLOR_GOBLIN_SKIN); // Pointed nose
+  setFbPixel(cx,         by - 5, COLOR_GOBLIN_DARK);
+  setFbPixel(cx + d * 1, by - 5, COLOR_GOBLIN_SKIN);
+
+  // Raised tiny wooden club waved in front
+  int16_t clubLift = (paused && ((static_cast<int>(_animTime * 8.0f) & 1) != 0)) ? -1 : 0;
+  setFbPixel(cx + d * 2, by - 4 + clubLift, COLOR_GOBLIN_SKIN);
+  setFbPixel(cx + d * 3, by - 5 + clubLift, COLOR_BROOM_WOOD);
+  setFbPixel(cx + d * 3, by - 6 + clubLift, COLOR_BROOM_WOOD);
+}
+
+void HauntedHouseClockface::drawZombie(int16_t cx, int16_t footY, int8_t d, uint8_t frame, int16_t clipMaxY)
+{
+  // Limping stride legs
+  if ((frame & 1) == 0) {
+    setFbPixelClipY(cx + d * 1, footY - 3, clipMaxY, COLOR_ZOMBIE_PANTS);
+    setFbPixelClipY(cx + d * 1, footY - 2, clipMaxY, COLOR_ZOMBIE_PANTS);
+    setFbPixelClipY(cx + d * 2, footY - 1, clipMaxY, COLOR_ZOMBIE_PANTS);
+    setFbPixelClipY(cx + d * 2, footY,     clipMaxY, COLOR_ZOMBIE_DARK);
+    setFbPixelClipY(cx - d * 1, footY - 3, clipMaxY, COLOR_ZOMBIE_PANTS);
+    setFbPixelClipY(cx - d * 1, footY - 2, clipMaxY, COLOR_ZOMBIE_PANTS);
+    setFbPixelClipY(cx - d * 2, footY - 1, clipMaxY, COLOR_ZOMBIE_PANTS);
+    setFbPixelClipY(cx - d * 2, footY,     clipMaxY, COLOR_ZOMBIE_PANTS);
+  } else {
+    setFbPixelClipY(cx,         footY - 3, clipMaxY, COLOR_ZOMBIE_PANTS);
+    setFbPixelClipY(cx + d * 1, footY - 2, clipMaxY, COLOR_ZOMBIE_PANTS);
+    setFbPixelClipY(cx + d * 1, footY - 1, clipMaxY, COLOR_ZOMBIE_PANTS);
+    setFbPixelClipY(cx + d * 1, footY,     clipMaxY, COLOR_ZOMBIE_DARK);
+    setFbPixelClipY(cx - d * 1, footY - 3, clipMaxY, COLOR_ZOMBIE_PANTS);
+    setFbPixelClipY(cx - d * 1, footY - 2, clipMaxY, COLOR_ZOMBIE_PANTS);
+    setFbPixelClipY(cx - d * 1, footY - 1, clipMaxY, COLOR_ZOMBIE_PANTS);
+    setFbPixelClipY(cx - d * 1, footY,     clipMaxY, COLOR_ZOMBIE_PANTS);
+  }
+
+  // Tattered shirt torso (y = footY-8 .. footY-4)
+  for (int16_t dy = -8; dy <= -4; ++dy) {
+    setFbPixelClipY(cx - d * 1, footY + dy, clipMaxY, COLOR_ZOMBIE_PANTS);
+    setFbPixelClipY(cx,         footY + dy, clipMaxY, COLOR_ZOMBIE_SHIRT);
+    setFbPixelClipY(cx + d * 1, footY + dy, clipMaxY, (dy == -5) ? COLOR_ZOMBIE_SKIN : COLOR_ZOMBIE_SHIRT);
+  }
+
+  // Classic stiff outstretched zombie arms reaching forward!
+  setFbPixelClipY(cx + d * 2, footY - 7, clipMaxY, COLOR_ZOMBIE_SHIRT);
+  setFbPixelClipY(cx + d * 3, footY - 7, clipMaxY, COLOR_ZOMBIE_SKIN);
+  setFbPixelClipY(cx + d * 4, footY - 7, clipMaxY, COLOR_ZOMBIE_SKIN);
+  setFbPixelClipY(cx + d * 2, footY - 6, clipMaxY, COLOR_ZOMBIE_DARK);
+  setFbPixelClipY(cx + d * 3, footY - 6, clipMaxY, COLOR_ZOMBIE_DARK);
+
+  // Decayed zombie head (y = footY-12 .. footY-9)
+  setFbPixelClipY(cx - d * 1, footY - 12, clipMaxY, COLOR_DOOR_DARK); // Messy dark hair
+  setFbPixelClipY(cx,         footY - 12, clipMaxY, COLOR_DOOR_DARK);
+  setFbPixelClipY(cx + d * 1, footY - 12, clipMaxY, COLOR_ZOMBIE_DARK);
+  setFbPixelClipY(cx - d * 1, footY - 11, clipMaxY, COLOR_ZOMBIE_DARK);
+  setFbPixelClipY(cx,         footY - 11, clipMaxY, COLOR_ZOMBIE_SKIN);
+  setFbPixelClipY(cx + d * 1, footY - 11, clipMaxY, COLOR_ZOMBIE_EYE); // Glowing undead eye
+  setFbPixelClipY(cx + d * 2, footY - 11, clipMaxY, COLOR_ZOMBIE_SKIN);
+  setFbPixelClipY(cx,         footY - 10, clipMaxY, COLOR_ZOMBIE_SKIN);
+  setFbPixelClipY(cx + d * 1, footY - 10, clipMaxY, COLOR_ZOMBIE_SKIN);
+  setFbPixelClipY(cx + d * 2, footY - 10, clipMaxY, COLOR_ZOMBIE_DARK);
+  setFbPixelClipY(cx,         footY - 9,  clipMaxY, COLOR_ZOMBIE_DARK);
+  setFbPixelClipY(cx + d * 1, footY - 9,  clipMaxY, COLOR_ZOMBIE_SKIN);
+}
+
+void HauntedHouseClockface::drawTrickOrTreater(int16_t cx, int16_t footY, int8_t d,
+                                               uint8_t frame, bool isPumpkinKid, int16_t bounceY)
+{
+  // Exactly shoulder height of the 14px skeleton (~9px tall: y = footY-8 .. footY)
+  int16_t y = footY + bounceY;
+
+  // Little walking feet
+  if ((frame & 1) == 0) {
+    setFbPixel(cx - d * 1, footY, COLOR_HOUND_DARK);
+    setFbPixel(cx + d * 1, footY, COLOR_HOUND_DARK);
+  } else {
+    setFbPixel(cx, footY, COLOR_HOUND_DARK);
+  }
+
+  if (isPumpkinKid) {
+    // Kid 1: Cute Pumpkin costume + green stem cap + white ghost-treat bag
+    setFbPixel(cx,         y - 8, COLOR_PUMPKIN_STEM); // Stem hat
+    setFbPixel(cx - 1,     y - 7, COLOR_PUMPKIN_LO);
+    setFbPixel(cx,         y - 7, COLOR_PUMPKIN_HI);
+    setFbPixel(cx + 1,     y - 7, COLOR_PUMPKIN_HI);
+    setFbPixel(cx - 1,     y - 6, COLOR_KID_FACE);
+    setFbPixel(cx,         y - 6, COLOR_KID_FACE);
+    setFbPixel(cx + d * 1, y - 6, COLOR_BLACK);        // Eye
+    // Round orange pumpkin costume body (y-5 .. y-2)
+    for (int16_t dy = -5; dy <= -2; ++dy) {
+      for (int16_t dx = -2; dx <= 2; ++dx) {
+        if ((dy == -5 || dy == -2) && (dx == -2 || dx == 2)) continue;
+        setFbPixel(cx + dx, y + dy, (dx == -2 || dx == 0) ? COLOR_PUMPKIN_LO : COLOR_PUMPKIN_HI);
+      }
+    }
+    setFbPixel(cx - 1, y - 1, COLOR_ZOMBIE_PANTS);
+    setFbPixel(cx + 1, y - 1, COLOR_ZOMBIE_PANTS);
+    // Carried white candy bag
+    setFbPixel(cx + d * 3, y - 3, COLOR_KID_SHEET);
+    setFbPixel(cx + d * 3, y - 2, COLOR_KID_SHEET);
+  } else {
+    // Kid 2: Little Witch/Vampire costume with pointed purple hat, red cape & glowing pumpkin bucket
+    setFbPixel(cx,         y - 8, COLOR_KID_HAT);  // Pointed hat tip
+    setFbPixel(cx - 1,     y - 7, COLOR_KID_HAT);
+    setFbPixel(cx,         y - 7, COLOR_KID_HAT);
+    setFbPixel(cx + 1,     y - 7, COLOR_KID_HAT);
+    setFbPixel(cx - 1,     y - 6, COLOR_KID_FACE);
+    setFbPixel(cx,         y - 6, COLOR_KID_FACE);
+    setFbPixel(cx + d * 1, y - 6, COLOR_BLACK);
+    // Red-lined cape + dark outfit
+    for (int16_t dy = -5; dy <= -2; ++dy) {
+      setFbPixel(cx - d * 2, y + dy, COLOR_KID_CAPE);
+      setFbPixel(cx - d * 1, y + dy, COLOR_KID_CAPE);
+      setFbPixel(cx,         y + dy, COLOR_WITCH_CLOAK);
+      setFbPixel(cx + d * 1, y + dy, COLOR_WITCH_CLOAK);
+    }
+    setFbPixel(cx - d * 1, y - 1, COLOR_ZOMBIE_PANTS);
+    setFbPixel(cx + d * 1, y - 1, COLOR_ZOMBIE_PANTS);
+    // Glowing orange pumpkin candy bucket
+    setFbPixel(cx + d * 2, y - 4, COLOR_KID_FACE);
+    setFbPixel(cx + d * 3, y - 3, COLOR_PUMPKIN_HI);
+    setFbPixel(cx + d * 3, y - 2, COLOR_PUMPKIN_HI);
+    setFbPixel(cx + d * 4, y - 3, COLOR_PUMPKIN_LO);
+    setFbPixel(cx + d * 4, y - 2, COLOR_PUMPKIN_HI);
+  }
+}
+
+void HauntedHouseClockface::drawHellhound(int16_t cx, int16_t footY, int8_t d,
+                                          bool howling, bool leaping, float phase)
+{
+  bool fireFlicker = (static_cast<int>(phase * 12.0f) & 1) != 0;
+  uint16_t flame1 = fireFlicker ? COLOR_HOUND_FIRE : COLOR_HOUND_EMBER;
+  uint16_t flame2 = fireFlicker ? COLOR_HOUND_EMBER : COLOR_HOUND_FIRE;
+
+  if (howling) {
+    // Sitting back on haunches, head tilted UP howling toward the full moon!
+    // Hind legs & tail
+    setFbPixel(cx - d * 3, footY,     COLOR_HOUND_FUR);
+    setFbPixel(cx - d * 2, footY,     COLOR_HOUND_DARK);
+    setFbPixel(cx - d * 2, footY - 1, COLOR_HOUND_DARK);
+    setFbPixel(cx - d * 3, footY - 2, COLOR_HOUND_FUR);
+    setFbPixel(cx - d * 4, footY - 3, flame1); // Fiery tail tip
+    // Angled sitting torso
+    for (int16_t dy = -3; dy <= -1; ++dy) {
+      setFbPixel(cx - d * 1, footY + dy, COLOR_HOUND_DARK);
+      setFbPixel(cx,         footY + dy, COLOR_HOUND_FUR);
+    }
+    setFbPixel(cx + d * 1, footY - 3, COLOR_HOUND_DARK);
+    setFbPixel(cx + d * 1, footY - 2, COLOR_HOUND_DARK);
+    // Front legs braced straight down
+    setFbPixel(cx + d * 1, footY - 1, COLOR_HOUND_FUR);
+    setFbPixel(cx + d * 1, footY,     COLOR_HOUND_FUR);
+    setFbPixel(cx + d * 2, footY,     COLOR_HOUND_DARK);
+    // Fiery hellhound mane/collar
+    setFbPixel(cx - d * 1, footY - 4, flame1);
+    setFbPixel(cx,         footY - 4, flame2);
+    setFbPixel(cx + d * 1, footY - 4, COLOR_HOUND_DARK);
+    // Head tilted UP toward the moon (52, 11) with open howling jaws!
+    setFbPixel(cx,         footY - 5, COLOR_HOUND_DARK);
+    setFbPixel(cx + d * 1, footY - 5, COLOR_HOUND_FUR);
+    setFbPixel(cx,         footY - 6, COLOR_HOUND_FUR); // Pointed ear
+    setFbPixel(cx + d * 1, footY - 6, COLOR_HOUND_EYE); // Glowing red eye
+    setFbPixel(cx + d * 2, footY - 6, COLOR_HOUND_FUR); // Raised upper snout
+    setFbPixel(cx + d * 3, footY - 7, COLOR_HOUND_FUR);
+    setFbPixel(cx + d * 2, footY - 5, flame1);          // Glowing open mouth
+    setFbPixel(cx + d * 3, footY - 5, COLOR_HOUND_DARK);// Lower jaw
+
+    // Expanding ghostly silver howl sound-wave arcs drifting up toward the moon
+    int waveStep = static_cast<int>(phase * 4.5f) % 4;
+    for (int w = 0; w < 2; ++w) {
+      int dist = ((waveStep + w * 2) % 4) * 3 + 3;
+      int16_t wx = cx + d * (3 + dist);
+      int16_t wy = footY - 7 - dist;
+      uint8_t wa = static_cast<uint8_t>(180 - dist * 10);
+      blendFbPixel(wx,     wy,     COLOR_HOWL_WAVE, wa);
+      blendFbPixel(wx - 1, wy - 1, COLOR_HOWL_WAVE, wa);
+      blendFbPixel(wx + 1, wy + 1, COLOR_HOWL_WAVE, wa);
+    }
+    return;
+  }
+
+  // Leaping / bounding silhouette
+  int16_t legSpread = leaping ? 1 : 0;
+  // Sleek horizontal wolf body
+  for (int16_t dx = -3; dx <= 2; ++dx) {
+    setFbPixel(cx + d * dx, footY - 3, (dx == 0 || dx == 1) ? COLOR_HOUND_FUR : COLOR_HOUND_DARK);
+    setFbPixel(cx + d * dx, footY - 2, COLOR_HOUND_DARK);
+  }
+  // Fiery ruff & trailing ember tail
+  setFbPixel(cx + d * 1, footY - 4, flame1);
+  setFbPixel(cx + d * 2, footY - 4, flame2);
+  setFbPixel(cx - d * 4, footY - 4, COLOR_HOUND_FUR);
+  setFbPixel(cx - d * 5, footY - 4, flame1);
+  // Head & glowing red eye
+  setFbPixel(cx + d * 2, footY - 5, COLOR_HOUND_FUR); // Ears
+  setFbPixel(cx + d * 3, footY - 4, COLOR_HOUND_EYE);
+  setFbPixel(cx + d * 3, footY - 3, COLOR_HOUND_DARK);
+  setFbPixel(cx + d * 4, footY - 3, COLOR_HOUND_FUR); // Snout
+  // Extended leaping legs
+  setFbPixel(cx + d * (2 + legSpread), footY - 1, COLOR_HOUND_FUR);
+  setFbPixel(cx + d * (3 + legSpread), footY,     COLOR_HOUND_FUR);
+  setFbPixel(cx - d * (2 + legSpread), footY - 1, COLOR_HOUND_DARK);
+  setFbPixel(cx - d * (3 + legSpread), footY,     COLOR_HOUND_FUR);
+}
+
+void HauntedHouseClockface::renderYardEvent()
+{
+  if (_yardEvent.type == YARD_NONE) return;
+
+  int16_t cx = static_cast<int16_t>(roundf(_yardEvent.x));
+  int16_t clampedX = cx;
+  if (clampedX < 0) clampedX = 0;
+  if (clampedX >= MATRIX_SIZE) clampedX = MATRIX_SIZE - 1;
+  int16_t groundY = _groundTop[clampedX] + 1;
+
+  if (_yardEvent.type == YARD_GOBLIN) {
+    uint8_t frame = static_cast<uint8_t>(static_cast<uint32_t>(_yardEvent.phase * 10.0f) & 3U);
+    bool paused = (_yardEvent.subPhase == 1);
+    drawGoblin(cx, groundY, _yardEvent.dir, frame, paused);
+  } else if (_yardEvent.type == YARD_ZOMBIE) {
+    if (_yardEvent.subPhase == 0) {
+      // Decayed zombie hand bursting out of the grave soil!
+      int16_t twitch = (static_cast<int>(_yardEvent.phase * 9.0f) & 1);
+      setFbPixel(cx,     groundY - 1, COLOR_ZOMBIE_DARK);
+      setFbPixel(cx,     groundY - 2, COLOR_ZOMBIE_SKIN);
+      setFbPixel(cx - 1, groundY - 3 + twitch, COLOR_ZOMBIE_SKIN);
+      setFbPixel(cx,     groundY - 3,          COLOR_ZOMBIE_SKIN);
+      setFbPixel(cx + 1, groundY - 3 + (1 - twitch), COLOR_ZOMBIE_DARK);
+      // Fresh disturbed dirt mound
+      setFbPixel(cx - 2, groundY, COLOR_DIRT_CLOD);
+      setFbPixel(cx - 1, groundY, COLOR_DIRT_CLOD);
+      setFbPixel(cx + 1, groundY, COLOR_DIRT_CLOD);
+      setFbPixel(cx + 2, groundY, COLOR_DIRT_CLOD);
+    } else if (_yardEvent.subPhase == 1) {
+      // Zombie slowly emerging vertically from below the grass line (clipped at groundY)
+      int16_t buriedOffset = static_cast<int16_t>(roundf((1.0f - _yardEvent.progress) * 13.0f));
+      drawZombie(cx, groundY + buriedOffset, _yardEvent.dir, 1, groundY);
+      setFbPixel(cx - 2, groundY, COLOR_DIRT_CLOD);
+      setFbPixel(cx + 2, groundY, COLOR_DIRT_CLOD);
+    } else {
+      uint8_t frame = static_cast<uint8_t>(static_cast<uint32_t>(_yardEvent.phase * 4.5f) & 3U);
+      drawZombie(cx, groundY, _yardEvent.dir, frame, MATRIX_SIZE - 1);
+    }
+  } else if (_yardEvent.type == YARD_TRICK_OR_T) {
+    uint8_t frame = (_yardEvent.subPhase == 0 || _yardEvent.subPhase == 3)
+                    ? static_cast<uint8_t>(static_cast<uint32_t>(_yardEvent.phase * 7.0f) & 3U)
+                    : 0;
+    int16_t bounce1 = (_yardEvent.subPhase == 2 && ((static_cast<int>(_yardEvent.phase * 7.0f) & 1) != 0)) ? -1 : 0;
+    int16_t bounce2 = (_yardEvent.subPhase == 2 && ((static_cast<int>(_yardEvent.phase * 7.0f + 1.0f) & 1) != 0)) ? -1 : 0;
+    // Two trick-or-treaters walking side-by-side (spaced 8px apart)
+    int16_t k2x = cx + 8;
+    int16_t k2Clamped = (k2x < 0) ? 0 : ((k2x >= MATRIX_SIZE) ? MATRIX_SIZE - 1 : k2x);
+    int16_t k2Y = _groundTop[k2Clamped] + 1;
+    drawTrickOrTreater(cx,  groundY, _yardEvent.dir, frame, true,  bounce1);
+    drawTrickOrTreater(k2x, k2Y,     _yardEvent.dir, frame, false, bounce2);
+  } else if (_yardEvent.type == YARD_HELLHOUND) {
+    bool howling = (_yardEvent.subPhase == 1);
+    bool leaping = (_yardEvent.subPhase == 0 || _yardEvent.subPhase == 2);
+    int16_t hy = static_cast<int16_t>(roundf(_yardEvent.y));
+    drawHellhound(cx, hy, _yardEvent.dir, howling, leaping, _yardEvent.phase);
+  }
+}
+
 void HauntedHouseClockface::renderSkeleton()
 {
-  if (_skeleton.phase != SKEL_WALKING && _skeleton.phase != SKEL_PAUSING) {
+  if (_skeleton.phase != SKEL_WALKING &&
+      _skeleton.phase != SKEL_PAUSING &&
+      _skeleton.phase != SKEL_SCARED &&
+      _skeleton.phase != SKEL_RUNNING_AWAY) {
     return;
   }
 
@@ -1154,13 +2188,20 @@ void HauntedHouseClockface::renderSkeleton()
   int16_t clampedX = cx;
   if (clampedX < 0) clampedX = 0;
   if (clampedX >= MATRIX_SIZE) clampedX = MATRIX_SIZE - 1;
-  int16_t footY = _groundTop[clampedX] + 1; // Walks at y=54 (house) .. y=56 (graveyard)
+  int16_t footY = _groundTop[clampedX] + 1;
   int8_t d = _skeleton.dir;
 
-  // 4-frame stride cycle when walking; idle stance with mid-pause look-back
+  bool scared = (_skeleton.phase == SKEL_SCARED);
+  bool running = (_skeleton.phase == SKEL_RUNNING_AWAY);
+
   uint8_t frame = 1;
   int16_t bobY = 0;
-  if (_skeleton.phase == SKEL_WALKING) {
+  if (scared) {
+    // Jumps 3px straight into the air in fright!
+    float jumpArc = sinf((_skeleton.stateTimer / 0.55f) * PI_F);
+    bobY = -static_cast<int16_t>(roundf(jumpArc * 3.2f));
+    frame = 0;
+  } else if (_skeleton.phase == SKEL_WALKING || running) {
     frame = static_cast<uint8_t>(static_cast<uint32_t>(_skeleton.animPhase) & 3U);
     bobY = (frame == 1 || frame == 3) ? -1 : 0;
   } else {
@@ -1169,79 +2210,72 @@ void HauntedHouseClockface::renderSkeleton()
     }
   }
 
+  int16_t legY = scared ? (footY + bobY) : footY;
   int16_t bodyY = footY + bobY;
 
-  // Ground shadow directly beneath feet
   for (int16_t dx = -2; dx <= 2; ++dx) {
     blendFbPixel(cx + dx, footY + 1, COLOR_BLACK, 150);
   }
 
-  // --- Taller Articulated Bony Legs (4px tall: y = footY-3 .. footY) ---
+  // --- Articulated Bony Legs (4px tall) ---
   if (frame == 0) {
-    // Wide stride A
-    setFbPixel(cx + d * 1, footY - 3, COLOR_BONE_WHITE);
-    setFbPixel(cx + d * 2, footY - 2, COLOR_BONE_WHITE);
-    setFbPixel(cx + d * 2, footY - 1, COLOR_BONE_WHITE);
-    setFbPixel(cx + d * 2, footY,     COLOR_BONE_WHITE);
-    setFbPixel(cx + d * 3, footY,     COLOR_BONE_SHADE);
+    setFbPixel(cx + d * 1, legY - 3, COLOR_BONE_WHITE);
+    setFbPixel(cx + d * 2, legY - 2, COLOR_BONE_WHITE);
+    setFbPixel(cx + d * 2, legY - 1, COLOR_BONE_WHITE);
+    setFbPixel(cx + d * 2, legY,     COLOR_BONE_WHITE);
+    setFbPixel(cx + d * 3, legY,     COLOR_BONE_SHADE);
 
-    setFbPixel(cx - d * 1, footY - 3, COLOR_BONE_SHADE);
-    setFbPixel(cx - d * 2, footY - 2, COLOR_BONE_SHADE);
-    setFbPixel(cx - d * 2, footY - 1, COLOR_BONE_SHADE);
-    setFbPixel(cx - d * 3, footY,     COLOR_BONE_SHADE);
+    setFbPixel(cx - d * 1, legY - 3, COLOR_BONE_SHADE);
+    setFbPixel(cx - d * 2, legY - 2, COLOR_BONE_SHADE);
+    setFbPixel(cx - d * 2, legY - 1, COLOR_BONE_SHADE);
+    setFbPixel(cx - d * 3, legY,     COLOR_BONE_SHADE);
   } else if (frame == 2) {
-    // Wide stride B (legs swapped)
-    setFbPixel(cx + d * 1, footY - 3, COLOR_BONE_SHADE);
-    setFbPixel(cx + d * 2, footY - 2, COLOR_BONE_SHADE);
-    setFbPixel(cx + d * 2, footY - 1, COLOR_BONE_SHADE);
-    setFbPixel(cx + d * 2, footY,     COLOR_BONE_SHADE);
+    setFbPixel(cx + d * 1, legY - 3, COLOR_BONE_SHADE);
+    setFbPixel(cx + d * 2, legY - 2, COLOR_BONE_SHADE);
+    setFbPixel(cx + d * 2, legY - 1, COLOR_BONE_SHADE);
+    setFbPixel(cx + d * 2, legY,     COLOR_BONE_SHADE);
 
-    setFbPixel(cx - d * 1, footY - 3, COLOR_BONE_WHITE);
-    setFbPixel(cx - d * 2, footY - 2, COLOR_BONE_WHITE);
-    setFbPixel(cx - d * 2, footY - 1, COLOR_BONE_WHITE);
-    setFbPixel(cx - d * 2, footY,     COLOR_BONE_WHITE);
-    setFbPixel(cx - d * 1, footY,     COLOR_BONE_SHADE);
+    setFbPixel(cx - d * 1, legY - 3, COLOR_BONE_WHITE);
+    setFbPixel(cx - d * 2, legY - 2, COLOR_BONE_WHITE);
+    setFbPixel(cx - d * 2, legY - 1, COLOR_BONE_WHITE);
+    setFbPixel(cx - d * 2, legY,     COLOR_BONE_WHITE);
+    setFbPixel(cx - d * 1, legY,     COLOR_BONE_SHADE);
   } else {
-    // Passing / standing frame
-    setFbPixel(cx + d * 1, footY - 3, COLOR_BONE_WHITE);
-    setFbPixel(cx + d * 1, footY - 2, COLOR_BONE_WHITE);
-    setFbPixel(cx + d * 1, footY - 1, COLOR_BONE_WHITE);
-    setFbPixel(cx + d * 1, footY,     COLOR_BONE_WHITE);
-    setFbPixel(cx + d * 2, footY,     COLOR_BONE_SHADE);
+    setFbPixel(cx + d * 1, legY - 3, COLOR_BONE_WHITE);
+    setFbPixel(cx + d * 1, legY - 2, COLOR_BONE_WHITE);
+    setFbPixel(cx + d * 1, legY - 1, COLOR_BONE_WHITE);
+    setFbPixel(cx + d * 1, legY,     COLOR_BONE_WHITE);
+    setFbPixel(cx + d * 2, legY,     COLOR_BONE_SHADE);
 
-    setFbPixel(cx - d * 1, footY - 3, COLOR_BONE_SHADE);
-    setFbPixel(cx - d * 1, footY - 2, COLOR_BONE_SHADE);
-    setFbPixel(cx - d * 1, footY - 1, COLOR_BONE_SHADE);
-    setFbPixel(cx - d * 1, footY,     COLOR_BONE_SHADE);
+    setFbPixel(cx - d * 1, legY - 3, COLOR_BONE_SHADE);
+    setFbPixel(cx - d * 1, legY - 2, COLOR_BONE_SHADE);
+    setFbPixel(cx - d * 1, legY - 1, COLOR_BONE_SHADE);
+    setFbPixel(cx - d * 1, legY,     COLOR_BONE_SHADE);
   }
 
-  // --- Pelvis, Spine & Ribcage (y = bodyY-8 .. bodyY-4) ---
-  // Pelvis
+  // --- Pelvis, Spine & Ribcage ---
   setFbPixel(cx - d * 1, bodyY - 4, COLOR_BONE_SHADE);
   setFbPixel(cx,         bodyY - 4, COLOR_BONE_WHITE);
   setFbPixel(cx + d * 1, bodyY - 4, COLOR_BONE_WHITE);
-
-  // Waist spine (1px thin for unmistakable skeletal silhouette)
   setFbPixel(cx,         bodyY - 5, COLOR_BONE_SHADE);
-
-  // Lower ribs
   setFbPixel(cx - d * 1, bodyY - 6, COLOR_BONE_SHADE);
   setFbPixel(cx,         bodyY - 6, COLOR_BONE_WHITE);
   setFbPixel(cx + d * 1, bodyY - 6, COLOR_BONE_WHITE);
-
-  // Upper rib gap + spine
   setFbPixel(cx,         bodyY - 7, COLOR_BONE_WHITE);
-
-  // Collarbone / shoulders
   setFbPixel(cx - d * 1, bodyY - 8, COLOR_BONE_SHADE);
   setFbPixel(cx,         bodyY - 8, COLOR_BONE_WHITE);
   setFbPixel(cx + d * 1, bodyY - 8, COLOR_BONE_WHITE);
-
-  // Neck vertebra
   setFbPixel(cx,         bodyY - 9, COLOR_BONE_SHADE);
 
-  // --- Swinging Bony Arms (separated from torso so ribs stay crisp) ---
-  if (frame == 0) {
+  // --- Bony Arms (thrown straight up in terror when scared/fleeing!) ---
+  if (scared || running) {
+    setFbPixel(cx + d * 2, bodyY - 9,  COLOR_BONE_WHITE);
+    setFbPixel(cx + d * 3, bodyY - 10, COLOR_BONE_WHITE);
+    setFbPixel(cx + d * 3, bodyY - 11, COLOR_BONE_WHITE);
+    setFbPixel(cx - d * 2, bodyY - 9,  COLOR_BONE_SHADE);
+    setFbPixel(cx - d * 3, bodyY - 10, COLOR_BONE_SHADE);
+    setFbPixel(cx - d * 3, bodyY - 11, COLOR_BONE_SHADE);
+  } else if (frame == 0) {
     setFbPixel(cx + d * 2, bodyY - 7, COLOR_BONE_WHITE);
     setFbPixel(cx + d * 3, bodyY - 6, COLOR_BONE_WHITE);
     setFbPixel(cx + d * 3, bodyY - 5, COLOR_BONE_WHITE);
@@ -1260,30 +2294,33 @@ void HauntedHouseClockface::renderSkeleton()
     setFbPixel(cx - d * 2, bodyY - 5, COLOR_BONE_SHADE);
   }
 
-  // --- Detailed 4x4 Profile Skull (y = bodyY-13 .. bodyY-10) ---
-  // Top cranium dome
+  // --- Detailed 4x4 Profile Skull ---
   setFbPixel(cx - d * 1, bodyY - 13, COLOR_BONE_SHADE);
   setFbPixel(cx,         bodyY - 13, COLOR_BONE_WHITE);
   setFbPixel(cx + d * 1, bodyY - 13, COLOR_BONE_WHITE);
-  // Brow & hollow black eye socket
   setFbPixel(cx - d * 1, bodyY - 12, COLOR_BONE_SHADE);
   setFbPixel(cx,         bodyY - 12, COLOR_BONE_WHITE);
-  setFbPixel(cx + d * 1, bodyY - 12, COLOR_BLACK);       // Dark hollow eye socket
-  setFbPixel(cx + d * 2, bodyY - 12, COLOR_BONE_WHITE);  // Brow / nose bridge
-  // Cheekbone & upper jaw
+  setFbPixel(cx + d * 1, bodyY - 12, COLOR_BLACK);
+  setFbPixel(cx + d * 2, bodyY - 12, COLOR_BONE_WHITE);
   setFbPixel(cx - d * 1, bodyY - 11, COLOR_BONE_SHADE);
   setFbPixel(cx,         bodyY - 11, COLOR_BONE_WHITE);
   setFbPixel(cx + d * 1, bodyY - 11, COLOR_BONE_WHITE);
   setFbPixel(cx + d * 2, bodyY - 11, COLOR_BONE_WHITE);
-  // Jaw / teeth
   setFbPixel(cx,         bodyY - 10, COLOR_BONE_SHADE);
   setFbPixel(cx + d * 1, bodyY - 10, COLOR_BONE_WHITE);
   setFbPixel(cx + d * 2, bodyY - 10, COLOR_BONE_SHADE);
+
+  // Bright yellow "!" fright mark above skull when spooked by the Giant Eye!
+  if (scared) {
+    setFbPixel(cx, bodyY - 15, COLOR_ALERT_EXCL);
+    setFbPixel(cx, bodyY - 17, COLOR_ALERT_EXCL);
+    setFbPixel(cx, bodyY - 18, COLOR_ALERT_EXCL);
+    setFbPixel(cx, bodyY - 19, COLOR_ALERT_EXCL);
+  }
 }
 
 void HauntedHouseClockface::renderMist()
 {
-  // Very subtle creeping mist along the graveyard ground
   for (uint8_t i = 0; i < MIST_COUNT; ++i) {
     int16_t mx = static_cast<int16_t>(roundf(_mist[i].x));
     int16_t my = _mist[i].y;
@@ -1303,7 +2340,6 @@ void HauntedHouseClockface::renderTime(const TimeSnapshot &snap)
   int minute = snap.minute;
   bool isAM = snap.isAM;
 
-  // Tight black pill nestled at the bottom-left (y=56..62), leaving ~2 rows of dirt below the grass
   int16_t boxRight = (h12 >= 10) ? 30 : 26;
   for (int16_t py = 56; py <= 62; ++py) {
     for (int16_t px = 2; px <= boxRight; ++px) {
@@ -1338,7 +2374,6 @@ void HauntedHouseClockface::renderTime(const TimeSnapshot &snap)
   drawDigit(static_cast<uint8_t>(minute % 10), x, y, COLOR_TIME_FG);
   x += 5;
 
-  // 7x5 AM/PM
   if (isAM) {
     setFbPixel(x + 1, y,     COLOR_TIME_AMPM);
     setFbPixel(x,     y + 1, COLOR_TIME_AMPM); setFbPixel(x + 2, y + 1, COLOR_TIME_AMPM);
@@ -1395,19 +2430,32 @@ void HauntedHouseClockface::update()
 
   updateAtmosphere(dt, snap.minute, snap.hour);
   updateWindows(dt);
+  updateHouseEvent(dt);
   updateSkeleton(dt, snap.minute);
+  updateSkyEvent(dt);
+  updateYardEvent(dt);
   updateGhost(dt);
   updateLightning(dt);
 
   renderSkyAndMoon();
   renderLightningBolt();
   renderCloudsAndBats();
-  renderSmoke();
-  renderFence();
+  renderSmokeAndSparks();
   renderGround();
+  // When the hellhound is leaping out from / back behind the house, draw it behind the house wall!
+  bool houndBehindHouse = (_yardEvent.type == YARD_HELLHOUND && _yardEvent.subPhase != 1);
+  if (houndBehindHouse) {
+    renderYardEvent();
+  }
   renderHouse();
+  renderHouseEye();
+  renderSpider();
   renderGravestones();
+  renderSkyEvent();
   renderGhost();
+  if (!houndBehindHouse) {
+    renderYardEvent();
+  }
   renderSkeleton();
   renderMist();
   renderTime(snap);
