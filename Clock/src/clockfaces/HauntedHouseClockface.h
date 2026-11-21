@@ -271,15 +271,18 @@ class HauntedHouseClockface : public IClockface {
     float _smokeSpawnTimer = 0.0f;
     float _sparkSpawnTimer = 0.0f;
     float _batCooldown = 0.0f;
-    float _lightningCooldown = 0.0f;
-    float _ghostCooldown = 0.0f;
+    float _ravenCooldown = 0.0f;
+    float _goblinCooldown = 0.0f;
+    float _spiderCooldown = 0.0f;
+    float _hellhoundCooldown = 0.0f;
+    float _witchCooldown = 0.0f;
     float _skeletonCooldown = 0.0f;
-    float _skyEventCooldown = 0.0f;
-    float _yardEventCooldown = 0.0f;
-    float _houseEventCooldown = 0.0f;
+    float _zombieCooldown = 0.0f;
+    float _trickOrTreatCooldown = 0.0f;
+    float _ghostCooldown = 0.0f;
+    bool _eyePending = false;
     float _doorOpenAmount = 0.0f;
     float _moonPhase = 0.5f; // 0.0 = New, 0.25 = First Quarter, 0.5 = Full, 0.75 = Last Quarter
-    int _lastMinute = -1;
     int _lastHour = -1;
     int _lastMoonDay = -1;
     int _lastMoonHour = -1;
@@ -290,17 +293,17 @@ class HauntedHouseClockface : public IClockface {
     void updateMoonPhase(const TimeSnapshot &snap);
     void rebuildMoonSprite();
     void startSkeletonWalk();
-    void startSkyEvent();
-    void startYardEvent();
-    void startHouseEvent();
+    void startSkyEvent(SkyEventType type);
+    void startYardEvent(YardEventType type);
+    void startHouseEvent(HouseEventType type);
     void triggerLightning();
     void spawnBats();
     void spawnGhost();
     void spawnSpark(float x, float y, float vy, float maxLife, uint16_t col);
 
-    void updateAtmosphere(float dt, int minute, int hour);
+    void updateAtmosphere(float dt, int hour);
     void updateWindows(float dt);
-    void updateSkeleton(float dt, int minute);
+    void updateSkeleton(float dt);
     void updateSkyEvent(float dt);
     void updateYardEvent(float dt);
     void updateHouseEvent(float dt);

@@ -280,16 +280,19 @@ void HauntedHouseClockface::setup(CWDateTime *dateTime)
   _animTime = 0.0f;
   _smokeSpawnTimer = 0.4f;
   _sparkSpawnTimer = 0.0f;
-  _batCooldown = randFloat(12.0f, 20.0f);
-  _lightningCooldown = randFloat(22.0f, 36.0f);
-  _ghostCooldown = randFloat(28.0f, 45.0f);
-  // Stagger initial timers so the scene comes alive quickly without overlapping
-  _skeletonCooldown = 2.5f;
-  _skyEventCooldown = 6.0f;
-  _yardEventCooldown = 12.0f;
-  _houseEventCooldown = 18.0f;
+  // Individual creature schedules
+  _batCooldown          = randFloat(25.0f, 45.0f);     // 25-45s
+  _ravenCooldown        = randFloat(105.0f, 135.0f);   // 2 min +/- 15s
+  _goblinCooldown       = randFloat(270.0f, 330.0f);   // 5 min +/- 30s
+  _spiderCooldown       = randFloat(5340.0f, 5460.0f); // 1h 30m +/- 60s
+  _hellhoundCooldown    = randFloat(540.0f, 660.0f);   // 10 min +/- 60s
+  _witchCooldown        = randFloat(840.0f, 960.0f);   // 15 min +/- 60s
+  _skeletonCooldown     = randFloat(1140.0f, 1260.0f); // 20 min +/- 60s
+  _zombieCooldown       = randFloat(1740.0f, 1860.0f); // 30 min +/- 60s
+  _trickOrTreatCooldown = randFloat(2640.0f, 2760.0f); // 45 min +/- 60s
+  _ghostCooldown        = randFloat(1440.0f, 1560.0f); // 25 min +/- 60s
+  _eyePending           = false;
   _doorOpenAmount = 0.0f;
-  _lastMinute = -1;
   _lastHour = -1;
   _lastMoonDay = -1;
   _lastMoonHour = -1;
@@ -465,17 +468,15 @@ void HauntedHouseClockface::startSkeletonWalk()
   }
 }
 
-void HauntedHouseClockface::startSkyEvent()
+void HauntedHouseClockface::startSkyEvent(SkyEventType type)
 {
   if (_skyEvent.type != SKY_NONE) return;
 
-  uint8_t pick = _skyEvent.nextIndex % 2;
-  _skyEvent.nextIndex = static_cast<uint8_t>((_skyEvent.nextIndex + 1) % 2);
   _skyEvent.phase = 0.0f;
   _skyEvent.timer = 0.0f;
   _skyEvent.cawTimer = 0.0f;
 
-  if (pick == 0) {
+  if (type == SKY_WITCH) {
     // 1) Witch flying across the moonlit sky on her broom
     _skyEvent.type = SKY_WITCH;
     _skyEvent.dir = (random(0, 2) == 0) ? 1 : -1;
@@ -483,7 +484,7 @@ void HauntedHouseClockface::startSkyEvent()
     _skyEvent.baseY = randFloat(9.0f, 15.0f);
     _skyEvent.y = _skyEvent.baseY;
     _skyEvent.vx = static_cast<float>(_skyEvent.dir) * randFloat(12.5f, 16.0f);
-  } else {
+  } else if (type == SKY_RAVEN) {
     // 2) Raven swooping in to perch on one of the gravestones
     _skyEvent.type = SKY_RAVEN;
     _skyEvent.ravenPhase = RAVEN_FLY_IN;
@@ -499,25 +500,23 @@ void HauntedHouseClockface::startSkyEvent()
   }
 }
 
-void HauntedHouseClockface::startYardEvent()
+void HauntedHouseClockface::startYardEvent(YardEventType type)
 {
   if (_yardEvent.type != YARD_NONE) return;
 
-  uint8_t pick = _yardEvent.nextIndex % 4;
-  _yardEvent.nextIndex = static_cast<uint8_t>((_yardEvent.nextIndex + 1) % 4);
   _yardEvent.subPhase = 0;
   _yardEvent.phase = 0.0f;
   _yardEvent.timer = 0.0f;
   _yardEvent.progress = 0.0f;
 
-  if (pick == 0) {
+  if (type == YARD_GOBLIN) {
     // 3) Mischievous green Goblin scampering through the yard
     _yardEvent.type = YARD_GOBLIN;
     _yardEvent.dir = (random(0, 2) == 0) ? 1 : -1;
     _yardEvent.x = (_yardEvent.dir > 0) ? -6.0f : 70.0f;
     _yardEvent.vx = static_cast<float>(_yardEvent.dir) * randFloat(11.5f, 14.5f);
     _yardEvent.timer = randFloat(1.4f, 2.4f);
-  } else if (pick == 1) {
+  } else if (type == YARD_ZOMBIE) {
     // 4) Zombie clawing its way out of a grave and shambling away
     _yardEvent.type = YARD_ZOMBIE;
     _yardEvent.graveX = (random(0, 2) == 0) ? GRAVE1_CX : GRAVE2_CX;
@@ -526,14 +525,14 @@ void HauntedHouseClockface::startYardEvent()
     _yardEvent.subPhase = 0; // 0=hand breaking out, 1=rising, 2=shambling
     _yardEvent.timer = 1.2f;
     _yardEvent.progress = 0.0f;
-  } else if (pick == 2) {
+  } else if (type == YARD_TRICK_OR_T) {
     // 5) Pair of shoulder-height Trick-or-Treaters walking up to the front door
     _yardEvent.type = YARD_TRICK_OR_T;
     _yardEvent.dir = -1;
     _yardEvent.x = 69.0f;
     _yardEvent.subPhase = 0; // 0=walk to door, 1=knock/door opens, 2=get candy, 3=walk away
     _yardEvent.timer = 0.0f;
-  } else {
+  } else if (type == YARD_HELLHOUND) {
     // 7) Hellhound leaps out from behind the house and howls at the moon!
     _yardEvent.type = YARD_HELLHOUND;
     _yardEvent.subPhase = 0; // 0=leap out, 1=howl at moon, 2=leap back behind house
@@ -545,19 +544,14 @@ void HauntedHouseClockface::startYardEvent()
   }
 }
 
-void HauntedHouseClockface::startHouseEvent()
+void HauntedHouseClockface::startHouseEvent(HouseEventType type)
 {
   if (_houseEvent.type != HOUSE_NONE) return;
 
-  // Alternate between Giant Spider and 3-Window Morphing Giant Eye;
-  // if the skeleton is currently strolling out, favor the Giant Eye so it scares him!
-  bool skeletonVisible = (_skeleton.phase == SKEL_WALKING || _skeleton.phase == SKEL_PAUSING);
-  uint8_t pick = skeletonVisible ? 1 : (_houseEvent.nextIndex % 2);
-  _houseEvent.nextIndex = static_cast<uint8_t>((_houseEvent.nextIndex + 1) % 2);
   _houseEvent.phase = 0.0f;
   _houseEvent.timer = 0.0f;
 
-  if (pick == 0) {
+  if (type == HOUSE_SPIDER) {
     // 6) Giant Spider creeping around the side edge of the house, dangling on silk,
     //    then crawling cleanly around the opposite wall edge
     _houseEvent.type = HOUSE_SPIDER;
@@ -567,7 +561,7 @@ void HauntedHouseClockface::startHouseEvent()
     _houseEvent.y = 26.0f;
     _houseEvent.anchorY = 24.0f;
     _houseEvent.dropX = randFloat(18.0f, 27.0f);
-  } else {
+  } else if (type == HOUSE_EYE) {
     // 8) The 3 upper windows morph into a giant searching eye!
     _houseEvent.type = HOUSE_EYE;
     _houseEvent.eyePhase = EYE_MORPH_IN;
@@ -630,10 +624,8 @@ void HauntedHouseClockface::spawnGhost()
   _ghost.alpha = 0.0f;
 }
 
-void HauntedHouseClockface::updateAtmosphere(float dt, int minute, int hour)
+void HauntedHouseClockface::updateAtmosphere(float dt, int hour)
 {
-  (void)minute;
-
   // Advance twinkling star phases modulo 2*PI to avoid float precision drift over months of uptime
   const float twoPi = 2.0f * PI_F;
   for (uint8_t i = 0; i < STAR_COUNT; ++i) {
@@ -703,7 +695,7 @@ void HauntedHouseClockface::updateAtmosphere(float dt, int minute, int hour)
     _batCooldown -= dt;
     if (_batCooldown <= 0.0f) {
       spawnBats();
-      _batCooldown = randFloat(18.0f, 30.0f);
+      _batCooldown = randFloat(25.0f, 45.0f); // Every 25-45 seconds
     }
   }
 
@@ -713,19 +705,22 @@ void HauntedHouseClockface::updateAtmosphere(float dt, int minute, int hour)
     else if (_mist[i].x < 35.0f) _mist[i].x = 64.0f;
   }
 
+  // Hourly triggers: lightning every hour, giant eye every other hour (even hours)
   if (_lastHour == -1) {
     _lastHour = hour;
   } else if (hour != _lastHour) {
     _lastHour = hour;
     triggerLightning();
-    spawnGhost();
+    if ((hour % 2) == 0) {
+      _eyePending = true;
+    }
   }
 
   if (!_ghost.active) {
     _ghostCooldown -= dt;
     if (_ghostCooldown <= 0.0f) {
       spawnGhost();
-      _ghostCooldown = randFloat(65.0f, 115.0f);
+      _ghostCooldown = randFloat(1440.0f, 1560.0f); // 25 min +/- 60s
     }
   }
 }
@@ -758,16 +753,8 @@ void HauntedHouseClockface::updateWindows(float dt)
   }
 }
 
-void HauntedHouseClockface::updateSkeleton(float dt, int minute)
+void HauntedHouseClockface::updateSkeleton(float dt)
 {
-  bool minuteChanged = false;
-  if (_lastMinute == -1) {
-    _lastMinute = minute;
-  } else if (minute != _lastMinute) {
-    _lastMinute = minute;
-    minuteChanged = true;
-  }
-
   // Check if the Giant House Eye is wide open and scaring the skeleton!
   bool giantEyeOpen = (_houseEvent.type == HOUSE_EYE &&
                        _houseEvent.eyePhase == EYE_LOOKING &&
@@ -791,10 +778,11 @@ void HauntedHouseClockface::updateSkeleton(float dt, int minute)
       if (_doorOpenAmount < 0.0f) _doorOpenAmount = 0.0f;
     }
 
+    // Skeleton walks every 20 min +/- 60s
     _skeletonCooldown -= dt;
-    if (minuteChanged || _skeletonCooldown <= 0.0f) {
+    if (_skeletonCooldown <= 0.0f) {
       startSkeletonWalk();
-      _skeletonCooldown = 44.0f;
+      _skeletonCooldown = randFloat(1140.0f, 1260.0f);
     }
     return;
   }
@@ -883,11 +871,23 @@ void HauntedHouseClockface::updateSkeleton(float dt, int minute)
 
 void HauntedHouseClockface::updateSkyEvent(float dt)
 {
+  // Advance independent Witch (15m +/- 60s) and Raven (2m +/- 15s) timers (clamped at 0)
+  if (_witchCooldown > 0.0f) {
+    _witchCooldown -= dt;
+    if (_witchCooldown < 0.0f) _witchCooldown = 0.0f;
+  }
+  if (_ravenCooldown > 0.0f) {
+    _ravenCooldown -= dt;
+    if (_ravenCooldown < 0.0f) _ravenCooldown = 0.0f;
+  }
+
   if (_skyEvent.type == SKY_NONE) {
-    _skyEventCooldown -= dt;
-    if (_skyEventCooldown <= 0.0f) {
-      startSkyEvent();
-      _skyEventCooldown = randFloat(14.0f, 22.0f);
+    if (_witchCooldown <= 0.0f) {
+      startSkyEvent(SKY_WITCH);
+      _witchCooldown = randFloat(840.0f, 960.0f);
+    } else if (_ravenCooldown <= 0.0f) {
+      startSkyEvent(SKY_RAVEN);
+      _ravenCooldown = randFloat(105.0f, 135.0f);
     }
     return;
   }
@@ -959,11 +959,38 @@ void HauntedHouseClockface::updateSkyEvent(float dt)
 
 void HauntedHouseClockface::updateYardEvent(float dt)
 {
+  // Advance independent yard timers (clamped at 0 so due events wait cleanly for the yard slot)
+  if (_trickOrTreatCooldown > 0.0f) {
+    _trickOrTreatCooldown -= dt;
+    if (_trickOrTreatCooldown < 0.0f) _trickOrTreatCooldown = 0.0f;
+  }
+  if (_zombieCooldown > 0.0f) {
+    _zombieCooldown -= dt;
+    if (_zombieCooldown < 0.0f) _zombieCooldown = 0.0f;
+  }
+  if (_hellhoundCooldown > 0.0f) {
+    _hellhoundCooldown -= dt;
+    if (_hellhoundCooldown < 0.0f) _hellhoundCooldown = 0.0f;
+  }
+  if (_goblinCooldown > 0.0f) {
+    _goblinCooldown -= dt;
+    if (_goblinCooldown < 0.0f) _goblinCooldown = 0.0f;
+  }
+
   if (_yardEvent.type == YARD_NONE) {
-    _yardEventCooldown -= dt;
-    if (_yardEventCooldown <= 0.0f) {
-      startYardEvent();
-      _yardEventCooldown = randFloat(15.0f, 24.0f);
+    bool skelUsingDoor = (_skeleton.phase == SKEL_DOOR_OPEN || _skeleton.phase == SKEL_DOOR_CLOSE);
+    if (_trickOrTreatCooldown <= 0.0f && !skelUsingDoor) {
+      startYardEvent(YARD_TRICK_OR_T);
+      _trickOrTreatCooldown = randFloat(2640.0f, 2760.0f); // 45 min +/- 60s
+    } else if (_zombieCooldown <= 0.0f) {
+      startYardEvent(YARD_ZOMBIE);
+      _zombieCooldown = randFloat(1740.0f, 1860.0f);       // 30 min +/- 60s
+    } else if (_hellhoundCooldown <= 0.0f) {
+      startYardEvent(YARD_HELLHOUND);
+      _hellhoundCooldown = randFloat(540.0f, 660.0f);      // 10 min +/- 60s
+    } else if (_goblinCooldown <= 0.0f) {
+      startYardEvent(YARD_GOBLIN);
+      _goblinCooldown = randFloat(270.0f, 330.0f);         // 5 min +/- 30s
     }
     return;
   }
@@ -1095,13 +1122,18 @@ void HauntedHouseClockface::updateYardEvent(float dt)
 
 void HauntedHouseClockface::updateHouseEvent(float dt)
 {
+  if (_spiderCooldown > 0.0f) {
+    _spiderCooldown -= dt;
+    if (_spiderCooldown < 0.0f) _spiderCooldown = 0.0f;
+  }
+
   if (_houseEvent.type == HOUSE_NONE) {
-    _houseEventCooldown -= dt;
-    // Also allow an early Eye trigger if the skeleton is walking out and cooldown is nearly ready
-    bool skelOut = (_skeleton.phase == SKEL_WALKING || _skeleton.phase == SKEL_PAUSING);
-    if (_houseEventCooldown <= 0.0f || (skelOut && _houseEventCooldown < 6.0f)) {
-      startHouseEvent();
-      _houseEventCooldown = randFloat(18.0f, 28.0f);
+    if (_eyePending) {
+      _eyePending = false;
+      startHouseEvent(HOUSE_EYE); // Every other hour
+    } else if (_spiderCooldown <= 0.0f) {
+      startHouseEvent(HOUSE_SPIDER);
+      _spiderCooldown = randFloat(5340.0f, 5460.0f); // 1h 30m +/- 60s
     }
     return;
   }
@@ -1230,12 +1262,8 @@ void HauntedHouseClockface::updateGhost(float dt)
 
 void HauntedHouseClockface::updateLightning(float dt)
 {
+  // Lightning triggers strictly on every hour rollover via updateAtmosphere()
   if (!_lightning.active) {
-    _lightningCooldown -= dt;
-    if (_lightningCooldown <= 0.0f) {
-      triggerLightning();
-      _lightningCooldown = randFloat(28.0f, 48.0f);
-    }
     return;
   }
 
@@ -2583,10 +2611,10 @@ void HauntedHouseClockface::update()
   TimeSnapshot snap = _dateTime->snapshot();
 
   updateMoonPhase(snap);
-  updateAtmosphere(dt, snap.minute, snap.hour);
+  updateAtmosphere(dt, snap.hour);
   updateWindows(dt);
   updateHouseEvent(dt);
-  updateSkeleton(dt, snap.minute);
+  updateSkeleton(dt);
   updateSkyEvent(dt);
   updateYardEvent(dt);
   updateGhost(dt);
