@@ -60,7 +60,8 @@ void Pacman::update() {
   if (_state == INVENCIBLE) {
     
     if (_iteration % 2 == 0) {
-      current_color = random(LONG_MAX);
+      // 1..0xFFFF: a black (0x0000) color would erase the sprite mask for good
+      current_color = static_cast<uint16_t>(random(1, 0x10000));
     } else {
       current_color = 0xFE40;
     }
@@ -124,6 +125,8 @@ void Pacman::execute(EventType event, Sprite* caller) {
 }
 
 void Pacman::changePacmanColor(uint16_t newcolor) {
+  // Non-black pixels are the sprite mask; recoloring to black would wipe it.
+  if (newcolor == 0x0000) return;
   for (int i=0; i < SPRITE_SIZE*SPRITE_SIZE; i++) {
     if (_PACMAN[0][i] != 0x0000) 
       _PACMAN[0][i] = newcolor;

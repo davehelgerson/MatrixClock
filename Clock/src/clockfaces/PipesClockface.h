@@ -72,6 +72,7 @@ class PipesClockface : public IClockface {
     void drawPipeSlice(int8_t gx, int8_t gy, Dir d, PipeStyle style, uint16_t step, uint8_t subStep);
     void drawJoint(int8_t gx, int8_t gy, PipeStyle style);
     void drawTeapot(int8_t gx, int8_t gy);
+    void eraseTeapot(int8_t gx, int8_t gy);
     static void getStyleColors(PipeStyle style, uint16_t &bright, uint16_t &dark);
 
   public:

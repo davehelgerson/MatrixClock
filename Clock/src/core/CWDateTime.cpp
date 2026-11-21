@@ -4,6 +4,7 @@
 #include "../hardware/pin_config.h"
 #include "../hardware/I2CBus.h"
 #include <WiFi.h>
+#include <esp_sntp.h>
 #include <time.h>
 
 const char* ntpServer = "pool.ntp.org";
@@ -58,6 +59,31 @@ bool CWDateTime::syncTimeNtp()
     return false;
   }
 
+  return updateRtcFromTm(timeinfo, "RTC set from NTP");
+}
+
+bool CWDateTime::startNtpSync()
+{
+  if (WiFi.status() != WL_CONNECTED) {
+    return false;
+  }
+  // Clear any completion flag left over from an earlier sync so pollNtpSync()
+  // only reports the sync started here.
+  sntp_set_sync_status(SNTP_SYNC_STATUS_RESET);
+  configTzTime(WifiConfig::getPosixTimeZone(), ntpServer);
+  return true;
+}
+
+bool CWDateTime::pollNtpSync()
+{
+  if (sntp_get_sync_status() != SNTP_SYNC_STATUS_COMPLETED) {
+    return false;
+  }
+  time_t nowSec = time(nullptr);
+  struct tm timeinfo;
+  if (nowSec < 1700000000L || !localtime_r(&nowSec, &timeinfo)) {
+    return false;
+  }
   return updateRtcFromTm(timeinfo, "RTC set from NTP");
 }
 

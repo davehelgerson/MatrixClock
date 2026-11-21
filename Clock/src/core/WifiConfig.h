@@ -29,6 +29,12 @@ class WifiConfig
 
     static uint16_t normalizeTimeoutMinutes(uint16_t minutes);
 
+    // Converts UTF-8 text to the printable ASCII the matrix fonts can draw:
+    // smart quotes/dashes/ellipsis/NBSP map to ASCII equivalents, whitespace
+    // control chars become spaces, other non-ASCII is dropped. Output is capped
+    // at maxLen characters.
+    static String toDisplayAscii(const String &src, size_t maxLen = SIZE_MAX);
+
     static bool load(String &ssid, String &password);
     static bool save(const String &ssid, const String &password);
     static bool hasSavedCredentials();

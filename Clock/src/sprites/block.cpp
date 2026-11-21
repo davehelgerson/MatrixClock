@@ -37,12 +37,8 @@ void Block::hit()
     }
 }
 //***********************************************************************************
-void Block::setTextBlock() 
+void Block::setTextBlock()
 {
-  Serial.print("setTextBlock: '");
-  Serial.print(_text);
-  Serial.println("'");
-
   Locator::getDisplay()->setFont(&Super_Mario_Bros__24pt7b);
   Locator::getDisplay()->setTextColor(0x0000);        // black
   // Locator::getDisplay()->setTextColor(0xFFFF);     // white
@@ -132,9 +128,8 @@ void Block::execute(EventType event, Sprite* caller)
 
   if (event == EventType::MOVE) 
     {
-    if (this->collidedWith(caller)) 
+    if (this->collidedWith(caller))
       {
-      Serial.println("Collision detected");
       hit();
       Locator::getEventBus()->broadcast(EventType::COLLISION, this);
       }

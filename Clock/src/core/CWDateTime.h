@@ -31,6 +31,11 @@ class CWDateTime
   public:
     void begin();
     bool syncTimeNtp();
+    // Non-blocking NTP: startNtpSync() kicks off SNTP (WiFi must be connected),
+    // then call pollNtpSync() each loop; it returns true once SNTP has completed
+    // and the RTC has been updated.
+    bool startNtpSync();
+    bool pollNtpSync();
     bool applyTimeZone();
     void formatDateTime(char *buf, size_t len);
     TimeSnapshot snapshot();

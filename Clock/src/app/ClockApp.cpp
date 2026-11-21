@@ -5,6 +5,7 @@
 #include "../hardware/pin_config.h"
 #include "../hardware/touch.h"
 #include "../core/WifiConfig.h"
+#include "../core/WifiRadio.h"
 #include "../clockfaces/Clockface.h"
 
 static_assert(ENCODER_CLK >= 32 && ENCODER_DT >= 32,
@@ -103,6 +104,7 @@ void ClockApp::begin()
   delay(1000);
   Serial.println("Starting up...");
 
+  WifiRadio::init();
   initPins();
   initTft();
   initMatrix();

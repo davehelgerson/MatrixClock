@@ -1,8 +1,10 @@
 #include "WifiConfig.h"
+#include "WifiRadio.h"
 #include <Preferences.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
+#include <algorithm>
 
 namespace {
 const char *PREF_NAMESPACE = "wifi";
@@ -283,11 +285,65 @@ static bool saveMsgStr(const char *key, const String &val)
   return true;
 }
 
+String WifiConfig::toDisplayAscii(const String &src, size_t maxLen)
+{
+  String out;
+  out.reserve(std::min(src.length(), maxLen));
+  auto append = [&out, maxLen](const char *s) {
+    while (*s && out.length() < maxLen) {
+      out += *s++;
+    }
+  };
+
+  const size_t len = src.length();
+  size_t i = 0;
+  while (i < len && out.length() < maxLen) {
+    const uint8_t c = static_cast<uint8_t>(src[i]);
+
+    if (c < 0x80) {
+      if (c >= 0x20 && c <= 0x7E) {
+        out += static_cast<char>(c);
+      } else if (c == '\t' || c == '\n' || c == '\r') {
+        out += ' ';
+      }
+      ++i;
+      continue;
+    }
+
+    // Multi-byte UTF-8 sequence: work out its length from the lead byte.
+    size_t seqLen = 1;
+    if ((c & 0xE0) == 0xC0) seqLen = 2;
+    else if ((c & 0xF0) == 0xE0) seqLen = 3;
+    else if ((c & 0xF8) == 0xF0) seqLen = 4;
+    if (seqLen == 1 || i + seqLen > len) {
+      ++i;  // Stray continuation byte or truncated sequence
+      continue;
+    }
+
+    const uint8_t b1 = static_cast<uint8_t>(src[i + 1]);
+    if (seqLen == 2 && c == 0xC2 && b1 == 0xA0) {
+      append(" ");                                    // U+00A0 no-break space
+    } else if (seqLen == 3 && c == 0xE2 && b1 == 0x80) {
+      const uint8_t b2 = static_cast<uint8_t>(src[i + 2]);
+      if (b2 >= 0x98 && b2 <= 0x9B) append("'");      // U+2018..201B single quotes
+      else if (b2 == 0xB2) append("'");               // U+2032 prime
+      else if (b2 >= 0x9C && b2 <= 0x9F) append("\""); // U+201C..201F double quotes
+      else if (b2 == 0xB3) append("\"");              // U+2033 double prime
+      else if (b2 >= 0x90 && b2 <= 0x95) append("-"); // U+2010..2015 hyphens/dashes
+      else if (b2 == 0xA6) append("...");             // U+2026 ellipsis
+      else if (b2 == 0xA2) append("*");               // U+2022 bullet
+      else if (b2 >= 0x80 && b2 <= 0x8A) append(" "); // U+2000..200A spaces
+      // Anything else in this block (zero-width chars etc.) is dropped.
+    }
+    // All other non-ASCII (accents, emoji, ...) is dropped.
+    i += seqLen;
+  }
+  return out;
+}
+
 String WifiConfig::loadMessagesMenuName()
 {
-  String s = loadMsgStr(KEY_MSG_MENU, DEFAULT_MSG_MENU_NAME);
-  s.replace("\n", " ");
-  s.replace("\r", "");
+  String s = toDisplayAscii(loadMsgStr(KEY_MSG_MENU, DEFAULT_MSG_MENU_NAME));
   s.trim();
   return (s.length() > 0) ? s : String(DEFAULT_MSG_MENU_NAME);
 }
@@ -306,7 +362,7 @@ bool WifiConfig::saveMessagesMenuName(const String &name)
 
 String WifiConfig::loadMessagesTopText()
 {
-  return loadMsgStr(KEY_MSG_TOP, DEFAULT_MSG_TOP_TEXT);
+  return toDisplayAscii(loadMsgStr(KEY_MSG_TOP, DEFAULT_MSG_TOP_TEXT));
 }
 
 bool WifiConfig::saveMessagesTopText(const String &text)
@@ -316,7 +372,7 @@ bool WifiConfig::saveMessagesTopText(const String &text)
 
 String WifiConfig::loadMessagesBottomText()
 {
-  return loadMsgStr(KEY_MSG_BOT, DEFAULT_MSG_BOT_TEXT);
+  return toDisplayAscii(loadMsgStr(KEY_MSG_BOT, DEFAULT_MSG_BOT_TEXT));
 }
 
 bool WifiConfig::saveMessagesBottomText(const String &text)
@@ -354,8 +410,7 @@ void WifiConfig::loadMessages(std::vector<String> &out)
   int start = 0;
   while (start <= (int)raw.length()) {
     int nl = raw.indexOf('\n', start);
-    String line = (nl < 0) ? raw.substring(start) : raw.substring(start, nl);
-    line.replace("\r", "");
+    String line = toDisplayAscii((nl < 0) ? raw.substring(start) : raw.substring(start, nl));
     line.trim();
     if (line.length() > 0) {
       out.push_back(line);
@@ -596,14 +651,23 @@ bool WifiConfig::fetchDailyJokeIfNeeded(int year, int month, int day, bool conne
   if (WiFi.status() != WL_CONNECTED && connectWifiIfNeeded) {
     String ssid, pass;
     if (load(ssid, pass)) {
-      WiFi.persistent(false);
-      WiFi.mode(WIFI_STA);
-      WiFi.begin(ssid.c_str(), pass.c_str());
+      {
+        WifiRadio::Guard radio;
+        if (WifiRadio::settingsActive()) {
+          // Settings owns the radio (SoftAP); don't reconfigure it. Nothing is
+          // cached, so the next Joke face visit retries the fetch.
+          return false;
+        }
+        WiFi.persistent(false);
+        WiFi.mode(WIFI_STA);
+        WiFi.begin(ssid.c_str(), pass.c_str());
+        weStartedWifi = true;
+      }
       unsigned long start = millis();
-      while (WiFi.status() != WL_CONNECTED && (millis() - start) < 6000UL) {
+      while (WiFi.status() != WL_CONNECTED && (millis() - start) < 6000UL &&
+             !WifiRadio::settingsActive()) {
         delay(250);
       }
-      weStartedWifi = true;
     }
   }
 
@@ -645,26 +709,28 @@ bool WifiConfig::fetchDailyJokeIfNeeded(int year, int month, int day, bool conne
     }
   }
 
+  bool radioTakenBySettings = false;
   if (weStartedWifi) {
-    WiFi.disconnect(true);
-    WiFi.mode(WIFI_OFF);
+    WifiRadio::Guard radio;
+    radioTakenBySettings = WifiRadio::settingsActive();
+    if (!radioTakenBySettings) {
+      WiFi.disconnect(true);
+      WiFi.mode(WIFI_OFF);
+    }
+    // else: Settings switched the radio to SoftAP mid-fetch; leave it running.
   }
 
   if (fetchedJoke.length() == 0) {
+    if (radioTakenBySettings) {
+      // The fetch was interrupted, not refused: don't pin the fallback joke for
+      // the whole day so the next Joke face visit can try again.
+      return false;
+    }
     fetchedJoke = getFallbackDailyJoke(year, month, day);
   }
 
-  // Sanitize to printable ASCII and cap length
-  String cleanJoke;
-  cleanJoke.reserve(160);
-  for (size_t i = 0; i < fetchedJoke.length() && cleanJoke.length() < 160; ++i) {
-    unsigned char c = static_cast<unsigned char>(fetchedJoke[i]);
-    if (c == '\n' || c == '\r' || c == '\t') {
-      cleanJoke += ' ';
-    } else if (c >= 0x20 && c <= 0x7E) {
-      cleanJoke += static_cast<char>(c);
-    }
-  }
+  // Sanitize to printable ASCII (smart quotes/dashes mapped) and cap length
+  String cleanJoke = toDisplayAscii(fetchedJoke, 160);
   cleanJoke.trim();
   if (cleanJoke.length() == 0) {
     cleanJoke = getFallbackDailyJoke(year, month, day);

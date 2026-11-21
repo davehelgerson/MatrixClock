@@ -33,7 +33,7 @@ class Pacman: public Sprite, public EventTask {
 
     int _lastX;
     int _lastY;
-    long current_color = 0xFE40;
+    uint16_t current_color = 0xFE40;  // Never 0x0000: black marks transparent pixels
 
     const unsigned short* _sprite;
     unsigned long invencibleTimeout = 0;

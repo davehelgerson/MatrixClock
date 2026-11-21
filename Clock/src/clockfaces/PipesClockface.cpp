@@ -7,6 +7,20 @@ const uint16_t COLOR_RED   = 0xF800;
 
 const int8_t DX[4] = { 0, 1, 0, -1};
 const int8_t DY[4] = {-1, 0, 1,  0};
+
+// 5x5 teapot drawn one pixel up/left of its cell origin, so its top row and
+// left column spill into the neighbouring cells. 0 = transparent.
+const int8_t TEAPOT_OFFSET = -1;
+const uint16_t TEAPOT_B = 0xFEA0;
+const uint16_t TEAPOT_D = 0x9240;
+const uint16_t TEAPOT_W = COLOR_WHITE;
+const uint16_t TEAPOT[5][5] = {
+  {0,        0,        TEAPOT_W, 0,        0       },
+  {0,        TEAPOT_B, TEAPOT_B, TEAPOT_B, 0       },
+  {TEAPOT_B, TEAPOT_B, TEAPOT_W, TEAPOT_B, TEAPOT_B},
+  {0,        TEAPOT_B, TEAPOT_B, TEAPOT_B, TEAPOT_D},
+  {0,        TEAPOT_D, TEAPOT_D, TEAPOT_D, 0       }
+};
 }  // namespace
 
 PipesClockface::PipesClockface(Adafruit_GFX* display)
@@ -179,24 +193,12 @@ void PipesClockface::drawJoint(int8_t gx, int8_t gy, PipeStyle style)
 void PipesClockface::drawTeapot(int8_t gx, int8_t gy)
 {
   if (!_display) return;
-  int16_t px = (gx * CELL_PX) - 1;
-  int16_t py = (gy * CELL_PX) - 1;
-
-  const uint16_t B = 0xFEA0;
-  const uint16_t D = 0x9240;
-  const uint16_t W = COLOR_WHITE;
-
-  const uint16_t teapot[5][5] = {
-    {0, 0, W, 0, 0},
-    {0, B, B, B, 0},
-    {B, B, W, B, B},
-    {0, B, B, B, D},
-    {0, D, D, D, 0}
-  };
+  int16_t px = (gx * CELL_PX) + TEAPOT_OFFSET;
+  int16_t py = (gy * CELL_PX) + TEAPOT_OFFSET;
 
   for (int r = 0; r < 5; r++) {
     for (int c = 0; c < 5; c++) {
-      uint16_t col = teapot[r][c];
+      uint16_t col = TEAPOT[r][c];
       if (col != 0) {
         int16_t x = px + c;
         int16_t y = py + r;
@@ -207,6 +209,36 @@ void PipesClockface::drawTeapot(int8_t gx, int8_t gy)
     }
   }
   _hasTeapot[gy][gx] = true;
+}
+
+void PipesClockface::eraseTeapot(int8_t gx, int8_t gy)
+{
+  if (!_display) return;
+  const int16_t cellX = gx * CELL_PX;
+  const int16_t cellY = gy * CELL_PX;
+
+  // The teapot's own cell has already been retracted, but clear it anyway.
+  _display->fillRect(cellX, cellY, CELL_PX, CELL_PX, COLOR_BLACK);
+
+  // Pixels that spilled into neighbouring cells: clear them only where that
+  // neighbour is empty. An occupied neighbour belongs to another pipe (which
+  // has usually painted over the pixel already), and blanking it would punch
+  // a hole in that pipe; any stale pixel there is cleared when its tail retracts.
+  for (int r = 0; r < 5; r++) {
+    for (int c = 0; c < 5; c++) {
+      if (TEAPOT[r][c] == 0) continue;
+      int16_t x = cellX + TEAPOT_OFFSET + c;
+      int16_t y = cellY + TEAPOT_OFFSET + r;
+      if (x < 0 || x >= 64 || y < 0 || y >= 64) continue;
+      int8_t ngx = static_cast<int8_t>(x / CELL_PX);
+      int8_t ngy = static_cast<int8_t>(y / CELL_PX);
+      if (ngx == gx && ngy == gy) continue;  // Own cell, cleared above
+      if (!_occupied[ngy][ngx]) {
+        _display->drawPixel(x, y, COLOR_BLACK);
+      }
+    }
+  }
+  _hasTeapot[gy][gx] = false;
 }
 
 void PipesClockface::drawPipeSlice(int8_t gx, int8_t gy, Dir d, PipeStyle style, uint16_t step, uint8_t subStep)
@@ -270,8 +302,7 @@ void PipesClockface::retractTailSlice(PipeHead &p, uint8_t subStep)
     }
 
     if (subStep == CELL_PX - 1 && _hasTeapot[tail.y][tail.x]) {
-      _display->fillRect(px - 1, py - 1, 5, 5, COLOR_BLACK);
-      _hasTeapot[tail.y][tail.x] = false;
+      eraseTeapot(tail.x, tail.y);
       if (_teapotCount > 0) _teapotCount--;
     }
   }

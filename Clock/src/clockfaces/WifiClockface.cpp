@@ -1,5 +1,6 @@
 #include "WifiClockface.h"
 #include "../core/WifiConfig.h"
+#include "../core/WifiRadio.h"
 #include <WiFi.h>
 #include <vector>
 #include <algorithm>
@@ -21,6 +22,51 @@ const uint16_t HTTP_PORT = 80;
 const unsigned long ANIM_INTERVAL_MS = 300;
 const unsigned long STA_TEST_TIMEOUT_MS = 8000;
 const unsigned long TZ_SYNC_TIMEOUT_MS  = 6000;
+const unsigned long NTP_SYNC_TIMEOUT_MS = 5000;
+// Delay between sending the HTTP response and starting the STA connection, so
+// the response reaches the phone before the SoftAP can change channel.
+const unsigned long STA_TEST_START_DELAY_MS = 500;
+
+// Result page script: polls /status until the background test finishes.
+const char STATUS_POLL_SCRIPT[] PROGMEM = R"rawliteral(
+(function(){
+  var el=document.getElementById('result');
+  var tries=0;
+  function esc(s){var d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+  function render(d){
+    var h='';
+    if(d.purpose==='wifi'){
+      if(d.connected){
+        h="<h3 style='color:#4ade80;margin:12px 0 0'>Connected!</h3>"+
+          "<p>IP Address: <code>"+esc(d.ip)+"</code></p>"+
+          "<p>Clock NTP sync: <strong>"+(d.ntp?'Updated':'Pending')+"</strong></p>";
+      }else{
+        h="<h3 style='color:#fbbf24;margin:12px 0 0'>Connection not confirmed</h3>"+
+          "<p>Could not confirm the connection within 8 seconds. Double-check the password or switch away from Settings when done.</p>";
+      }
+    }else{
+      var m=d.ntp?'Clock updated via NTP now.'
+        :d.tzApplied?'Clock adjusted to the new time zone immediately.'
+        :d.hasWifi?'Saved, but WiFi/NTP could not be reached right now; will apply on next boot/NTP sync.'
+        :'Saved. Connect WiFi above or restart once WiFi is configured to sync the clock.';
+      h='<p>'+m+'</p>';
+    }
+    h+="<p>Clock display time: <strong>"+esc(d.time)+"</strong></p>";
+    el.innerHTML=h;
+  }
+  function poll(){
+    fetch('/status').then(function(r){return r.json();}).then(function(d){
+      if(d.state==='done'){render(d);return;}
+      if(++tries>60){el.textContent='Still working. Check the clock display for the result.';return;}
+      setTimeout(poll,1000);
+    }).catch(function(){
+      if(++tries>60){el.textContent='Lost connection to the clock. Reconnect to MatrixWiFi to see the result.';return;}
+      setTimeout(poll,1500);
+    });
+  }
+  setTimeout(poll,800);
+})();
+)rawliteral";
 
 struct ScannedNetwork {
   String ssid;
@@ -320,10 +366,16 @@ void WifiClockface::setup(CWDateTime *dateTime)
   String dummyPass;
   WifiConfig::load(_savedSsid, dummyPass);
 
-  WiFi.persistent(false);
-  WiFi.mode(WIFI_AP_STA);
-  WiFi.softAPConfig(AP_IP, AP_IP, AP_NETMASK);
-  WiFi.softAP(AP_SSID);
+  {
+    // Claim the radio so the background joke fetch neither reconfigures it
+    // nor powers it down while the SoftAP is up.
+    WifiRadio::Guard radio;
+    WifiRadio::setSettingsActive(true);
+    WiFi.persistent(false);
+    WiFi.mode(WIFI_AP_STA);
+    WiFi.softAPConfig(AP_IP, AP_IP, AP_NETMASK);
+    WiFi.softAP(AP_SSID);
+  }
 
   _dnsServer.reset(new DNSServer());
   _dnsServer->start(DNS_PORT, "*", AP_IP);
@@ -337,6 +389,7 @@ void WifiClockface::setup(CWDateTime *dateTime)
   _server->on("/messages", HTTP_POST, [this]() { handleMessages(); });
   _server->on("/faces", HTTP_POST, [this]() { handleFaces(); });
   _server->on("/time", HTTP_GET, [this]() { handleTime(); });
+  _server->on("/status", HTTP_GET, [this]() { handleStatus(); });
   _server->onNotFound([this]() { handleNotFound(); });
   _server->begin();
 
@@ -358,6 +411,7 @@ void WifiClockface::update()
   if (_server) {
     _server->handleClient();
   }
+  pollStaTest();
 
   unsigned long now = millis();
   if (_dirtyDisplay || (now - _lastAnimMillis >= ANIM_INTERVAL_MS)) {
@@ -375,6 +429,7 @@ void WifiClockface::update()
 void WifiClockface::stopServices()
 {
   _active = false;
+  resetStaTest();
 
   if (_server) {
     _server->stop();
@@ -385,10 +440,12 @@ void WifiClockface::stopServices()
     _dnsServer.reset();
   }
 
+  WifiRadio::Guard radio;
   WiFi.scanDelete();
   WiFi.softAPdisconnect(true);
   WiFi.disconnect(true);
   WiFi.mode(WIFI_OFF);
+  WifiRadio::setSettingsActive(false);
 }
 
 void WifiClockface::teardown()
@@ -402,7 +459,8 @@ void WifiClockface::teardown()
 }
 
 String WifiClockface::buildCardPage(const char *title, const String &bodyHtml,
-                                    const char *backHref, const char *backLabel)
+                                    const char *backHref, const char *backLabel,
+                                    const char *script)
 {
   String page;
   page.reserve(bodyHtml.length() + 512);
@@ -418,7 +476,13 @@ String WifiClockface::buildCardPage(const char *title, const String &bodyHtml,
   page += backHref;
   page += "'>";
   page += backLabel;
-  page += "</a></div></body></html>";
+  page += "</a></div>";
+  if (script) {
+    page += "<script>";
+    page += FPSTR(script);
+    page += "</script>";
+  }
+  page += "</body></html>";
   return page;
 }
 
@@ -506,6 +570,13 @@ void WifiClockface::handleRoot()
 
 void WifiClockface::handleScan()
 {
+  if (_staState == STA_TEST_PENDING || _staState == STA_TEST_CONNECTING) {
+    // Don't start a scan while the STA side is joining a network; the page
+    // retries shortly.
+    _server->send(200, "application/json", "{\"scanning\":true,\"networks\":[]}");
+    return;
+  }
+
   if (_server->hasArg("rescan") && _server->arg("rescan") == "1") {
     int state = WiFi.scanComplete();
     if (state != WIFI_SCAN_RUNNING) {
@@ -542,37 +613,19 @@ void WifiClockface::handleSave()
   }
 
   _savedSsid = ssid;
-  _statusLine = "TESTING...";
-  _statusColor = COLOR_AMBER;
-  drawScreen();
-
-  bool connected = false;
-  String staIp;
-  bool ntpSynced = syncNtpWithCredentials(ssid, password, STA_TEST_TIMEOUT_MS, connected, &staIp);
-  if (connected) {
-    _statusLine = "SAVED OK!";
-    _statusColor = COLOR_GREEN;
-  } else {
-    _statusLine = "SAVED";
-    _statusColor = COLOR_AMBER;
-  }
-  _dirtyDisplay = true;
 
   String body;
-  if (connected) {
-    body += "<h2 style='color:#4ade80;margin-top:0'>Saved &amp; Connected!</h2>";
-    body += "<p>Network: <strong>" + escapeHtml(ssid) + "</strong></p>";
-    body += "<p>IP Address: <code>" + escapeHtml(staIp) + "</code></p>";
-    body += "<p>Clock NTP sync: <strong>" + String(ntpSynced ? "Updated" : "Pending") + "</strong></p>";
-    body += "<p>Clock display time: <strong>" + escapeHtml(formatClockTime()) + "</strong></p>";
-  } else {
-    body += "<h2 style='color:#fbbf24;margin-top:0'>Credentials Saved</h2>";
-    body += "<p>Saved network: <strong>" + escapeHtml(ssid) + "</strong></p>";
-    body += "<p>Could not confirm connection within 8 seconds. Double-check the password or switch away from Settings when done.</p>";
-  }
+  body += "<h2 style='color:#4ade80;margin-top:0'>Credentials Saved</h2>";
+  body += "<p>Network: <strong>" + escapeHtml(ssid) + "</strong></p>";
+  body += "<div id='result'><p>Testing the connection&hellip; your phone may briefly "
+          "drop off MatrixWiFi while the clock joins your network.</p></div>";
   body += "<p style='color:#94a3b8;font-size:.9rem'>Turn the dial to any clock face when finished to turn off the WiFi antenna.</p>";
 
-  _server->send(200, "text/html", buildCardPage("WiFi Saved", body, "/", "Back to Settings"));
+  _server->send(200, "text/html",
+                buildCardPage("WiFi Saved", body, "/", "Back to Settings", STATUS_POLL_SCRIPT));
+
+  // Connect in the background (pollStaTest) once the response has gone out.
+  startStaTest(STA_PURPOSE_WIFI, ssid, password, STA_TEST_TIMEOUT_MS);
 }
 
 namespace {
@@ -651,39 +704,126 @@ void WifiClockface::handleDisplay()
   _server->send(200, "text/html", buildCardPage("Settings Saved", body, "/", "Back to Settings"));
 }
 
-bool WifiClockface::syncNtpWithCredentials(const String &ssid, const String &password,
-                                           unsigned long timeoutMs, bool &connectedOut,
-                                           String *staIpOut)
+void WifiClockface::resetStaTest()
 {
-  WiFi.disconnect(false);
-  WiFi.begin(ssid.c_str(), password.c_str());
+  _staState = STA_TEST_IDLE;
+  _staSsid = "";
+  _staPassword = "";
+  _staIp = "";
+  _staHasWifi = false;
+  _staConnected = false;
+  _staNtpSynced = false;
+  _staTzApplied = false;
+}
 
-  unsigned long start = millis();
-  while (WiFi.status() != WL_CONNECTED && (millis() - start) < timeoutMs) {
-    if (_dnsServer) {
-      _dnsServer->processNextRequest();
-    }
-    unsigned long now = millis();
-    if (now - _lastAnimMillis >= ANIM_INTERVAL_MS) {
-      _lastAnimMillis = now;
-      _animFrame = (_animFrame + 1) % 4;
-      drawAntennaIcon(_animFrame);
-    }
-    vTaskDelay(pdMS_TO_TICKS(50));
+void WifiClockface::startStaTest(StaTestPurpose purpose, const String &ssid,
+                                 const String &password, unsigned long connectTimeoutMs)
+{
+  resetStaTest();
+  _staPurpose = purpose;
+  _staHasWifi = true;
+  _staSsid = ssid;
+  _staPassword = password;
+  _staConnectTimeoutMs = connectTimeoutMs;
+  _staPhaseStart = millis();
+  _staState = STA_TEST_PENDING;
+
+  _statusLine = (purpose == STA_PURPOSE_WIFI) ? "TESTING..." : "SYNCING...";
+  _statusColor = COLOR_AMBER;
+  _dirtyDisplay = true;
+}
+
+void WifiClockface::pollStaTest()
+{
+  unsigned long now = millis();
+  switch (_staState) {
+    case STA_TEST_PENDING:
+      if (now - _staPhaseStart >= STA_TEST_START_DELAY_MS) {
+        WiFi.disconnect(false);
+        WiFi.begin(_staSsid.c_str(), _staPassword.c_str());
+        _staPassword = "";  // Copied into the WiFi driver; don't keep it around
+        _staPhaseStart = now;
+        _staState = STA_TEST_CONNECTING;
+      }
+      break;
+
+    case STA_TEST_CONNECTING:
+      if (WiFi.status() == WL_CONNECTED) {
+        _staConnected = true;
+        _staIp = WiFi.localIP().toString();
+        if (_dateTime && _dateTime->startNtpSync()) {
+          _staPhaseStart = now;
+          _staState = STA_TEST_NTP;
+        } else {
+          finishStaTest();
+        }
+      } else if (now - _staPhaseStart >= _staConnectTimeoutMs) {
+        finishStaTest();
+      }
+      break;
+
+    case STA_TEST_NTP:
+      if (_dateTime->pollNtpSync()) {
+        _staNtpSynced = true;
+        finishStaTest();
+      } else if (now - _staPhaseStart >= NTP_SYNC_TIMEOUT_MS) {
+        finishStaTest();
+      }
+      break;
+
+    default:
+      break;
+  }
+}
+
+void WifiClockface::finishStaTest()
+{
+  if (_staHasWifi) {
+    WiFi.disconnect(false);
+  }
+  if (_staPurpose == STA_PURPOSE_TZ && !_staNtpSynced && _dateTime) {
+    _staTzApplied = _dateTime->applyTimeZone();
   }
 
-  connectedOut = (WiFi.status() == WL_CONNECTED);
-  bool ntpSynced = false;
-  if (connectedOut) {
-    if (staIpOut) {
-      *staIpOut = WiFi.localIP().toString();
-    }
-    if (_dateTime) {
-      ntpSynced = _dateTime->syncTimeNtp();
-    }
+  if (_staPurpose == STA_PURPOSE_WIFI) {
+    _statusLine = _staConnected ? "SAVED OK!" : "SAVED";
+    _statusColor = _staConnected ? COLOR_GREEN : COLOR_AMBER;
+  } else {
+    _statusLine = (_staNtpSynced || _staTzApplied) ? "SYNCED!" : "SAVED";
+    _statusColor = COLOR_GREEN;
   }
-  WiFi.disconnect(false);
-  return ntpSynced;
+
+  _staSsid = "";
+  _staPassword = "";
+  _staState = STA_TEST_DONE;
+  _dirtyDisplay = true;
+}
+
+void WifiClockface::handleStatus()
+{
+  const char *state = (_staState == STA_TEST_IDLE) ? "idle"
+                    : (_staState == STA_TEST_DONE) ? "done"
+                    : "testing";
+  String json;
+  json.reserve(200);
+  json += "{\"state\":\"";
+  json += state;
+  json += "\",\"purpose\":\"";
+  json += (_staPurpose == STA_PURPOSE_TZ) ? "tz" : "wifi";
+  json += "\",\"hasWifi\":";
+  json += _staHasWifi ? "true" : "false";
+  json += ",\"connected\":";
+  json += _staConnected ? "true" : "false";
+  json += ",\"ntp\":";
+  json += _staNtpSynced ? "true" : "false";
+  json += ",\"tzApplied\":";
+  json += _staTzApplied ? "true" : "false";
+  json += ",\"ip\":\"";
+  json += escapeJson(_staIp);
+  json += "\",\"time\":\"";
+  json += escapeJson(formatClockTime());
+  json += "\"}";
+  _server->send(200, "application/json", json);
 }
 
 void WifiClockface::handleMessages()
@@ -693,20 +833,23 @@ void WifiClockface::handleMessages()
   String botText  = _server->hasArg("bottomText") ? _server->arg("bottomText") : "";
   String rawSayings = _server->hasArg("sayings") ? _server->arg("sayings") : "";
 
+  // The matrix fonts are ASCII-only: convert phone-keyboard smart quotes etc.
+  // before applying length limits so the limits count displayable characters.
+  menuName = WifiConfig::toDisplayAscii(menuName);
   menuName.trim();
   if (menuName.length() > 24) menuName = menuName.substring(0, 24);
   if (menuName.length() == 0) {
     menuName = WifiConfig::DEFAULT_MSG_MENU_NAME;
   }
-  if (topText.length() > 20) topText = topText.substring(0, 20);
-  if (botText.length() > 16) botText = botText.substring(0, 16);
+  topText = WifiConfig::toDisplayAscii(topText, 20);
+  botText = WifiConfig::toDisplayAscii(botText, 16);
 
   std::vector<String> sayings;
   int start = 0;
   while (start <= (int)rawSayings.length() && sayings.size() < 30) {
     int nl = rawSayings.indexOf('\n', start);
-    String line = (nl < 0) ? rawSayings.substring(start) : rawSayings.substring(start, nl);
-    line.replace("\r", "");
+    String line = WifiConfig::toDisplayAscii(
+        (nl < 0) ? rawSayings.substring(start) : rawSayings.substring(start, nl));
     line.trim();
     if (line.length() > 120) line = line.substring(0, 120);
     if (line.length() > 0) {
@@ -787,48 +930,28 @@ void WifiClockface::handleTimeZone()
     return;
   }
 
-  String ssid;
-  String pass;
-  bool hasWifi = WifiConfig::load(ssid, pass);
-  bool connected = false;
-  bool ntpSynced = false;
-  bool updatedFromSystemClock = false;
-
-  if (hasWifi) {
-    _statusLine = "SYNCING...";
-    _statusColor = COLOR_AMBER;
-    drawScreen();
-    ntpSynced = syncNtpWithCredentials(ssid, pass, TZ_SYNC_TIMEOUT_MS, connected);
-  }
-  if (!ntpSynced && _dateTime) {
-    updatedFromSystemClock = _dateTime->applyTimeZone();
-  }
-
-  _statusLine = (ntpSynced || updatedFromSystemClock) ? "SYNCED!" : "SAVED";
-  _statusColor = COLOR_GREEN;
-  _dirtyDisplay = true;
-
   String tzLabel = escapeHtml(WifiConfig::getTimeZoneLabel(static_cast<uint8_t>(tzIndex)));
   String dstLabel = dstEnabled ? "Automatic (POSIX rule)" : "Off (Standard time year-round)";
-  String clockTimeStr = escapeHtml(formatClockTime());
-  String syncMsg;
-  if (ntpSynced) {
-    syncMsg = "Clock updated via NTP now.";
-  } else if (updatedFromSystemClock) {
-    syncMsg = "Clock adjusted to the new time zone immediately.";
-  } else if (hasWifi) {
-    syncMsg = "Saved, but WiFi/NTP could not be reached right now; will apply on next boot/NTP sync.";
-  } else {
-    syncMsg = "Saved. Connect WiFi above or restart once WiFi is configured to sync the clock.";
-  }
 
   String body = "<h2 style='color:#4ade80;margin-top:0'>Time Zone Saved</h2>"
-                "<p>Clock display time: <strong>" + clockTimeStr + "</strong></p>"
                 "<p>Time zone: <strong>" + tzLabel + "</strong></p>"
                 "<p>Daylight Saving Time: <strong>" + dstLabel + "</strong></p>"
-                "<p>" + syncMsg + "</p>";
+                "<div id='result'><p>Syncing the clock&hellip;</p></div>";
 
-  _server->send(200, "text/html", buildCardPage("Time Zone Saved", body, "/", "Back to Settings"));
+  _server->send(200, "text/html",
+                buildCardPage("Time Zone Saved", body, "/", "Back to Settings", STATUS_POLL_SCRIPT));
+
+  String ssid;
+  String pass;
+  if (WifiConfig::load(ssid, pass)) {
+    // NTP sync in the background (pollStaTest); falls back to re-deriving local
+    // time from the system clock if NTP can't be reached.
+    startStaTest(STA_PURPOSE_TZ, ssid, pass, TZ_SYNC_TIMEOUT_MS);
+  } else {
+    resetStaTest();
+    _staPurpose = STA_PURPOSE_TZ;
+    finishStaTest();  // Applies the zone from the system clock immediately
+  }
 }
 
 String WifiClockface::formatClockTime() const

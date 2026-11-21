@@ -41,12 +41,13 @@ void PokedexClockface::setup(CWDateTime *dateTime)
   _lastWeekday = static_cast<int8_t>(snap.weekday);
   refreshDate(static_cast<uint8_t>(_lastWeekday), COLOR_DARK_BLUE);
   updatePokemon();
-  updateLoadingBar(static_cast<uint8_t>(snap.second));
-  _lastMillis = millis();
+  updateLoadingBar(static_cast<uint8_t>(snap.second), true);
+  _lastSecond = static_cast<int8_t>(snap.second);
 }
 
 void PokedexClockface::teardown()
 {
+  _lastSecond = -1;
   _lastHour = -1;
   _lastMinute = -1;
   _lastWeekday = -1;
@@ -59,10 +60,14 @@ void PokedexClockface::update()
 {
   if (!_display || !_dateTime) return;
 
-  unsigned long now = millis();
-  if (now - _lastMillis >= 1000) {
-    _lastMillis = now;
-    TimeSnapshot snap = _dateTime->snapshot();
+  // Drive off the clock's second (snapshot() is cached and cheap) rather than
+  // a millis() interval, so updates track the displayed time without drift.
+  TimeSnapshot snap = _dateTime->snapshot();
+  if (snap.second != _lastSecond) {
+    // A minute rollover is detected by the second wrapping, so the bar still
+    // resets if second 0 itself is skipped (e.g. by an RTC resync).
+    bool newMinute = (snap.second < _lastSecond);
+    _lastSecond = static_cast<int8_t>(snap.second);
 
     if (snap.hour != _lastHour || snap.minute != _lastMinute) {
       refreshTime(snap);
@@ -79,7 +84,7 @@ void PokedexClockface::update()
       _lastWeekday = wd;
     }
 
-    updateLoadingBar(static_cast<uint8_t>(snap.second));
+    updateLoadingBar(static_cast<uint8_t>(snap.second), newMinute);
 
     uint16_t color = static_cast<uint16_t>(random(1, 0x10000));
     _display->fillRect(5, 4, 2, 4, color);
@@ -111,12 +116,13 @@ void PokedexClockface::refreshDate(uint8_t weekday, uint16_t color)
   _display->fillRect(x, y, 5, 4, color);
 }
 
-void PokedexClockface::updateLoadingBar(uint8_t seconds)
+void PokedexClockface::updateLoadingBar(uint8_t seconds, bool resetBar)
 {
   if (!_display) return;
-  if (seconds == 0) {
+  if (resetBar) {
     _display->fillRect(9, 53, 11, 5, COLOR_LIGHT_GREEN);
-  } else {
+  }
+  if (seconds > 0) {
     _display->fillRect(9, 53, ((10 * seconds) / 59) + 1, 5, COLOR_DARK_GREEN);
   }
 }
