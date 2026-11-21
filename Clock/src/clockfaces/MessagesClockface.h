@@ -1,12 +1,12 @@
-#ifndef DadClockface_h
-#define DadClockface_h
+#ifndef MessagesClockface_h
+#define MessagesClockface_h
 
 #include <Adafruit_GFX.h>
 #include <vector>
 #include "../core/IClockface.h"
 #include "../core/CWDateTime.h"
 
-class DadClockface : public IClockface {
+class MessagesClockface : public IClockface {
   private:
     Adafruit_GFX* _display;
     CWDateTime* _dateTime = nullptr;
@@ -29,7 +29,7 @@ class DadClockface : public IClockface {
     void drawScrollingMessage();
 
   public:
-    DadClockface(Adafruit_GFX* display);
+    MessagesClockface(Adafruit_GFX* display);
     void setup(CWDateTime *dateTime) override;
     void update() override;
     void teardown() override;

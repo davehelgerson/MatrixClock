@@ -26,6 +26,11 @@ const unsigned long NTP_SYNC_TIMEOUT_MS = 5000;
 // Delay between sending the HTTP response and starting the STA connection, so
 // the response reaches the phone before the SoftAP can change channel.
 const unsigned long STA_TEST_START_DELAY_MS = 500;
+// WiFi.begin() during an active scan can fail or stall, so a pending test waits
+// for the scan to finish. (WiFi.scanDelete() only frees results; it does not
+// stop a running scan.) A full async scan takes a couple of seconds; this cap
+// only guards against a scan that never reports completion.
+const unsigned long STA_TEST_SCAN_WAIT_MAX_MS = 6000;
 
 // Result page script: polls /status until the background test finishes.
 const char STATUS_POLL_SCRIPT[] PROGMEM = R"rawliteral(
@@ -57,6 +62,11 @@ const char STATUS_POLL_SCRIPT[] PROGMEM = R"rawliteral(
   function poll(){
     fetch('/status').then(function(r){return r.json();}).then(function(d){
       if(d.state==='done'){render(d);return;}
+      if(d.state==='idle'){
+        // Only happens for a stale page: a fresh save is pending/done before the first poll.
+        el.innerHTML="<p>No result available: Settings was closed since this page loaded. Your settings were saved; open Settings again to retest.</p>";
+        return;
+      }
       if(++tries>60){el.textContent='Still working. Check the clock display for the result.';return;}
       setTimeout(poll,1000);
     }).catch(function(){
@@ -570,9 +580,9 @@ void WifiClockface::handleRoot()
 
 void WifiClockface::handleScan()
 {
-  if (_staState == STA_TEST_PENDING || _staState == STA_TEST_CONNECTING) {
-    // Don't start a scan while the STA side is joining a network; the page
-    // retries shortly.
+  if (_staState != STA_TEST_IDLE && _staState != STA_TEST_DONE) {
+    // Don't scan while a test is in flight: a scan hops the radio off-channel,
+    // which can break the STA join or drop the SNTP reply. The page retries.
     _server->send(200, "application/json", "{\"scanning\":true,\"networks\":[]}");
     return;
   }
@@ -737,8 +747,11 @@ void WifiClockface::pollStaTest()
 {
   unsigned long now = millis();
   switch (_staState) {
-    case STA_TEST_PENDING:
-      if (now - _staPhaseStart >= STA_TEST_START_DELAY_MS) {
+    case STA_TEST_PENDING: {
+      unsigned long waited = now - _staPhaseStart;
+      bool scanRunning = (WiFi.scanComplete() == WIFI_SCAN_RUNNING);
+      if (waited >= STA_TEST_START_DELAY_MS &&
+          (!scanRunning || waited >= STA_TEST_START_DELAY_MS + STA_TEST_SCAN_WAIT_MAX_MS)) {
         WiFi.disconnect(false);
         WiFi.begin(_staSsid.c_str(), _staPassword.c_str());
         _staPassword = "";  // Copied into the WiFi driver; don't keep it around
@@ -746,6 +759,7 @@ void WifiClockface::pollStaTest()
         _staState = STA_TEST_CONNECTING;
       }
       break;
+    }
 
     case STA_TEST_CONNECTING:
       if (WiFi.status() == WL_CONNECTED) {

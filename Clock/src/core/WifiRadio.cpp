@@ -3,6 +3,7 @@
 namespace {
   SemaphoreHandle_t s_radioMutex = nullptr;
   volatile bool s_settingsActive = false;
+  volatile uint32_t s_settingsGeneration = 0;
 }
 
 namespace WifiRadio {
@@ -27,11 +28,20 @@ void unlock() {
 }
 
 void setSettingsActive(bool active) {
+  if (active) {
+    // Bump before publishing the flag so anyone who sees active==true also
+    // sees the new generation.
+    __atomic_add_fetch(&s_settingsGeneration, 1U, __ATOMIC_RELEASE);
+  }
   __atomic_store_n(&s_settingsActive, active, __ATOMIC_RELEASE);
 }
 
 bool settingsActive() {
   return __atomic_load_n(&s_settingsActive, __ATOMIC_ACQUIRE);
+}
+
+uint32_t settingsGeneration() {
+  return __atomic_load_n(&s_settingsGeneration, __ATOMIC_ACQUIRE);
 }
 
 Guard::Guard(TickType_t timeoutTicks)

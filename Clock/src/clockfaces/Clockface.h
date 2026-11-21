@@ -6,7 +6,7 @@
 #include "PacmanClockface.h"
 #include "Pacman2Clockface.h"
 #include "MapleClockface.h"
-#include "DadClockface.h"
+#include "MessagesClockface.h"
 #include "StarsClockface.h"
 #include "PipesClockface.h"
 #include "AnalogClockface.h"

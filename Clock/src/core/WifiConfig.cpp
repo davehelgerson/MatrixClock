@@ -647,6 +647,10 @@ bool WifiConfig::fetchDailyJokeIfNeeded(int year, int month, int day, bool conne
     return true;
   }
 
+  // Any Settings visit after this point (even one that has already ended by
+  // the time we finish) means our connection may have been torn down.
+  const uint32_t settingsGenAtStart = WifiRadio::settingsGeneration();
+
   bool weStartedWifi = false;
   if (WiFi.status() != WL_CONNECTED && connectWifiIfNeeded) {
     String ssid, pass;
@@ -672,7 +676,9 @@ bool WifiConfig::fetchDailyJokeIfNeeded(int year, int month, int day, bool conne
   }
 
   String fetchedJoke;
-  if (WiFi.status() == WL_CONNECTED) {
+  // Don't run a ~40 KB TLS handshake alongside the Settings portal, even if
+  // the STA side happens to be connected (e.g. during Settings' own WiFi test).
+  if (WiFi.status() == WL_CONNECTED && !WifiRadio::settingsActive()) {
     WiFiClientSecure client;
     client.setInsecure();
     HTTPClient http;
@@ -709,19 +715,21 @@ bool WifiConfig::fetchDailyJokeIfNeeded(int year, int month, int day, bool conne
     }
   }
 
-  bool radioTakenBySettings = false;
-  if (weStartedWifi) {
+  bool interruptedBySettings = false;
+  {
     WifiRadio::Guard radio;
-    radioTakenBySettings = WifiRadio::settingsActive();
-    if (!radioTakenBySettings) {
+    const bool settingsNow = WifiRadio::settingsActive();
+    interruptedBySettings = settingsNow ||
+                            (WifiRadio::settingsGeneration() != settingsGenAtStart);
+    if (weStartedWifi && !settingsNow) {
       WiFi.disconnect(true);
       WiFi.mode(WIFI_OFF);
     }
-    // else: Settings switched the radio to SoftAP mid-fetch; leave it running.
+    // else if Settings is active it owns the radio (SoftAP); leave it running.
   }
 
   if (fetchedJoke.length() == 0) {
-    if (radioTakenBySettings) {
+    if (interruptedBySettings) {
       // The fetch was interrupted, not refused: don't pin the fallback joke for
       // the whole day so the next Joke face visit can try again.
       return false;

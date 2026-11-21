@@ -198,7 +198,7 @@ void ClockApp::initClockfaces()
   _clockfaces[FACE_PACMAN2]   = new Pacman2Clockface(_dmaDisplay);
   _clockfaces[FACE_POKEDEX]   = new PokedexClockface(_dmaDisplay);
   _clockfaces[FACE_MAPLE]     = new MapleClockface(_dmaDisplay);
-  _clockfaces[FACE_MESSAGES]  = new DadClockface(_dmaDisplay);
+  _clockfaces[FACE_MESSAGES]  = new MessagesClockface(_dmaDisplay);
   _clockfaces[FACE_STARS]     = new StarsClockface(_dmaDisplay);
   _clockfaces[FACE_PIPES]     = new PipesClockface(_dmaDisplay);
   _clockfaces[FACE_ANALOG]    = new AnalogClockface(_dmaDisplay);

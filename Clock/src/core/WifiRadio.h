@@ -23,6 +23,9 @@ namespace WifiRadio {
 
   void setSettingsActive(bool active);
   bool settingsActive();
+  // Incremented every time Settings claims the radio. Background users compare
+  // it before/after their work to detect a Settings visit that came and went.
+  uint32_t settingsGeneration();
 
   class Guard {
     public:
