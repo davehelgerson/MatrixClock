@@ -208,6 +208,8 @@ class HauntedHouseClockface : public IClockface {
       float x = 0.0f;
       float y = 0.0f;
       float anchorY = 24.0f;
+      float dropX = 24.0f;
+      int8_t spiderDir = 1;
       float phase = 0.0f;
       float timer = 0.0f;
       float morph = 0.0f;     // 0 = normal 3 windows, 1 = full giant eye
@@ -270,11 +272,16 @@ class HauntedHouseClockface : public IClockface {
     float _yardEventCooldown = 0.0f;
     float _houseEventCooldown = 0.0f;
     float _doorOpenAmount = 0.0f;
+    float _moonPhase = 0.5f; // 0.0 = New, 0.25 = First Quarter, 0.5 = Full, 0.75 = Last Quarter
     int _lastMinute = -1;
     int _lastHour = -1;
+    int _lastMoonDay = -1;
+    int _lastMoonHour = -1;
+    bool _southernHemisphere = false;
     bool _forceFullFlush = true;
 
     void initScene();
+    void updateMoonPhase(const TimeSnapshot &snap);
     void startSkeletonWalk();
     void startSkyEvent();
     void startYardEvent();

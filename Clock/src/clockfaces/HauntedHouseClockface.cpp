@@ -1,7 +1,9 @@
 #include "HauntedHouseClockface.h"
+#include "../core/WifiConfig.h"
 #include <math.h>
 #include <new>
 #include <string.h>
+#include <time.h>
 
 namespace {
 const float PI_F = 3.14159265f;
@@ -36,6 +38,7 @@ const uint16_t COLOR_BLACK         = 0x0000;
 const uint16_t COLOR_MOON_BRIGHT   = rgb565(255, 250, 215);
 const uint16_t COLOR_MOON_BODY     = rgb565(235, 224, 175);
 const uint16_t COLOR_MOON_CRATER   = rgb565(188, 176, 130);
+const uint16_t COLOR_MOON_DARK     = rgb565(20, 18, 34); // Subtle ghostly earthshine on unlit side
 const uint16_t COLOR_MOON_HALO     = rgb565(34, 28, 52);
 const uint16_t COLOR_CLOUD         = rgb565(28, 22, 46);
 const uint16_t COLOR_CLOUD_LIT     = rgb565(92, 86, 108);
@@ -196,6 +199,46 @@ uint16_t skyGradientColor(int16_t y)
   uint8_t b = static_cast<uint8_t>(18 + (22 * y) / 54);
   return rgb565(r, g, b);
 }
+
+// Compute real-world lunar phase in [0.0, 1.0):
+// 0.00 = New Moon, 0.25 = First Quarter, 0.50 = Full Moon, 0.75 = Last Quarter.
+// Uses UTC system time when NTP-synced, with an offline Gregorian calendar fallback
+// from the RTC snapshot so it works accurately both online and offline.
+float computeAstronomicalMoonPhase(const TimeSnapshot &snap)
+{
+  // Known exact New Moon epoch: 2024-01-11 11:57:00 UTC (Unix 1704974220)
+  static const double REF_NEW_MOON_UNIX = 1704974220.0;
+  static const double SYNODIC_MONTH_SEC = 29.530588853 * 86400.0;
+
+  double unixSec = 0.0;
+  time_t sysNow = time(nullptr);
+  if (sysNow >= 1700000000L) {
+    unixSec = static_cast<double>(sysNow);
+  } else {
+    // Offline fallback: Gregorian civil date to Unix days (Howard Hinnant algorithm)
+    int y = snap.year;
+    unsigned m = static_cast<unsigned>(snap.month);
+    unsigned d = static_cast<unsigned>(snap.day);
+    if (y < 2000) y = 2026;
+    if (m < 1 || m > 12) m = 1;
+    if (d < 1 || d > 31) d = 1;
+    y -= (m <= 2) ? 1 : 0;
+    int era = (y >= 0 ? y : y - 399) / 400;
+    unsigned yoe = static_cast<unsigned>(y - era * 400);
+    unsigned doy = (153U * (m + (m > 2U ? static_cast<unsigned>(-3) : 9U)) + 2U) / 5U + d - 1U;
+    unsigned doe = yoe * 365U + yoe / 4U - yoe / 100U + doy;
+    long days = static_cast<long>(era) * 146097L + static_cast<long>(doe) - 719468L;
+    unixSec = static_cast<double>(days) * 86400.0 +
+              static_cast<double>(snap.hour) * 3600.0 +
+              static_cast<double>(snap.minute) * 60.0 +
+              static_cast<double>(snap.second);
+  }
+
+  double cycles = (unixSec - REF_NEW_MOON_UNIX) / SYNODIC_MONTH_SEC;
+  double frac = cycles - floor(cycles);
+  if (frac < 0.0) frac += 1.0;
+  return static_cast<float>(frac);
+}
 }  // namespace
 
 HauntedHouseClockface::HauntedHouseClockface(Adafruit_GFX *display)
@@ -236,6 +279,10 @@ void HauntedHouseClockface::setup(CWDateTime *dateTime)
   _doorOpenAmount = 0.0f;
   _lastMinute = -1;
   _lastHour = -1;
+  _lastMoonDay = -1;
+  _lastMoonHour = -1;
+  // Sydney (TZ index 11) is in the Southern Hemisphere where waxing/waning sides flip
+  _southernHemisphere = (WifiConfig::loadTimeZoneIndex() == 11);
   _forceFullFlush = true;
 
   initScene();
@@ -494,12 +541,15 @@ void HauntedHouseClockface::startHouseEvent()
   _houseEvent.timer = 0.0f;
 
   if (pick == 0) {
-    // 6) Giant Spider crawling across roof/walls and dangling on a silk thread
+    // 6) Giant Spider creeping around the side edge of the house, dangling on silk,
+    //    then crawling cleanly around the opposite wall edge
     _houseEvent.type = HOUSE_SPIDER;
     _houseEvent.spiderPhase = SPIDER_CRAWL_ROOF;
-    _houseEvent.x = 5.0f;
-    _houseEvent.y = 19.0f;
+    _houseEvent.spiderDir = (random(0, 2) == 0) ? 1 : -1;
+    _houseEvent.x = (_houseEvent.spiderDir > 0) ? -2.5f : 39.5f;
+    _houseEvent.y = 26.0f;
     _houseEvent.anchorY = 24.0f;
+    _houseEvent.dropX = randFloat(18.0f, 27.0f);
   } else {
     // 8) The 3 upper windows morph into a giant searching eye!
     _houseEvent.type = HOUSE_EYE;
@@ -1033,16 +1083,19 @@ void HauntedHouseClockface::updateHouseEvent(float dt)
 
   if (_houseEvent.type == HOUSE_SPIDER) {
     if (_houseEvent.spiderPhase == SPIDER_CRAWL_ROOF) {
-      // Crawl from turret eaves across roof/upper facade to x=26, y=24
-      _houseEvent.x += 5.5f * dt;
-      _houseEvent.y = 20.0f + (_houseEvent.x - 5.0f) * 0.22f;
-      if (_houseEvent.x >= 26.0f) {
-        _houseEvent.x = 26.0f;
-        _houseEvent.anchorY = _houseEvent.y;
+      // Creep around the house corner and crawl along the upper facade under the eaves
+      _houseEvent.x += static_cast<float>(_houseEvent.spiderDir) * 6.0f * dt;
+      _houseEvent.y = 26.0f + sinf(_houseEvent.phase * 3.0f) * 0.4f;
+      bool reachedDrop = (_houseEvent.spiderDir > 0 && _houseEvent.x >= _houseEvent.dropX) ||
+                         (_houseEvent.spiderDir < 0 && _houseEvent.x <= _houseEvent.dropX);
+      if (reachedDrop) {
+        _houseEvent.x = _houseEvent.dropX;
+        _houseEvent.y = 26.0f;
+        _houseEvent.anchorY = 24.0f;
         _houseEvent.spiderPhase = SPIDER_DROP_SILK;
       }
     } else if (_houseEvent.spiderPhase == SPIDER_DROP_SILK) {
-      // Lower straight down on a silver silk thread
+      // Lower straight down the front wall on a silver silk thread
       _houseEvent.y += 9.5f * dt;
       if (_houseEvent.y >= 41.0f) {
         _houseEvent.y = 41.0f;
@@ -1056,15 +1109,18 @@ void HauntedHouseClockface::updateHouseEvent(float dt)
       }
     } else if (_houseEvent.spiderPhase == SPIDER_CLIMB_UP) {
       _houseEvent.y -= 10.5f * dt;
-      if (_houseEvent.y <= _houseEvent.anchorY) {
-        _houseEvent.y = _houseEvent.anchorY;
+      if (_houseEvent.y <= 26.0f) {
+        _houseEvent.y = 26.0f;
         _houseEvent.spiderPhase = SPIDER_EXIT;
       }
     } else {
-      // Crawl off right roof/eave edge
-      _houseEvent.x += 7.5f * dt;
-      _houseEvent.y -= 1.8f * dt;
-      if (_houseEvent.x > 40.0f) {
+      // Crawl across the wall and wrap cleanly around the opposite corner of the house
+      _houseEvent.x += static_cast<float>(_houseEvent.spiderDir) * 7.0f * dt;
+      if (_houseEvent.y < 32.0f) {
+        _houseEvent.y += 1.4f * dt;
+      }
+      if ((_houseEvent.spiderDir > 0 && _houseEvent.x > 40.5f) ||
+          (_houseEvent.spiderDir < 0 && _houseEvent.x < -3.5f)) {
         _houseEvent.type = HOUSE_NONE;
       }
     }
@@ -1170,6 +1226,16 @@ void HauntedHouseClockface::updateLightning(float dt)
   }
 }
 
+void HauntedHouseClockface::updateMoonPhase(const TimeSnapshot &snap)
+{
+  if (snap.day == _lastMoonDay && snap.hour == _lastMoonHour) {
+    return;
+  }
+  _lastMoonDay = snap.day;
+  _lastMoonHour = snap.hour;
+  _moonPhase = computeAstronomicalMoonPhase(snap);
+}
+
 void HauntedHouseClockface::renderSkyAndMoon()
 {
   uint8_t flashAlpha = static_cast<uint8_t>(_lightning.intensity * 150.0f);
@@ -1192,25 +1258,51 @@ void HauntedHouseClockface::renderSkyAndMoon()
     setFbPixel(s.x, s.y, blend565(COLOR_STAR_DIM, COLOR_STAR_BRIGHT, a));
   }
 
-  // Full moon (~12px diameter) + dim halo
+  // Real astronomical moon phase rendered via 3D spherical lighting (~12px diameter)
+  const float moonR = 5.55f;
+  const float theta = _moonPhase * 2.0f * PI_F;
+  const float sx = (_southernHemisphere ? -1.0f : 1.0f) * sinf(theta);
+  const float sz = -cosf(theta);
+  // Illumination fraction 0.0 (New) .. 1.0 (Full) scales the eerie atmospheric halo
+  const float illum = 0.5f * (1.0f - cosf(theta));
+  const uint8_t haloAlpha = static_cast<uint8_t>(30.0f + illum * 115.0f);
+
+  auto isCrater = [](int16_t dx, int16_t dy) -> bool {
+    return (dx == -3 && dy == -1) || (dx == -2 && dy == 0) || (dx == -1 && dy == 0) ||
+           (dx == 2 && dy == 1)   || (dx == 3 && dy == 2)  ||
+           (dx == 1 && dy == 3)   || (dx == -2 && dy == 3);
+  };
+
   for (int16_t dy = -7; dy <= 7; ++dy) {
     for (int16_t dx = -7; dx <= 7; ++dx) {
       int16_t d2 = dx * dx + dy * dy;
       if (d2 <= 30) {
-        uint16_t col = (dx <= -1 && dy <= -1) ? COLOR_MOON_BRIGHT : COLOR_MOON_BODY;
-        setFbPixel(MOON_X + dx, MOON_Y + dy, col);
+        float nx = static_cast<float>(dx) / moonR;
+        float ny = static_cast<float>(dy) / moonR;
+        float nzSq = 1.0f - nx * nx - ny * ny;
+        float nz = (nzSq > 0.0f) ? sqrtf(nzSq) : 0.0f;
+
+        // Signed illumination dot product across the lunar sphere
+        float dot = nx * sx + nz * sz;
+        uint16_t litCol = isCrater(dx, dy)
+                          ? COLOR_MOON_CRATER
+                          : ((dx <= -1 && dy <= -1) ? COLOR_MOON_BRIGHT : COLOR_MOON_BODY);
+
+        if (dot >= 0.10f) {
+          setFbPixel(MOON_X + dx, MOON_Y + dy, litCol);
+        } else if (dot <= -0.10f) {
+          setFbPixel(MOON_X + dx, MOON_Y + dy, COLOR_MOON_DARK);
+        } else {
+          // Smooth anti-aliased terminator edge
+          float blendFrac = (dot + 0.10f) / 0.20f;
+          uint8_t a = static_cast<uint8_t>(blendFrac * 255.0f);
+          setFbPixel(MOON_X + dx, MOON_Y + dy, blend565(COLOR_MOON_DARK, litCol, a));
+        }
       } else if (d2 <= 48) {
-        blendFbPixel(MOON_X + dx, MOON_Y + dy, COLOR_MOON_HALO, 135);
+        blendFbPixel(MOON_X + dx, MOON_Y + dy, COLOR_MOON_HALO, haloAlpha);
       }
     }
   }
-  setFbPixel(MOON_X - 3, MOON_Y - 1, COLOR_MOON_CRATER);
-  setFbPixel(MOON_X - 2, MOON_Y,     COLOR_MOON_CRATER);
-  setFbPixel(MOON_X - 1, MOON_Y,     COLOR_MOON_CRATER);
-  setFbPixel(MOON_X + 2, MOON_Y + 1, COLOR_MOON_CRATER);
-  setFbPixel(MOON_X + 3, MOON_Y + 2, COLOR_MOON_CRATER);
-  setFbPixel(MOON_X + 1, MOON_Y + 3, COLOR_MOON_CRATER);
-  setFbPixel(MOON_X - 2, MOON_Y + 3, COLOR_MOON_CRATER);
 }
 
 void HauntedHouseClockface::renderLightningBolt()
@@ -1622,31 +1714,40 @@ void HauntedHouseClockface::renderSpider()
     }
   }
 
+  // Clip spider strictly to the house walls (x=2..35, y=21..52) so it visibly
+  // crawls around the side edges of the house instead of floating in open sky
+  auto setSpiderPixel = [this](int16_t px, int16_t py, uint16_t col) {
+    if (px < 2 || px > 35 || py > 52) return;
+    int16_t minY = (px <= 10) ? 21 : 23;
+    if (py < minY) return;
+    setFbPixel(px, py, col);
+  };
+
   int8_t legAlt = (static_cast<int>(_houseEvent.phase * 10.0f) & 1) ? 1 : 0;
 
-  // 8 articulated legs (4 per side) in lighter charcoal-purple so they pop over the dark house
+  // 8 articulated legs (4 per side)
   const int8_t legDy[4] = { -2, -1, 1, 2 };
   for (int i = 0; i < 4; ++i) {
     int8_t shift = ((i + legAlt) & 1) ? -1 : 1;
     // Left legs
-    setFbPixel(cx - 2, cy + legDy[i], COLOR_SPIDER_LEG);
-    setFbPixel(cx - 3, cy + legDy[i] + shift, COLOR_SPIDER_LEG);
-    setFbPixel(cx - 4, cy + legDy[i] + shift + (i >= 2 ? 1 : 0), COLOR_SPIDER_HI);
+    setSpiderPixel(cx - 2, cy + legDy[i], COLOR_SPIDER_LEG);
+    setSpiderPixel(cx - 3, cy + legDy[i] + shift, COLOR_SPIDER_LEG);
+    setSpiderPixel(cx - 4, cy + legDy[i] + shift + (i >= 2 ? 1 : 0), COLOR_SPIDER_HI);
     // Right legs
-    setFbPixel(cx + 2, cy + legDy[i], COLOR_SPIDER_LEG);
-    setFbPixel(cx + 3, cy + legDy[i] - shift, COLOR_SPIDER_LEG);
-    setFbPixel(cx + 4, cy + legDy[i] - shift + (i >= 2 ? 1 : 0), COLOR_SPIDER_HI);
+    setSpiderPixel(cx + 2, cy + legDy[i], COLOR_SPIDER_LEG);
+    setSpiderPixel(cx + 3, cy + legDy[i] - shift, COLOR_SPIDER_LEG);
+    setSpiderPixel(cx + 4, cy + legDy[i] - shift + (i >= 2 ? 1 : 0), COLOR_SPIDER_HI);
   }
 
-  // Plump dark body + subtle purple sheen + crimson hourglass mark + glowing red eyes
+  // Plump dark body + purple sheen + crimson hourglass mark + glowing red eyes
   for (int16_t dy = -2; dy <= 1; ++dy) {
     for (int16_t dx = -1; dx <= 1; ++dx) {
-      setFbPixel(cx + dx, cy + dy, (dy == -2 && dx == 0) ? COLOR_SPIDER_HI : COLOR_SPIDER_BODY);
+      setSpiderPixel(cx + dx, cy + dy, (dy == -2 && dx == 0) ? COLOR_SPIDER_HI : COLOR_SPIDER_BODY);
     }
   }
-  setFbPixel(cx, cy - 1, COLOR_SPIDER_MARK); // Red hourglass marking
-  setFbPixel(cx - 1, cy + 2, COLOR_HOUND_EYE);
-  setFbPixel(cx + 1, cy + 2, COLOR_HOUND_EYE);
+  setSpiderPixel(cx, cy - 1, COLOR_SPIDER_MARK);
+  setSpiderPixel(cx - 1, cy + 2, COLOR_HOUND_EYE);
+  setSpiderPixel(cx + 1, cy + 2, COLOR_HOUND_EYE);
 }
 
 void HauntedHouseClockface::renderGravestones()
@@ -2428,6 +2529,7 @@ void HauntedHouseClockface::update()
 
   TimeSnapshot snap = _dateTime->snapshot();
 
+  updateMoonPhase(snap);
   updateAtmosphere(dt, snap.minute, snap.hour);
   updateWindows(dt);
   updateHouseEvent(dt);
