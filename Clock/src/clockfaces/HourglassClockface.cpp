@@ -11,6 +11,15 @@ const uint16_t COLOR_CAP_LIGHT   = 0xC4A3;
 const uint16_t COLOR_CAP_DARK    = 0x7A41;
 const uint16_t COLOR_TIME        = 0xFFFF;
 const uint16_t COLOR_AMPM        = 0xFD20;
+const uint16_t COLOR_DATE        = 0x07FF; // Cyan (matches Invaders / Daily Joke)
+
+// Bottom clock bar (same layout as Invaders / Daily Joke): time at the left,
+// short date right-aligned. The hourglass caps end at row 52.
+const int16_t CLOCK_BAR_Y       = 54;
+const int16_t TIME_X            = 3;
+const int16_t TIME_Y            = 56;
+const int16_t DATE_RIGHT_EDGE_X = 61; // Date text ends just left of this column
+const int16_t DATE_BASELINE_Y   = 60;
 
 const int16_t HOURGLASS_CX[3] = { 13, 35, 53 };
 const int16_t CAP_HALF_WIDTH[3] = { 9, 7, 5 };
@@ -134,7 +143,7 @@ void HourglassClockface::setup(CWDateTime *dateTime)
 
   if (_dateTime) {
     TimeSnapshot snap = _dateTime->snapshot();
-    drawTime(snap.hour, snap.minute, snap.isAM, true);
+    drawTime(snap, true);
   }
   update();
 }
@@ -247,21 +256,23 @@ void HourglassClockface::drawHourglassSand(uint8_t idx, int16_t cx, float progre
   }
 }
 
-void HourglassClockface::drawTime(int hour24, int minute, bool isAM, bool force)
+void HourglassClockface::drawTime(const TimeSnapshot &snap, bool force)
 {
-  int h12 = hour24 % 12;
+  int h12 = snap.hour % 12;
   if (h12 == 0) h12 = 12;
 
-  if (!force && h12 == _lastHour12 && minute == _lastMinute && isAM == _lastIsAM) {
+  if (!force && h12 == _lastHour12 && snap.minute == _lastMinute && snap.isAM == _lastIsAM) {
     return;
   }
   _lastHour12 = h12;
-  _lastMinute = minute;
-  _lastIsAM = isAM;
+  _lastMinute = snap.minute;
+  _lastIsAM = snap.isAM;
 
-  // Clear lower-left time area
-  _display->fillRect(0, 55, 34, 9, COLOR_BLACK);
-  drawCompactTime12h(_display, hour24, minute, isAM, 2, 57, COLOR_TIME, COLOR_AMPM);
+  // Clear the bottom clock bar, then draw time (left) and date (right). The date
+  // only changes at midnight, when the minute changes too.
+  _display->fillRect(0, CLOCK_BAR_Y, MATRIX_SIZE, MATRIX_SIZE - CLOCK_BAR_Y, COLOR_BLACK);
+  drawCompactTime12h(_display, snap.hour, snap.minute, snap.isAM, TIME_X, TIME_Y, COLOR_TIME, COLOR_AMPM);
+  drawShortDateRight(_display, snap.month, snap.day, DATE_RIGHT_EDGE_X, DATE_BASELINE_Y, COLOR_DATE);
 }
 
 void HourglassClockface::update()
@@ -280,7 +291,6 @@ void HourglassClockface::update()
   int hour   = snap.hour;
   int minute = snap.minute;
   int second = snap.second;
-  bool isAM  = snap.isAM;
 
   if (second != _lastSecond) {
     _lastSecond = second;
@@ -302,5 +312,5 @@ void HourglassClockface::update()
   drawHourglassSand(1, HOURGLASS_CX[1], hourProgress);
   drawHourglassSand(2, HOURGLASS_CX[2], minProgress);
 
-  drawTime(hour, minute, isAM, false);
+  drawTime(snap, false);
 }

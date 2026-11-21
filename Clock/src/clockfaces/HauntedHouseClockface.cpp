@@ -169,6 +169,10 @@ const uint16_t COLOR_HOWL_WAVE     = rgb565(185, 222, 250);
 // Time overlay palette
 const uint16_t COLOR_TIME_BG       = 0x0000;
 const uint16_t COLOR_TIME_FG       = 0xFFFF;
+// Bottom clock bar (same position as the Aquarium face): time pill at the left,
+// date pill right-aligned. Rows 55..61 sit just below the gravestone bases (row 54).
+const int16_t TIME_PILL_TOP_Y      = 55;
+const int16_t DATE_RIGHT_EDGE_X    = 61;
 
 // Key scene landmarks
 const int16_t MOON_X     = 52;
@@ -176,6 +180,10 @@ const int16_t MOON_Y     = 11;
 const int16_t DOOR_CX    = 23;
 const int16_t GRAVE1_CX  = 44;
 const int16_t GRAVE2_CX  = 57;
+// The graveyard (ground right of the house, gravestones, mist, perches) is
+// raised this many rows from its original layout so it sits clear of the
+// bottom-right date pill (rows 55..61).
+const int16_t GRAVEYARD_RAISE = 1;
 const int16_t CHIMNEY_X  = 31;
 const int16_t CHIMNEY_Y  = 9;
 const int16_t EYE_CX     = 23;
@@ -353,19 +361,21 @@ void HauntedHouseClockface::initScene()
   }
 
   // Ground contour: house at y=53 (leaving ~2px of dirt above the clock pill),
-  // sloping gently into the graveyard at y=54..55
+  // sloping gently into the graveyard, which sits at y=55 - GRAVEYARD_RAISE so
+  // its grass line stays above the date pill.
   for (int x = 0; x < MATRIX_SIZE; ++x) {
     if (x <= 36) {
       _groundTop[x] = 53;
     } else if (x <= 38) {
       _groundTop[x] = 54;
     } else {
-      _groundTop[x] = 55;
+      _groundTop[x] = 55 - GRAVEYARD_RAISE;
     }
   }
   // Subtle earthen mounds beneath each of the two gravestones
-  _groundTop[43] = 54; _groundTop[44] = 54; _groundTop[45] = 54;
-  _groundTop[56] = 54; _groundTop[57] = 54; _groundTop[58] = 54;
+  const int8_t moundY = 54 - GRAVEYARD_RAISE;
+  _groundTop[43] = moundY; _groundTop[44] = moundY; _groundTop[45] = moundY;
+  _groundTop[56] = moundY; _groundTop[57] = moundY; _groundTop[58] = moundY;
 
   const int8_t starX[STAR_COUNT] = { 2, 11, 17, 28, 37, 41, 44, 61 };
   const int8_t starY[STAR_COUNT] = { 3,  4,  2,  4,  8,  3, 19,  4 };
@@ -401,7 +411,7 @@ void HauntedHouseClockface::initScene()
 
   for (uint8_t i = 0; i < MIST_COUNT; ++i) {
     _mist[i].x = randFloat(38.0f, 62.0f);
-    _mist[i].y = static_cast<int8_t>(53 + (i % 3));
+    _mist[i].y = static_cast<int8_t>(53 - GRAVEYARD_RAISE + (i % 3));
     _mist[i].speed = randFloat(1.2f, 2.5f) * ((i & 1) ? 1.0f : -1.0f);
     _mist[i].length = static_cast<uint8_t>(3 + (i % 3));
   }
@@ -475,7 +485,7 @@ void HauntedHouseClockface::startSkyEvent(SkyEventType type)
     _skyEvent.ravenPhase = RAVEN_FLY_IN;
     bool grave1 = (random(0, 2) == 0);
     _skyEvent.targetX = grave1 ? static_cast<float>(GRAVE1_CX) : static_cast<float>(GRAVE2_CX);
-    _skyEvent.targetY = grave1 ? 41.0f : 37.0f;
+    _skyEvent.targetY = (grave1 ? 41.0f : 37.0f) - static_cast<float>(GRAVEYARD_RAISE);
     _skyEvent.dir = (random(0, 2) == 0) ? -1 : 1;
     _skyEvent.startX = (_skyEvent.dir > 0) ? -6.0f : 70.0f;
     _skyEvent.startY = randFloat(5.0f, 14.0f);
@@ -604,7 +614,7 @@ void HauntedHouseClockface::spawnGhost()
   _ghost.baseX = (random(0, 2) == 0) ? static_cast<float>(GRAVE1_CX)
                                      : static_cast<float>(GRAVE2_CX);
   _ghost.x = _ghost.baseX;
-  _ghost.y = 46.0f;
+  _ghost.y = 46.0f - static_cast<float>(GRAVEYARD_RAISE);
   _ghost.phase = 0.0f;
   _ghost.alpha = 0.0f;
 }
@@ -1011,7 +1021,9 @@ void HauntedHouseClockface::updateYardEvent(float dt)
       _sparkSpawnTimer -= dt;
       if (_sparkSpawnTimer <= 0.0f) {
         _sparkSpawnTimer = 0.25f;
-        spawnSpark(_yardEvent.x + randFloat(-2.0f, 2.0f), 54.0f, -6.0f, 0.45f, COLOR_DIRT_CLOD);
+        // Clods fly up from the grave mound's grass line
+        spawnSpark(_yardEvent.x + randFloat(-2.0f, 2.0f),
+                   static_cast<float>(_groundTop[_yardEvent.graveX]), -6.0f, 0.45f, COLOR_DIRT_CLOD);
       }
       if (_yardEvent.timer <= 0.0f) {
         _yardEvent.subPhase = 1;
@@ -1075,7 +1087,7 @@ void HauntedHouseClockface::updateYardEvent(float dt)
       if (_yardEvent.progress >= 1.0f) {
         _yardEvent.progress = 1.0f;
         _yardEvent.x = 39.0f;
-        _yardEvent.y = 55.0f;
+        _yardEvent.y = 55.0f - static_cast<float>(GRAVEYARD_RAISE); // Lands on the graveyard grass
         _yardEvent.subPhase = 1;
         _yardEvent.timer = 3.0f;
       } else {
@@ -1820,67 +1832,73 @@ void HauntedHouseClockface::renderGravestones()
   uint16_t stoneLight = blend565(COLOR_STONE_LIGHT, COLOR_LIGHTNING, flashA);
   uint16_t stoneDark  = blend565(COLOR_STONE_DARK,  COLOR_LIGHTNING, flashA / 2);
 
-  // --- Gravestone 1 (Left: classic rounded-arch tombstone at x=40..48, y=42..54) ---
+  // Stone coordinates below are the original layout; the whole graveyard is
+  // drawn GRAVEYARD_RAISE rows higher so it clears the date pill.
+  auto setStonePixel = [this](int16_t x, int16_t y, uint16_t color) {
+    setFbPixel(x, y - GRAVEYARD_RAISE, color);
+  };
+
+  // --- Gravestone 1 (Left: classic rounded-arch tombstone at x=40..48, y=42..54 before GRAVEYARD_RAISE) ---
   for (int16_t x = 42; x <= 46; ++x) {
-    setFbPixel(x, 42, (x == 46) ? stoneLight : ((x == 42) ? stoneDark : stoneBody));
+    setStonePixel(x, 42, (x == 46) ? stoneLight : ((x == 42) ? stoneDark : stoneBody));
   }
   for (int16_t x = 41; x <= 47; ++x) {
-    setFbPixel(x, 43, (x == 47) ? stoneLight : ((x == 41) ? stoneDark : stoneBody));
+    setStonePixel(x, 43, (x == 47) ? stoneLight : ((x == 41) ? stoneDark : stoneBody));
   }
   for (int16_t y = 44; y <= 53; ++y) {
     for (int16_t x = 40; x <= 48; ++x) {
       uint16_t col = stoneBody;
       if (x == 40) col = stoneDark;
       else if (x == 48) col = stoneLight;
-      setFbPixel(x, y, col);
+      setStonePixel(x, y, col);
     }
   }
-  setFbPixel(41, 44, COLOR_STONE_ETCH);
-  setFbPixel(44, 45, COLOR_STONE_ETCH);
-  setFbPixel(43, 46, COLOR_STONE_ETCH);
-  setFbPixel(44, 46, COLOR_STONE_ETCH);
-  setFbPixel(45, 46, COLOR_STONE_ETCH);
-  setFbPixel(44, 47, COLOR_STONE_ETCH);
-  setFbPixel(44, 48, COLOR_STONE_ETCH);
-  for (int16_t x = 42; x <= 46; ++x) setFbPixel(x, 50, COLOR_STONE_ETCH);
-  for (int16_t x = 43; x <= 45; ++x) setFbPixel(x, 52, COLOR_STONE_ETCH);
-  setFbPixel(41, 52, COLOR_STONE_MOSS);
+  setStonePixel(41, 44, COLOR_STONE_ETCH);
+  setStonePixel(44, 45, COLOR_STONE_ETCH);
+  setStonePixel(43, 46, COLOR_STONE_ETCH);
+  setStonePixel(44, 46, COLOR_STONE_ETCH);
+  setStonePixel(45, 46, COLOR_STONE_ETCH);
+  setStonePixel(44, 47, COLOR_STONE_ETCH);
+  setStonePixel(44, 48, COLOR_STONE_ETCH);
+  for (int16_t x = 42; x <= 46; ++x) setStonePixel(x, 50, COLOR_STONE_ETCH);
+  for (int16_t x = 43; x <= 45; ++x) setStonePixel(x, 52, COLOR_STONE_ETCH);
+  setStonePixel(41, 52, COLOR_STONE_MOSS);
   for (int16_t x = 39; x <= 49; ++x) {
-    setFbPixel(x, 54, (x == 40 || x == 46 || x == 47) ? COLOR_STONE_MOSS : stoneDark);
+    setStonePixel(x, 54, (x == 40 || x == 46 || x == 47) ? COLOR_STONE_MOSS : stoneDark);
   }
 
-  // --- Gravestone 2 (Right: tall Gothic cross headstone at x=53..61, y=38..54) ---
-  setFbPixel(57, 38, stoneLight);
-  setFbPixel(57, 39, stoneBody);
-  setFbPixel(55, 40, stoneDark);
-  setFbPixel(56, 40, stoneBody);
-  setFbPixel(57, 40, stoneBody);
-  setFbPixel(58, 40, stoneBody);
-  setFbPixel(59, 40, stoneLight);
-  setFbPixel(57, 41, stoneBody);
-  setFbPixel(57, 42, stoneBody);
-  setFbPixel(57, 43, stoneBody);
+  // --- Gravestone 2 (Right: tall Gothic cross headstone at x=53..61, y=38..54 before GRAVEYARD_RAISE) ---
+  setStonePixel(57, 38, stoneLight);
+  setStonePixel(57, 39, stoneBody);
+  setStonePixel(55, 40, stoneDark);
+  setStonePixel(56, 40, stoneBody);
+  setStonePixel(57, 40, stoneBody);
+  setStonePixel(58, 40, stoneBody);
+  setStonePixel(59, 40, stoneLight);
+  setStonePixel(57, 41, stoneBody);
+  setStonePixel(57, 42, stoneBody);
+  setStonePixel(57, 43, stoneBody);
   for (int16_t x = 55; x <= 59; ++x) {
-    setFbPixel(x, 44, (x == 55) ? stoneDark : ((x == 59) ? stoneLight : stoneBody));
+    setStonePixel(x, 44, (x == 55) ? stoneDark : ((x == 59) ? stoneLight : stoneBody));
   }
   for (int16_t x = 54; x <= 60; ++x) {
-    setFbPixel(x, 45, (x == 54) ? stoneDark : ((x == 60) ? stoneLight : stoneBody));
+    setStonePixel(x, 45, (x == 54) ? stoneDark : ((x == 60) ? stoneLight : stoneBody));
   }
   for (int16_t y = 46; y <= 53; ++y) {
     for (int16_t x = 53; x <= 61; ++x) {
       uint16_t col = stoneBody;
       if (x == 53) col = stoneDark;
       else if (x == 61) col = stoneLight;
-      setFbPixel(x, y, col);
+      setStonePixel(x, y, col);
     }
   }
-  for (int16_t x = 55; x <= 59; ++x) setFbPixel(x, 48, COLOR_STONE_ETCH);
-  for (int16_t x = 55; x <= 59; ++x) setFbPixel(x, 50, COLOR_STONE_ETCH);
-  for (int16_t x = 56; x <= 58; ++x) setFbPixel(x, 52, COLOR_STONE_ETCH);
-  setFbPixel(54, 51, COLOR_STONE_MOSS);
-  setFbPixel(54, 52, COLOR_STONE_MOSS);
+  for (int16_t x = 55; x <= 59; ++x) setStonePixel(x, 48, COLOR_STONE_ETCH);
+  for (int16_t x = 55; x <= 59; ++x) setStonePixel(x, 50, COLOR_STONE_ETCH);
+  for (int16_t x = 56; x <= 58; ++x) setStonePixel(x, 52, COLOR_STONE_ETCH);
+  setStonePixel(54, 51, COLOR_STONE_MOSS);
+  setStonePixel(54, 52, COLOR_STONE_MOSS);
   for (int16_t x = 52; x <= 62; ++x) {
-    setFbPixel(x, 54, (x == 53 || x == 59 || x == 60) ? COLOR_STONE_MOSS : stoneDark);
+    setStonePixel(x, 54, (x == 53 || x == 59 || x == 60) ? COLOR_STONE_MOSS : stoneDark);
   }
 }
 
@@ -2042,8 +2060,10 @@ void HauntedHouseClockface::renderGround()
   setFbPixel(22, 54, COLOR_PATH_STONE); setFbPixel(23, 54, COLOR_PATH_STONE); setFbPixel(24, 54, COLOR_PATH_STONE);
   setFbPixel(28, 54, COLOR_PATH_STONE); setFbPixel(29, 54, COLOR_PATH_STONE);
   setFbPixel(34, 55, COLOR_PATH_STONE); setFbPixel(35, 55, COLOR_PATH_STONE);
-  setFbPixel(42, 56, COLOR_PATH_STONE); setFbPixel(43, 56, COLOR_PATH_STONE);
-  setFbPixel(50, 56, COLOR_PATH_STONE); setFbPixel(51, 56, COLOR_PATH_STONE);
+  // Graveyard path stones (raised with the graveyard ground)
+  const int16_t graveyardPathY = 56 - GRAVEYARD_RAISE;
+  setFbPixel(42, graveyardPathY, COLOR_PATH_STONE); setFbPixel(43, graveyardPathY, COLOR_PATH_STONE);
+  setFbPixel(50, graveyardPathY, COLOR_PATH_STONE); setFbPixel(51, graveyardPathY, COLOR_PATH_STONE);
 }
 
 void HauntedHouseClockface::drawGoblin(int16_t cx, int16_t footY, int8_t d, uint8_t frame, bool paused)
@@ -2550,7 +2570,10 @@ void HauntedHouseClockface::update()
   renderMist();
   drawFbCompactTimePill(_fb, MATRIX_SIZE, MATRIX_SIZE,
                         snap.hour, snap.minute, snap.isAM,
-                        56, COLOR_TIME_BG, COLOR_TIME_FG);
+                        TIME_PILL_TOP_Y, COLOR_TIME_BG, COLOR_TIME_FG);
+  drawFbShortDatePill(_fb, MATRIX_SIZE, MATRIX_SIZE,
+                      snap.month, snap.day, DATE_RIGHT_EDGE_X,
+                      TIME_PILL_TOP_Y, COLOR_TIME_BG, COLOR_TIME_FG);
 
   flushFbDiff(_display, _fb, _prevFb, MATRIX_SIZE, MATRIX_SIZE, _forceFullFlush);
   _forceFullFlush = false;

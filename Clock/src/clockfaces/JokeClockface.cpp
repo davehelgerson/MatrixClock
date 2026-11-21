@@ -20,6 +20,14 @@ const int16_t CHAR_W = 6;
 const int16_t CHAR_H = 8;
 const int16_t SCROLL_Y = 28;
 
+// Bottom clock bar: time at the left, short date ("NOV 21") right-aligned
+// (same layout as the Invaders face)
+const int16_t  TIME_X            = 3;
+const int16_t  TIME_Y            = 56;
+const uint16_t COLOR_DATE        = 0x07FF; // Cyan
+const int16_t  DATE_RIGHT_EDGE_X = 61;     // Date text ends just left of this column
+const int16_t  DATE_BASELINE_Y   = 60;
+
 struct JokeFetchRequest {
   int year;
   int month;
@@ -161,7 +169,9 @@ void JokeClockface::updateClock(const TimeSnapshot &snap)
   _lastIsAM = am;
 
   _display->fillRect(0, 54, 64, 10, COLOR_BLACK);
-  drawCompactTime12h(_display, snap.hour, snap.minute, snap.isAM, 3, 56, COLOR_WHITE, COLOR_GOLD);
+  drawCompactTime12h(_display, snap.hour, snap.minute, snap.isAM, TIME_X, TIME_Y, COLOR_WHITE, COLOR_GOLD);
+  // Redrawn with the time; the date only changes at midnight, when the minute does too.
+  drawShortDateRight(_display, snap.month, snap.day, DATE_RIGHT_EDGE_X, DATE_BASELINE_Y, COLOR_DATE);
 }
 
 void JokeClockface::drawScrollingJoke()

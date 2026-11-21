@@ -86,6 +86,10 @@ const float DIVER_CHEST_STOP_X    = 39.0f; // Stops cleanly right beside the tre
 // Time overlay palette
 const uint16_t COLOR_TIME_BG     = 0x0000; // Pure black pill for crisp contrast
 const uint16_t COLOR_TIME_FG     = 0xFFFF; // Crisp white digits & AM/PM
+// Bottom clock bar: time pill at the left, date pill right-aligned. Digits sit
+// at (3, 56), matching the Invaders / Daily Joke / Hourglass clock bars.
+const int16_t TIME_PILL_TOP_Y    = 55;
+const int16_t DATE_RIGHT_EDGE_X  = 61;
 
 struct FishColors {
   uint16_t body;
@@ -1705,7 +1709,10 @@ void AquariumClockface::update()
   renderFish();
   drawFbCompactTimePill(_fb, MATRIX_SIZE, MATRIX_SIZE,
                         snap.hour, snap.minute, snap.isAM,
-                        55, COLOR_TIME_BG, COLOR_TIME_FG);
+                        TIME_PILL_TOP_Y, COLOR_TIME_BG, COLOR_TIME_FG);
+  drawFbShortDatePill(_fb, MATRIX_SIZE, MATRIX_SIZE,
+                      snap.month, snap.day, DATE_RIGHT_EDGE_X,
+                      TIME_PILL_TOP_Y, COLOR_TIME_BG, COLOR_TIME_FG);
 
   flushFbDiff(_display, _fb, _prevFb, MATRIX_SIZE, MATRIX_SIZE, _forceFullFlush);
   _forceFullFlush = false;

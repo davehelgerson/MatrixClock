@@ -44,7 +44,7 @@ class HourglassClockface : public IClockface {
     void drawLabel(char ch, int16_t cx, int16_t y, uint16_t color);
     void drawHourglassFrame(uint8_t idx, int16_t cx);
     void drawHourglassSand(uint8_t idx, int16_t cx, float progress);
-    void drawTime(int hour24, int minute, bool isAM, bool force);
+    void drawTime(const TimeSnapshot &snap, bool force);
 
   public:
     HourglassClockface(Adafruit_GFX *display);

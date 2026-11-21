@@ -1,4 +1,5 @@
 #include "ClockfaceCommon.h"
+#include "../fonts/picopixel.h"
 
 EventBus eventBus;
 
@@ -133,6 +134,79 @@ const char* upperWeekdayName(int weekday)
     "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"
   };
   return (weekday >= 0 && weekday < 7) ? WEEKDAYS[weekday] : "";
+}
+
+namespace {
+// Lets Adafruit_GFX text/shape routines draw into an RGB565 framebuffer.
+class FramebufferGfx : public Adafruit_GFX {
+  public:
+    FramebufferGfx(uint16_t* fb, int16_t width, int16_t height)
+      : Adafruit_GFX(width, height), _fb(fb) {}
+
+    void drawPixel(int16_t x, int16_t y, uint16_t color) override {
+      if (_fb && x >= 0 && x < _width && y >= 0 && y < _height) {
+        _fb[y * _width + x] = color;
+      }
+    }
+
+  private:
+    uint16_t* _fb;
+};
+
+struct ShortDateLayout {
+  char text[12];
+  int16_t cursorX;   // Cursor x that right-aligns the text
+  int16_t textLeft;  // First column the text occupies
+};
+
+// Formats "MON D", selects the Picopixel font on gfx, and computes the cursor
+// position that makes the text end just left of rightEdgeX.
+ShortDateLayout layoutShortDate(Adafruit_GFX* gfx, int month, int day,
+                                int16_t rightEdgeX, int16_t baselineY)
+{
+  ShortDateLayout layout;
+  snprintf(layout.text, sizeof(layout.text), "%s %d", shortMonthName(month), day);
+
+  gfx->setFont(&Picopixel);
+  gfx->setTextSize(1);
+  gfx->setTextWrap(false);
+  int16_t x1, y1;
+  uint16_t w, h;
+  gfx->getTextBounds(layout.text, 0, baselineY, &x1, &y1, &w, &h);
+  layout.cursorX = rightEdgeX - static_cast<int16_t>(w) - x1;
+  layout.textLeft = layout.cursorX + x1;
+  return layout;
+}
+}  // namespace
+
+void drawShortDateRight(Adafruit_GFX* display, int month, int day,
+                        int16_t rightEdgeX, int16_t baselineY, uint16_t color)
+{
+  if (!display) return;
+
+  ShortDateLayout layout = layoutShortDate(display, month, day, rightEdgeX, baselineY);
+  display->setTextColor(color);
+  display->setCursor(layout.cursorX, baselineY);
+  display->print(layout.text);
+}
+
+void drawFbShortDatePill(uint16_t* fb, int16_t width, int16_t height,
+                         int month, int day, int16_t rightEdgeX,
+                         int16_t pillTopY, uint16_t bgColor, uint16_t fgColor)
+{
+  if (!fb) return;
+
+  FramebufferGfx gfx(fb, width, height);
+  const int16_t baselineY = pillTopY + 5;
+  ShortDateLayout layout = layoutShortDate(&gfx, month, day, rightEdgeX, baselineY);
+
+  // 1px padding left of the text; the text already ends 1px short of rightEdgeX.
+  const int16_t pillLeft = layout.textLeft - 1;
+  gfx.fillRect(pillLeft, pillTopY, rightEdgeX - pillLeft + 1, 7, bgColor);
+
+  gfx.setTextColor(fgColor);
+  gfx.setCursor(layout.cursorX, baselineY);
+  gfx.print(layout.text);
 }
 
 float randFloat(float lo, float hi)

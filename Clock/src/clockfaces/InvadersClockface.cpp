@@ -1,6 +1,5 @@
 #include "InvadersClockface.h"
 #include "ClockfaceCommon.h"
-#include "../fonts/picopixel.h"
 
 namespace {
 const uint16_t COLOR_BLACK   = 0x0000;
@@ -11,6 +10,7 @@ const uint16_t COLOR_BOMB    = 0xF800;
 const uint16_t COLOR_UFO     = 0xF800;
 const uint16_t COLOR_BOOM    = 0xFD20;
 const uint16_t COLOR_DIVIDER = 0x2124;
+const uint16_t COLOR_DATE    = 0x07FF;
 
 // 7x5 classic Space Invader bitmaps (2 frames x 3 alien types)
 const uint8_t ALIEN_SPRITES[3][2][5] = {
@@ -56,7 +56,7 @@ void InvadersClockface::setup(CWDateTime *dateTime)
 
   if (_display) {
     _display->fillRect(0, 0, 64, 64, COLOR_BLACK);
-    _display->drawFastHLine(0, 49, 64, COLOR_DIVIDER);
+    _display->drawFastHLine(0, DIVIDER_Y, 64, COLOR_DIVIDER);
   }
 
   _shipX = 28;
@@ -140,10 +140,11 @@ bool InvadersClockface::hitBunker(int16_t x, int16_t y)
 void InvadersClockface::resetWave()
 {
   if (_display) {
-    _display->fillRect(0, 4, 64, 32, COLOR_BLACK);
+    // Clear the alien area: below the UFO lane down to just above the bunkers
+    _display->fillRect(0, UFO_Y + 3, 64, BUNKER_Y - (UFO_Y + 3), COLOR_BLACK);
   }
   _fleetX = 4;
-  _fleetY = 4;
+  _fleetY = FLEET_TOP_Y;
   _fleetDir = 1;
   _alienFrame = false;
   _aliveCount = ALIEN_ROWS * ALIEN_COLS;
@@ -190,7 +191,7 @@ void InvadersClockface::drawUfo(int16_t x, uint16_t color)
       if (UFO_SPRITE[r] & (1 << (6 - c))) {
         int16_t px = x + c;
         if (px >= 0 && px < 64) {
-          _display->drawPixel(px, r, color);
+          _display->drawPixel(px, UFO_Y + r, color);
         }
       }
     }
@@ -317,7 +318,7 @@ void InvadersClockface::updateShip()
   bool holdingForBomb = false;
   int16_t shipCenter = _shipX + 3;
   for (int i = 0; i < MAX_BOMBS; i++) {
-    if (_bombs[i].active && _bombs[i].y >= 24) {
+    if (_bombs[i].active && _bombs[i].y >= SHIP_Y - BOMB_DODGE_RANGE) {
       int16_t dx = abs(_bombs[i].x - shipCenter);
       if (dx <= 5) {
         if (_bombs[i].x >= shipCenter) {
@@ -393,11 +394,11 @@ void InvadersClockface::updateLaser()
     return;
   }
 
-  if (_ufoActive && _laserY <= 2 && _laserX >= _ufoX && _laserX < _ufoX + 7) {
+  if (_ufoActive && _laserY <= UFO_Y + 2 && _laserX >= _ufoX && _laserX < _ufoX + 7) {
     _ufoActive = false;
     _laserActive = false;
     drawUfo(_ufoX, COLOR_BLACK);
-    triggerBoom(_ufoX + 3, 1, 0xFFE0);
+    triggerBoom(_ufoX + 3, UFO_Y + 1, 0xFFE0);
     _nextUfoMillis = millis() + random(10000, 16000);
     return;
   }
@@ -430,7 +431,7 @@ void InvadersClockface::updateBombs()
     _display->drawFastVLine(b.x, b.y, 2, COLOR_BLACK);
     b.y += 1;
 
-    if (b.y >= 47) {
+    if (b.y >= SHIP_Y + SHIP_H) {  // Fell past the ship row
       b.active = false;
       continue;
     }
@@ -486,20 +487,9 @@ void InvadersClockface::updateClockBar()
   _lastMinute = static_cast<int8_t>(snap.minute);
   _lastDay = static_cast<int8_t>(snap.day);
 
-  _display->fillRect(0, 51, 64, 13, COLOR_BLACK);
-  drawCompactTime12h(_display, snap.hour, snap.minute, snap.isAM, 2, 55, 0xFFFF, 0xFFE0);
-
-  char dateBuf[8];
-  snprintf(dateBuf, sizeof(dateBuf), "%s %d", shortMonthName(snap.month), snap.day);
-
-  _display->setFont(&Picopixel);
-  _display->setTextSize(1);
-  _display->setTextColor(0x07FF);
-  int16_t x1, y1;
-  uint16_t w, h;
-  _display->getTextBounds(dateBuf, 0, 59, &x1, &y1, &w, &h);
-  _display->setCursor(62 - w - x1, 59);
-  _display->print(dateBuf);
+  _display->fillRect(0, CLOCK_BAR_Y, 64, 64 - CLOCK_BAR_Y, COLOR_BLACK);
+  drawCompactTime12h(_display, snap.hour, snap.minute, snap.isAM, TIME_X, TIME_Y, 0xFFFF, 0xFFE0);
+  drawShortDateRight(_display, snap.month, snap.day, DATE_RIGHT_EDGE_X, DATE_BASELINE_Y, COLOR_DATE);
 }
 
 void InvadersClockface::update()

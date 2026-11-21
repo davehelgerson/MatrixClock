@@ -19,6 +19,11 @@ void drawCompactTime12h(Adafruit_GFX* display, int hour24, int minute, bool isAM
 const char* shortMonthName(int month);
 const char* upperWeekdayName(int weekday);
 
+// Draws a short "MON D" date (e.g. "NOV 21") in Picopixel, right-aligned so the
+// text ends just left of column rightEdgeX, with its baseline at baselineY.
+void drawShortDateRight(Adafruit_GFX* display, int month, int day,
+                        int16_t rightEdgeX, int16_t baselineY, uint16_t color);
+
 // Shared utility & RGB565 framebuffer helpers for animated clockfaces
 float randFloat(float lo, float hi);
 void drawFbCompactTimePill(uint16_t* fb, int16_t width, int16_t height,
@@ -26,6 +31,14 @@ void drawFbCompactTimePill(uint16_t* fb, int16_t width, int16_t height,
                            int16_t pillTopY, uint16_t bgColor, uint16_t fgColor);
 void flushFbDiff(Adafruit_GFX* display, const uint16_t* fb, uint16_t* prevFb,
                  int16_t width, int16_t height, bool forceFull);
+
+// Framebuffer version of drawShortDateRight: a "MON D" date on a 7-row pill
+// (same height/style as drawFbCompactTimePill), text right-aligned to end just
+// left of rightEdgeX. The text baseline is pillTopY + 5, which lines it up with
+// the time digits of a time pill drawn at the same pillTopY.
+void drawFbShortDatePill(uint16_t* fb, int16_t width, int16_t height,
+                         int month, int day, int16_t rightEdgeX,
+                         int16_t pillTopY, uint16_t bgColor, uint16_t fgColor);
 
 #endif
 

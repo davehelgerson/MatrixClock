@@ -18,12 +18,24 @@ class InvadersClockface : public IClockface {
     static const int ALIEN_H = 5;
     static const int SHIP_W = 7;
     static const int SHIP_H = 4;
-    static const int SHIP_Y = 43;
+    static const int SHIP_Y = 47;
 
     static const int BUNKER_COUNT = 3;
     static const int BUNKER_W = 6;
     static const int BUNKER_H = 3;
-    static const int BUNKER_Y = 37;
+    static const int BUNKER_Y = 41;
+
+    // Vertical layout (top to bottom)
+    static const int UFO_Y           = 2;  // Mystery UFO occupies rows UFO_Y..UFO_Y+2
+    static const int FLEET_TOP_Y     = 6;  // Top row of the alien fleet at wave start
+    static const int DIVIDER_Y       = 53; // Line separating the playfield from the clock bar
+    static const int CLOCK_BAR_Y     = DIVIDER_Y + 1; // Clock bar clear area starts here
+    static const int TIME_X          = 3;
+    static const int TIME_Y          = 56;
+    static const int DATE_BASELINE_Y = 60;
+    static const int DATE_RIGHT_EDGE_X = 61; // Date text ends just left of this column
+    // The ship starts dodging bombs once they are this many rows above it
+    static const int BOMB_DODGE_RANGE = 19;
     static const int MAX_BOMBS = 2;
 
     static const unsigned long SHIP_STEP_MS  = 50;
@@ -42,7 +54,7 @@ class InvadersClockface : public IClockface {
 
     bool _alive[ALIEN_ROWS][ALIEN_COLS];
     int16_t _fleetX = 4;
-    int16_t _fleetY = 4;
+    int16_t _fleetY = FLEET_TOP_Y;
     int8_t _fleetDir = 1;
     bool _alienFrame = false;
     int _aliveCount = ALIEN_ROWS * ALIEN_COLS;
