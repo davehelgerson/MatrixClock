@@ -1,5 +1,6 @@
 #include "AquariumClockface.h"
 #include "ClockfaceCommon.h"
+#include "../core/WifiConfig.h"
 #include <math.h>
 #include <new>
 #include <string.h>
@@ -170,6 +171,9 @@ void AquariumClockface::setup(CWDateTime *dateTime)
   _diverBoatPending = false;
   _boat.phase = BOAT_INACTIVE;
   _forceFullFlush = true;
+  _demoMode = WifiConfig::loadDemoAquarium();
+  _demoStep = 0;
+  _demoWait = DEMO_FIRST_DELAY_S;
   unsigned long now = millis();
   _event.type = EVENT_NONE;
   // Stagger crab & jellyfish by 1 min so they alternate every 2 min each
@@ -617,15 +621,23 @@ void AquariumClockface::updateBubbles(float dt)
   }
 }
 
+void AquariumClockface::openChest()
+{
+  _chestOpenTimer = 4.2f;
+  _chestBubbleSpawnTimer = 0.0f;
+}
+
 void AquariumClockface::updateChest(float dt, int hour, int minute)
 {
   if (_lastMinute == -1) {
     _lastMinute = minute;
+  } else if (minute != _lastMinute && _demoMode) {
+    // Demo mode drives the chest and boats from updateDemo() instead
+    _lastMinute = minute;
   } else if (minute != _lastMinute) {
     // Minute rollover: pop open the treasure chest and stream bubbles out
     _lastMinute = minute;
-    _chestOpenTimer = 4.2f;
-    _chestBubbleSpawnTimer = 0.0f;
+    openChest();
     if (minute == 30) {
       // Alternate on the :30 mark: Fishing Boat on even hours, Dive Boat on odd hours
       if ((hour % 2) == 0) {
@@ -881,16 +893,45 @@ void AquariumClockface::spawnJellyfish()
   _event.vy = 0.0f;
 }
 
+void AquariumClockface::updateDemo(float dt)
+{
+  // Wait for the stage to clear completely, then pause before the next act
+  bool busy = (_event.type != EVENT_NONE) ||
+              (_boat.phase != BOAT_INACTIVE) ||
+              (_chestOpenTimer > 0.0f);
+  if (busy) {
+    _demoWait = DEMO_GAP_S;
+    return;
+  }
+
+  _demoWait -= dt;
+  if (_demoWait > 0.0f) return;
+
+  switch (_demoStep) {
+    case 0: openChest(); break;
+    case 1: spawnCrab(); break;
+    case 2: spawnJellyfish(); break;
+    case 3: spawnBoat(BOAT_TYPE_FISHING); break;
+    case 4: spawnManta(); break;
+    case 5: spawnShark(); break;
+    case 6: spawnBoat(BOAT_TYPE_DIVER); break;
+    default: spawnSubmarine(); break;
+  }
+  _demoStep = static_cast<uint8_t>((_demoStep + 1) % DEMO_STEP_COUNT);
+  _demoWait = DEMO_GAP_S;
+}
+
 void AquariumClockface::updateBgEvent(float dt, unsigned long now, int hour)
 {
   if (_lastHour == -1) {
     _lastHour = hour;
   } else if (hour != _lastHour) {
     _lastHour = hour;
-    _subPending = true;
+    _subPending = !_demoMode;
   }
 
   if (_event.type == EVENT_NONE) {
+    if (_demoMode) return; // updateDemo() decides what swims by next
     // Enforce at least a 3-minute gap between Shark and Manta Ray in either order
     bool largeSeaClear = (!_hasLargeSea || (now - _lastLargeSeaMillis) >= LARGE_SEA_GAP_MS);
     if (_subPending) {
@@ -1694,6 +1735,7 @@ void AquariumClockface::update()
   TimeSnapshot snap = _dateTime->snapshot();
 
   updateSeaweed(dt);
+  if (_demoMode) updateDemo(dt);
   updateChest(dt, snap.hour, snap.minute);
   updateBoat(dt);
   updateBoids(dt);

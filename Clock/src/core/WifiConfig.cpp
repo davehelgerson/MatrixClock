@@ -48,6 +48,8 @@ const char *KEY_FACE_MASK32 = "face_m32";
 const char *KEY_FACE_CNT    = "face_cnt";
 const char *KEY_JOKE_DATE   = "joke_dt";
 const char *KEY_JOKE_TEXT  = "joke_txt";
+const char *KEY_DEMO_AQ    = "demo_aq";
+const char *KEY_DEMO_HH    = "demo_hh";
 
 struct TimeZoneOption {
   const char *label;
@@ -252,6 +254,39 @@ bool WifiConfig::saveTimeZone(uint8_t index, bool dstEnabled)
   }
   size_t w1 = prefs.putUChar(KEY_TZ_INDEX, index);
   size_t w2 = prefs.putBool(KEY_DST, dstEnabled);
+  prefs.end();
+  return (w1 > 0) && (w2 > 0);
+}
+
+static bool loadPrefBool(const char *ns, const char *key, bool fallback)
+{
+  Preferences prefs;
+  if (!prefs.begin(ns, true)) {
+    return fallback;
+  }
+  bool value = prefs.getBool(key, fallback);
+  prefs.end();
+  return value;
+}
+
+bool WifiConfig::loadDemoAquarium()
+{
+  return loadPrefBool(PREF_NAMESPACE, KEY_DEMO_AQ, false);
+}
+
+bool WifiConfig::loadDemoHauntedHouse()
+{
+  return loadPrefBool(PREF_NAMESPACE, KEY_DEMO_HH, false);
+}
+
+bool WifiConfig::saveDemoModes(bool aquarium, bool hauntedHouse)
+{
+  Preferences prefs;
+  if (!prefs.begin(PREF_NAMESPACE, false)) {
+    return false;
+  }
+  size_t w1 = prefs.putBool(KEY_DEMO_AQ, aquarium);
+  size_t w2 = prefs.putBool(KEY_DEMO_HH, hauntedHouse);
   prefs.end();
   return (w1 > 0) && (w2 > 0);
 }

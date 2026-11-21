@@ -34,6 +34,10 @@ class AquariumClockface : public IClockface {
     static const unsigned long MANTA_INTERVAL_MS = 10UL * 60000UL;
     static const unsigned long SHARK_INTERVAL_MS = 20UL * 60000UL;
     static const unsigned long LARGE_SEA_GAP_MS  = 3UL * 60000UL;
+    // Demo mode: play every event in turn, DEMO_GAP_S after the last one ends
+    static constexpr float DEMO_GAP_S         = 5.0f;
+    static constexpr float DEMO_FIRST_DELAY_S = 2.0f;
+    static const uint8_t DEMO_STEP_COUNT      = 8;
 
     enum BoatType : uint8_t {
       BOAT_TYPE_FISHING = 0,
@@ -158,12 +162,17 @@ class AquariumClockface : public IClockface {
     bool _fishingBoatPending = false;
     bool _diverBoatPending = false;
     bool _forceFullFlush = true;
+    bool _demoMode = false;
+    uint8_t _demoStep = 0;
+    float _demoWait = 0.0f;
 
     void initScene();
     void updateSeaweed(float dt);
     void updateBoids(float dt);
     void updateBubbles(float dt);
+    void openChest();
     void updateChest(float dt, int hour, int minute);
+    void updateDemo(float dt);
     void updateBoat(float dt);
     void updateBgEvent(float dt, unsigned long now, int hour);
     void spawnBoat(BoatType type);

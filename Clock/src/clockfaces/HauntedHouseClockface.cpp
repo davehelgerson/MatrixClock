@@ -288,6 +288,15 @@ void HauntedHouseClockface::setup(CWDateTime *dateTime)
   _trickOrTreatCooldown = randFloat(2640.0f, 2760.0f); // 45 min +/- 60s
   _ghostCooldown        = randFloat(1440.0f, 1560.0f); // 25 min +/- 60s
   _eyePending           = false;
+  _demoMode = WifiConfig::loadDemoHauntedHouse();
+  _demoStep = 0;
+  _demoWait = DEMO_FIRST_DELAY_S;
+  if (_demoMode) {
+    // updateDemo() schedules everything; park the normal timers
+    _batCooldown = _ravenCooldown = _goblinCooldown = _spiderCooldown = DEMO_NEVER;
+    _hellhoundCooldown = _witchCooldown = _skeletonCooldown = DEMO_NEVER;
+    _zombieCooldown = _trickOrTreatCooldown = _ghostCooldown = DEMO_NEVER;
+  }
   _doorOpenAmount = 0.0f;
   _lastHour = -1;
   _lastMoonDay = -1;
@@ -619,6 +628,44 @@ void HauntedHouseClockface::spawnGhost()
   _ghost.alpha = 0.0f;
 }
 
+void HauntedHouseClockface::updateDemo(float dt)
+{
+  // Wait for the stage to clear completely, then pause before the next act
+  bool busy = (_skyEvent.type != SKY_NONE) ||
+              (_yardEvent.type != YARD_NONE) ||
+              (_houseEvent.type != HOUSE_NONE) ||
+              (_skeleton.phase != SKEL_HIDDEN) ||
+              _ghost.active || _lightning.active ||
+              (_doorOpenAmount > 0.0f);
+  for (uint8_t i = 0; i < BAT_COUNT && !busy; ++i) {
+    busy = _bats[i].active;
+  }
+  if (busy) {
+    _demoWait = DEMO_GAP_S;
+    return;
+  }
+
+  _demoWait -= dt;
+  if (_demoWait > 0.0f) return;
+
+  switch (_demoStep) {
+    case 0:  spawnBats(); break;
+    case 1:  startSkyEvent(SKY_RAVEN); break;
+    case 2:  startYardEvent(YARD_GOBLIN); break;
+    case 3:  startSkeletonWalk(); break;
+    case 4:  startSkyEvent(SKY_WITCH); break;
+    case 5:  startYardEvent(YARD_HELLHOUND); break;
+    case 6:  triggerLightning(); break;
+    case 7:  spawnGhost(); break;
+    case 8:  startYardEvent(YARD_ZOMBIE); break;
+    case 9:  startHouseEvent(HOUSE_SPIDER); break;
+    case 10: startYardEvent(YARD_TRICK_OR_T); break;
+    default: startHouseEvent(HOUSE_EYE); break;
+  }
+  _demoStep = static_cast<uint8_t>((_demoStep + 1) % DEMO_STEP_COUNT);
+  _demoWait = DEMO_GAP_S;
+}
+
 void HauntedHouseClockface::updateAtmosphere(float dt, int hour)
 {
   // Advance twinkling star phases modulo 2*PI to avoid float precision drift over months of uptime
@@ -705,9 +752,11 @@ void HauntedHouseClockface::updateAtmosphere(float dt, int hour)
     _lastHour = hour;
   } else if (hour != _lastHour) {
     _lastHour = hour;
-    triggerLightning();
-    if ((hour % 2) == 0) {
-      _eyePending = true;
+    if (!_demoMode) {
+      triggerLightning();
+      if ((hour % 2) == 0) {
+        _eyePending = true;
+      }
     }
   }
 
@@ -2538,6 +2587,7 @@ void HauntedHouseClockface::update()
   TimeSnapshot snap = _dateTime->snapshot();
 
   updateMoonPhase(snap);
+  if (_demoMode) updateDemo(dt);
   updateAtmosphere(dt, snap.hour);
   updateWindows(dt);
   updateHouseEvent(dt);

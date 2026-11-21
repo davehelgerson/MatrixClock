@@ -98,8 +98,8 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   h1{margin:0 0 10px;font-size:1.25rem;color:#38bdf8}
   h2{margin:0 0 8px;font-size:1.05rem;color:#38bdf8}
   p.sub{margin:0 0 14px;font-size:.9rem;color:#94a3b8}
-  .tabs{display:flex;gap:6px;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:6px}
-  .tab{flex:1;padding:9px 6px;border:0;border-radius:8px;background:transparent;color:#94a3b8;font-size:.9rem;font-weight:600;cursor:pointer}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:6px}
+  .tab{flex:1 1 auto;white-space:nowrap;padding:9px 6px;border:0;border-radius:8px;background:transparent;color:#94a3b8;font-size:.9rem;font-weight:600;cursor:pointer}
   .tab.active{background:#0284c7;color:#fff}
   .panel{display:none}
   .panel.active{display:block}
@@ -127,6 +127,7 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   <button type="button" class="tab" data-tab="time" onclick="switchTab('time')">Time</button>
   <button type="button" class="tab" data-tab="messages" onclick="switchTab('messages')">Messages</button>
   <button type="button" class="tab" data-tab="faces" onclick="switchTab('faces')">Faces</button>
+  <button type="button" class="tab" data-tab="demo" onclick="switchTab('demo')">Demo Mode</button>
 </div>
 
 <div class="card panel active" id="panel-wifi">
@@ -231,6 +232,16 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
       <button type="button" class="btn btn-sec" onclick="toggleAllFaces(true)">Enable All</button>
       <button type="submit" class="btn" style="margin-top:0">Save Menu Faces</button>
     </div>
+  </form>
+</div>
+
+<div class="card panel" id="panel-demo">
+  <h2>Demo Mode</h2>
+  <p class="sub">Show off a face: instead of waiting for their normal schedule, its events play one after another with a 5 second pause between each, then repeat.</p>
+  <form method="POST" action="/demo">
+    <label class="chk"><input type="checkbox" name="aquarium" value="1"__DEMO_AQ_CHECKED__> Aquarium</label>
+    <label class="chk"><input type="checkbox" name="haunted" value="1"__DEMO_HH_CHECKED__> Haunted House</label>
+    <button type="submit" class="btn">Save Demo Mode</button>
   </form>
 </div>
 </div>
@@ -398,6 +409,7 @@ void WifiClockface::setup(CWDateTime *dateTime)
   _server->on("/timezone", HTTP_POST, [this]() { handleTimeZone(); });
   _server->on("/messages", HTTP_POST, [this]() { handleMessages(); });
   _server->on("/faces", HTTP_POST, [this]() { handleFaces(); });
+  _server->on("/demo", HTTP_POST, [this]() { handleDemo(); });
   _server->on("/time", HTTP_GET, [this]() { handleTime(); });
   _server->on("/status", HTTP_GET, [this]() { handleStatus(); });
   _server->onNotFound([this]() { handleNotFound(); });
@@ -574,6 +586,9 @@ void WifiClockface::handleRoot()
     faceCheckboxes += "</label>";
   }
   html.replace("__FACE_CHECKBOXES__", faceCheckboxes);
+
+  html.replace("__DEMO_AQ_CHECKED__", WifiConfig::loadDemoAquarium() ? " checked" : "");
+  html.replace("__DEMO_HH_CHECKED__", WifiConfig::loadDemoHauntedHouse() ? " checked" : "");
 
   _server->send(200, "text/html", html);
 }
@@ -925,6 +940,27 @@ void WifiClockface::handleFaces()
                 String(ClockfaceRegistry::SELECTABLE_COUNT) + "</strong> (+ Settings)</p>";
 
   _server->send(200, "text/html", buildCardPage("Menu Faces Saved", body, "/?tab=faces", "Back to Faces Settings"));
+}
+
+void WifiClockface::handleDemo()
+{
+  bool aquarium = _server->hasArg("aquarium");
+  bool haunted = _server->hasArg("haunted");
+  bool ok = WifiConfig::saveDemoModes(aquarium, haunted);
+
+  _statusLine = ok ? "SAVED" : "NOT SAVED";
+  _statusColor = ok ? COLOR_GREEN : COLOR_AMBER;
+  _dirtyDisplay = true;
+
+  auto onOff = [](bool on) { return on ? String("<strong style='color:#4ade80'>On</strong>")
+                                       : String("<strong>Off</strong>"); };
+  String body = ok
+      ? String("<h2 style='color:#4ade80;margin-top:0'>Demo Mode Saved!</h2>")
+      : String("<h2 style='color:#f87171;margin-top:0'>Could Not Save Demo Mode</h2>");
+  body += "<p>Aquarium: " + onOff(aquarium) + "<br>Haunted House: " + onOff(haunted) + "</p>"
+          "<p style='color:#94a3b8;font-size:.9rem'>Takes effect the next time that face is shown.</p>";
+
+  _server->send(200, "text/html", buildCardPage("Demo Mode Saved", body, "/?tab=demo", "Back to Demo Mode"));
 }
 
 void WifiClockface::handleTimeZone()
