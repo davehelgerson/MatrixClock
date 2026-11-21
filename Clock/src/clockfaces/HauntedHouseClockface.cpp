@@ -14,22 +14,33 @@ constexpr uint16_t rgb565(uint8_t r, uint8_t g, uint8_t b)
   return static_cast<uint16_t>(((r & 0xF8U) << 8) | ((g & 0xFCU) << 3) | (b >> 3));
 }
 
-// Blend fg over bg by alpha (0 = bg, 255 = fg) in RGB565 space
-uint16_t blend565(uint16_t bg, uint16_t fg, uint8_t alpha)
+// Safe clamp float -> uint8_t (prevents negative-to-unsigned UB & overflow)
+inline uint8_t clampU8(float v)
+{
+  if (v <= 0.0f) return 0U;
+  if (v >= 255.0f) return 255U;
+  return static_cast<uint8_t>(v + 0.5f);
+}
+
+// Blend fg over bg by alpha (0 = bg, 255 = fg) in RGB565 space using exact shift divide-by-255
+inline uint16_t blend565(uint16_t bg, uint16_t fg, uint8_t alpha)
 {
   if (alpha == 0) return bg;
   if (alpha == 255) return fg;
   uint32_t inv = 255U - alpha;
-  uint32_t br = (bg >> 11) & 0x1FU;
+  uint32_t br  = (bg >> 11) & 0x1FU;
   uint32_t bgG = (bg >> 5) & 0x3FU;
-  uint32_t bb = bg & 0x1FU;
-  uint32_t fr = (fg >> 11) & 0x1FU;
+  uint32_t bb  = bg & 0x1FU;
+  uint32_t fr  = (fg >> 11) & 0x1FU;
   uint32_t fgG = (fg >> 5) & 0x3FU;
-  uint32_t fb = fg & 0x1FU;
+  uint32_t fb  = fg & 0x1FU;
 
-  uint32_t r = (br * inv + fr * alpha + 127U) / 255U;
-  uint32_t g = (bgG * inv + fgG * alpha + 127U) / 255U;
-  uint32_t b = (bb * inv + fb * alpha + 127U) / 255U;
+  uint32_t rv = br  * inv + fr  * alpha + 128U;
+  uint32_t gv = bgG * inv + fgG * alpha + 128U;
+  uint32_t bv = bb  * inv + fb  * alpha + 128U;
+  uint32_t r = (rv + (rv >> 8)) >> 8;
+  uint32_t g = (gv + (gv >> 8)) >> 8;
+  uint32_t b = (bv + (bv >> 8)) >> 8;
   return static_cast<uint16_t>((r << 11) | (g << 5) | b);
 }
 
@@ -225,7 +236,7 @@ float computeAstronomicalMoonPhase(const TimeSnapshot &snap)
     y -= (m <= 2) ? 1 : 0;
     int era = (y >= 0 ? y : y - 399) / 400;
     unsigned yoe = static_cast<unsigned>(y - era * 400);
-    unsigned doy = (153U * (m + (m > 2U ? static_cast<unsigned>(-3) : 9U)) + 2U) / 5U + d - 1U;
+    unsigned doy = (153U * (m > 2U ? (m - 3U) : (m + 9U)) + 2U) / 5U + d - 1U;
     unsigned doe = yoe * 365U + yoe / 4U - yoe / 100U + doy;
     long days = static_cast<long>(era) * 146097L + static_cast<long>(doe) - 719468L;
     unixSec = static_cast<double>(days) * 86400.0 +
@@ -265,6 +276,7 @@ void HauntedHouseClockface::setup(CWDateTime *dateTime)
   }
 
   _lastFrameMillis = 0;
+  _hasLastFrame = false;
   _animTime = 0.0f;
   _smokeSpawnTimer = 0.4f;
   _sparkSpawnTimer = 0.0f;
@@ -344,6 +356,11 @@ void HauntedHouseClockface::spawnSpark(float x, float y, float vy, float maxLife
 
 void HauntedHouseClockface::initScene()
 {
+  // Precompute sky gradient LUT once (avoids per-frame integer division)
+  for (int16_t y = 0; y < SKY_ROWS; ++y) {
+    _skyColors[y] = skyGradientColor(y);
+  }
+
   // Ground contour: house at y=53 (leaving ~2px of dirt above the clock pill),
   // sloping gently into the graveyard at y=54..55
   for (int x = 0; x < MATRIX_SIZE; ++x) {
@@ -617,6 +634,13 @@ void HauntedHouseClockface::updateAtmosphere(float dt, int minute, int hour)
 {
   (void)minute;
 
+  // Advance twinkling star phases modulo 2*PI to avoid float precision drift over months of uptime
+  const float twoPi = 2.0f * PI_F;
+  for (uint8_t i = 0; i < STAR_COUNT; ++i) {
+    _stars[i].phase += dt * _stars[i].speed;
+    if (_stars[i].phase >= twoPi) _stars[i].phase -= twoPi;
+  }
+
   for (uint8_t i = 0; i < CLOUD_COUNT; ++i) {
     _clouds[i].x += _clouds[i].speed * dt;
     if (_clouds[i].x > static_cast<float>(MATRIX_SIZE + 8)) {
@@ -708,9 +732,12 @@ void HauntedHouseClockface::updateAtmosphere(float dt, int minute, int hour)
 
 void HauntedHouseClockface::updateWindows(float dt)
 {
+  // 20*PI is a common period for sin(p), sin(2.3*p), and sin(0.8*p) — seamless wrap forever
+  const float maxFlickerPhase = 20.0f * PI_F;
   for (uint8_t i = 0; i < WINDOW_COUNT; ++i) {
     WindowState &w = _windows[i];
     w.flickerPhase += dt * w.flickerSpeed;
+    if (w.flickerPhase >= maxFlickerPhase) w.flickerPhase -= maxFlickerPhase;
     w.modeTimer -= dt;
     if (w.modeTimer <= 0.0f) {
       int r = static_cast<int>(random(0, 100));
@@ -1161,8 +1188,10 @@ void HauntedHouseClockface::updateHouseEvent(float dt)
       }
 
       // Smooth rapid eye saccade toward target
-      _houseEvent.lookX += (_houseEvent.targetLookX - _houseEvent.lookX) * (9.0f * dt);
-      _houseEvent.lookY += (_houseEvent.targetLookY - _houseEvent.lookY) * (9.0f * dt);
+      float step = 9.0f * dt;
+      if (step > 1.0f) step = 1.0f;
+      _houseEvent.lookX += (_houseEvent.targetLookX - _houseEvent.lookX) * step;
+      _houseEvent.lookY += (_houseEvent.targetLookY - _houseEvent.lookY) * step;
 
       if (_houseEvent.timer <= 0.0f) {
         _houseEvent.eyePhase = EYE_MORPH_OUT;
@@ -1220,6 +1249,7 @@ void HauntedHouseClockface::updateLightning(float dt)
     _lightning.intensity = 1.0f;
   } else if (t < 0.58f) {
     _lightning.intensity = 1.0f - (t - 0.28f) / 0.30f;
+    if (_lightning.intensity < 0.0f) _lightning.intensity = 0.0f;
   } else {
     _lightning.active = false;
     _lightning.intensity = 0.0f;
@@ -1234,15 +1264,69 @@ void HauntedHouseClockface::updateMoonPhase(const TimeSnapshot &snap)
   _lastMoonDay = snap.day;
   _lastMoonHour = snap.hour;
   _moonPhase = computeAstronomicalMoonPhase(snap);
+  rebuildMoonSprite();
+}
+
+void HauntedHouseClockface::rebuildMoonSprite()
+{
+  // Precompute the 15x15 3D-lit lunar disc + halo once per hour (zero sqrtf/sinf/cosf per frame!)
+  const float moonR = 5.55f;
+  const float theta = _moonPhase * 2.0f * PI_F;
+  const float sx = (_southernHemisphere ? -1.0f : 1.0f) * sinf(theta);
+  const float sz = -cosf(theta);
+  const float illum = 0.5f * (1.0f - cosf(theta));
+  const uint8_t haloAlpha = clampU8(30.0f + illum * 115.0f);
+
+  auto isCrater = [](int16_t dx, int16_t dy) -> bool {
+    return (dx == -3 && dy == -1) || (dx == -2 && dy == 0) || (dx == -1 && dy == 0) ||
+           (dx == 2 && dy == 1)   || (dx == 3 && dy == 2)  ||
+           (dx == 1 && dy == 3)   || (dx == -2 && dy == 3);
+  };
+
+  for (int16_t dy = -7; dy <= 7; ++dy) {
+    int16_t rowOff = (dy + 7) * MOON_DIAM;
+    for (int16_t dx = -7; dx <= 7; ++dx) {
+      int16_t idx = rowOff + (dx + 7);
+      int16_t d2 = dx * dx + dy * dy;
+      if (d2 <= 30) {
+        float nx = static_cast<float>(dx) / moonR;
+        float ny = static_cast<float>(dy) / moonR;
+        float nzSq = 1.0f - nx * nx - ny * ny;
+        float nz = (nzSq > 0.0f) ? sqrtf(nzSq) : 0.0f;
+
+        float dot = nx * sx + nz * sz;
+        uint16_t litCol = isCrater(dx, dy)
+                          ? COLOR_MOON_CRATER
+                          : ((dx <= -1 && dy <= -1) ? COLOR_MOON_BRIGHT : COLOR_MOON_BODY);
+
+        if (dot >= 0.10f) {
+          _moonDisc[idx] = litCol;
+        } else if (dot <= -0.10f) {
+          _moonDisc[idx] = COLOR_MOON_DARK;
+        } else {
+          uint8_t a = clampU8(((dot + 0.10f) / 0.20f) * 255.0f);
+          _moonDisc[idx] = blend565(COLOR_MOON_DARK, litCol, a);
+        }
+        _moonHaloAlpha[idx] = 255U;
+      } else if (d2 <= 48) {
+        _moonDisc[idx] = COLOR_MOON_HALO;
+        _moonHaloAlpha[idx] = haloAlpha;
+      } else {
+        _moonDisc[idx] = 0;
+        _moonHaloAlpha[idx] = 0U;
+      }
+    }
+  }
 }
 
 void HauntedHouseClockface::renderSkyAndMoon()
 {
-  uint8_t flashAlpha = static_cast<uint8_t>(_lightning.intensity * 150.0f);
+  uint8_t flashAlpha = clampU8(_lightning.intensity * 150.0f);
 
-  for (int16_t y = 0; y < MATRIX_SIZE; ++y) {
-    uint16_t col = skyGradientColor(y);
-    if (flashAlpha > 0 && y < 55) {
+  // Fill only sky rows (y=0..SKY_ROWS-1); renderGround() fills all rows below groundTop
+  for (int16_t y = 0; y < SKY_ROWS; ++y) {
+    uint16_t col = _skyColors[y];
+    if (flashAlpha > 0) {
       col = blend565(col, COLOR_LIGHTNING_SKY, flashAlpha);
     }
     int row = y * MATRIX_SIZE;
@@ -1253,53 +1337,21 @@ void HauntedHouseClockface::renderSkyAndMoon()
 
   for (uint8_t i = 0; i < STAR_COUNT; ++i) {
     const Star &s = _stars[i];
-    float tw = 0.5f + 0.5f * sinf(_animTime * s.speed + s.phase);
-    uint8_t a = static_cast<uint8_t>(tw * 255.0f);
+    uint8_t a = clampU8((0.5f + 0.5f * sinf(s.phase)) * 255.0f);
     setFbPixel(s.x, s.y, blend565(COLOR_STAR_DIM, COLOR_STAR_BRIGHT, a));
   }
 
-  // Real astronomical moon phase rendered via 3D spherical lighting (~12px diameter)
-  const float moonR = 5.55f;
-  const float theta = _moonPhase * 2.0f * PI_F;
-  const float sx = (_southernHemisphere ? -1.0f : 1.0f) * sinf(theta);
-  const float sz = -cosf(theta);
-  // Illumination fraction 0.0 (New) .. 1.0 (Full) scales the eerie atmospheric halo
-  const float illum = 0.5f * (1.0f - cosf(theta));
-  const uint8_t haloAlpha = static_cast<uint8_t>(30.0f + illum * 115.0f);
-
-  auto isCrater = [](int16_t dx, int16_t dy) -> bool {
-    return (dx == -3 && dy == -1) || (dx == -2 && dy == 0) || (dx == -1 && dy == 0) ||
-           (dx == 2 && dy == 1)   || (dx == 3 && dy == 2)  ||
-           (dx == 1 && dy == 3)   || (dx == -2 && dy == 3);
-  };
-
+  // Blit precomputed moon + halo sprite (zero trig/sqrt per frame)
   for (int16_t dy = -7; dy <= 7; ++dy) {
+    int16_t rowOff = (dy + 7) * MOON_DIAM;
+    int16_t py = MOON_Y + dy;
     for (int16_t dx = -7; dx <= 7; ++dx) {
-      int16_t d2 = dx * dx + dy * dy;
-      if (d2 <= 30) {
-        float nx = static_cast<float>(dx) / moonR;
-        float ny = static_cast<float>(dy) / moonR;
-        float nzSq = 1.0f - nx * nx - ny * ny;
-        float nz = (nzSq > 0.0f) ? sqrtf(nzSq) : 0.0f;
-
-        // Signed illumination dot product across the lunar sphere
-        float dot = nx * sx + nz * sz;
-        uint16_t litCol = isCrater(dx, dy)
-                          ? COLOR_MOON_CRATER
-                          : ((dx <= -1 && dy <= -1) ? COLOR_MOON_BRIGHT : COLOR_MOON_BODY);
-
-        if (dot >= 0.10f) {
-          setFbPixel(MOON_X + dx, MOON_Y + dy, litCol);
-        } else if (dot <= -0.10f) {
-          setFbPixel(MOON_X + dx, MOON_Y + dy, COLOR_MOON_DARK);
-        } else {
-          // Smooth anti-aliased terminator edge
-          float blendFrac = (dot + 0.10f) / 0.20f;
-          uint8_t a = static_cast<uint8_t>(blendFrac * 255.0f);
-          setFbPixel(MOON_X + dx, MOON_Y + dy, blend565(COLOR_MOON_DARK, litCol, a));
-        }
-      } else if (d2 <= 48) {
-        blendFbPixel(MOON_X + dx, MOON_Y + dy, COLOR_MOON_HALO, haloAlpha);
+      int16_t idx = rowOff + (dx + 7);
+      uint8_t a = _moonHaloAlpha[idx];
+      if (a == 255U) {
+        setFbPixel(MOON_X + dx, py, _moonDisc[idx]);
+      } else if (a > 0U) {
+        blendFbPixel(MOON_X + dx, py, _moonDisc[idx], a);
       }
     }
   }
@@ -1309,7 +1361,7 @@ void HauntedHouseClockface::renderLightningBolt()
 {
   if (!_lightning.active || _lightning.intensity < 0.35f) return;
 
-  uint8_t coreAlpha = static_cast<uint8_t>(_lightning.intensity * 255.0f);
+  uint8_t coreAlpha = clampU8(_lightning.intensity * 255.0f);
   for (uint8_t i = 0; i < BOLT_SEGS; ++i) {
     int16_t x0 = _lightning.boltX[i];
     int16_t y0 = _lightning.boltY[i];
@@ -1375,21 +1427,21 @@ void HauntedHouseClockface::renderCloudsAndBats()
 void HauntedHouseClockface::renderSmokeAndSparks()
 {
   for (uint8_t i = 0; i < SMOKE_COUNT; ++i) {
-    if (!_smoke[i].active) continue;
+    if (!_smoke[i].active || _smoke[i].maxLife <= 0.0f) continue;
     float frac = _smoke[i].life / _smoke[i].maxLife;
-    uint8_t alpha = static_cast<uint8_t>((1.0f - frac) * 150.0f);
+    uint8_t alpha = clampU8((1.0f - frac) * 150.0f);
     int16_t sx = static_cast<int16_t>(roundf(_smoke[i].x));
     int16_t sy = static_cast<int16_t>(roundf(_smoke[i].y));
     blendFbPixel(sx, sy, COLOR_SMOKE, alpha);
     if (frac > 0.35f) {
-      blendFbPixel(sx + 1, sy, COLOR_SMOKE, static_cast<uint8_t>(alpha * 2 / 3));
+      blendFbPixel(sx + 1, sy, COLOR_SMOKE, static_cast<uint8_t>((static_cast<uint16_t>(alpha) * 2U) / 3U));
     }
   }
 
   for (uint8_t i = 0; i < SPARK_COUNT; ++i) {
-    if (!_sparks[i].active) continue;
+    if (!_sparks[i].active || _sparks[i].maxLife <= 0.0f) continue;
     float frac = _sparks[i].life / _sparks[i].maxLife;
-    uint8_t alpha = static_cast<uint8_t>((1.0f - frac) * 230.0f);
+    uint8_t alpha = clampU8((1.0f - frac) * 230.0f);
     int16_t px = static_cast<int16_t>(roundf(_sparks[i].x));
     int16_t py = static_cast<int16_t>(roundf(_sparks[i].y));
     blendFbPixel(px, py, _sparks[i].color, alpha);
@@ -1404,18 +1456,20 @@ void HauntedHouseClockface::drawWindow(int16_t x, int16_t y, int16_t w, int16_t 
   if (ws.mode == WIN_WARM) {
     float flick = 0.5f + 0.35f * sinf(ws.flickerPhase) + 0.15f * sinf(ws.flickerPhase * 2.3f + 1.1f);
     if (flick < 0.45f) {
-      paneCol = blend565(COLOR_WIN_WARM_LOW, COLOR_WIN_WARM_MID, static_cast<uint8_t>(flick / 0.45f * 255.0f));
+      paneCol = blend565(COLOR_WIN_WARM_LOW, COLOR_WIN_WARM_MID, clampU8((flick / 0.45f) * 255.0f));
     } else {
-      paneCol = blend565(COLOR_WIN_WARM_MID, COLOR_WIN_WARM_HI, static_cast<uint8_t>((flick - 0.45f) / 0.55f * 255.0f));
+      paneCol = blend565(COLOR_WIN_WARM_MID, COLOR_WIN_WARM_HI, clampU8(((flick - 0.45f) / 0.55f) * 255.0f));
     }
   } else if (ws.mode == WIN_GREEN) {
     float pulse = 0.5f + 0.5f * sinf(ws.flickerPhase * 0.8f);
-    paneCol = blend565(COLOR_WIN_GREEN_LO, COLOR_WIN_GREEN_HI, static_cast<uint8_t>(pulse * 255.0f));
+    paneCol = blend565(COLOR_WIN_GREEN_LO, COLOR_WIN_GREEN_HI, clampU8(pulse * 255.0f));
   }
+  uint16_t bottomPaneCol = (ws.mode == WIN_WARM) ? blend565(paneCol, COLOR_WIN_WARM_HI, 70) : paneCol;
 
   int16_t midX = x + w / 2;
   int16_t midY = y + h / 2;
   for (int16_t py = y; py < y + h; ++py) {
+    uint16_t rowPaneCol = (py >= y + h - 2) ? bottomPaneCol : paneCol;
     for (int16_t px = x; px < x + w; ++px) {
       if (arched && py == y && (px == x || px == x + w - 1)) {
         setFbPixel(px, py, COLOR_WIN_FRAME);
@@ -1426,11 +1480,7 @@ void HauntedHouseClockface::drawWindow(int16_t x, int16_t y, int16_t w, int16_t 
       } else if (!hasCrossMuntin && h >= 5 && py == midY) {
         setFbPixel(px, py, COLOR_WIN_FRAME);
       } else {
-        uint16_t col = paneCol;
-        if (ws.mode == WIN_WARM && py >= y + h - 2) {
-          col = blend565(paneCol, COLOR_WIN_WARM_HI, 70);
-        }
-        setFbPixel(px, py, col);
+        setFbPixel(px, py, rowPaneCol);
       }
     }
   }
@@ -1450,7 +1500,7 @@ void HauntedHouseClockface::drawWindow(int16_t x, int16_t y, int16_t w, int16_t 
 
 void HauntedHouseClockface::renderHouse()
 {
-  uint8_t flashA = static_cast<uint8_t>(_lightning.intensity * 100.0f);
+  uint8_t flashA = clampU8(_lightning.intensity * 100.0f);
   uint16_t wallBase    = blend565(COLOR_WALL_BASE,    COLOR_LIGHTNING, flashA / 2);
   uint16_t wallPlank   = blend565(COLOR_WALL_PLANK,   COLOR_LIGHTNING, flashA / 3);
   uint16_t wallTrim    = blend565(COLOR_WALL_TRIM,    COLOR_LIGHTNING, flashA / 2);
@@ -1638,7 +1688,7 @@ void HauntedHouseClockface::renderHouseEye()
       }
     };
 
-    uint16_t glow = blend565(COLOR_WIN_WARM_MID, COLOR_EYE_SCLERA, static_cast<uint8_t>(ease * 255.0f));
+    uint16_t glow = blend565(COLOR_WIN_WARM_MID, COLOR_EYE_SCLERA, clampU8(ease * 255.0f));
     // Attic window (23, 19) -> (23, 26)
     drawSlidingBlob(23.0f, 19.0f + 7.0f * ease, 2.4f + 1.5f * ease, 2.8f - 0.6f * ease, glow);
     // 2nd-left window (15, 28.5) -> (20, 26)
@@ -1752,7 +1802,7 @@ void HauntedHouseClockface::renderSpider()
 
 void HauntedHouseClockface::renderGravestones()
 {
-  uint8_t flashA = static_cast<uint8_t>(_lightning.intensity * 90.0f);
+  uint8_t flashA = clampU8(_lightning.intensity * 90.0f);
   uint16_t stoneBody  = blend565(COLOR_STONE_BODY,  COLOR_LIGHTNING, flashA);
   uint16_t stoneLight = blend565(COLOR_STONE_LIGHT, COLOR_LIGHTNING, flashA);
   uint16_t stoneDark  = blend565(COLOR_STONE_DARK,  COLOR_LIGHTNING, flashA / 2);
@@ -1926,8 +1976,8 @@ void HauntedHouseClockface::renderGhost()
 
   int16_t gx = static_cast<int16_t>(roundf(_ghost.x));
   int16_t gy = static_cast<int16_t>(roundf(_ghost.y));
-  uint8_t aBody = static_cast<uint8_t>(_ghost.alpha * 185.0f);
-  uint8_t aCore = static_cast<uint8_t>(_ghost.alpha * 225.0f);
+  uint8_t aBody = clampU8(_ghost.alpha * 185.0f);
+  uint8_t aCore = clampU8(_ghost.alpha * 225.0f);
   bool tailWave = (static_cast<int>(_ghost.phase * 6.0f) & 1) != 0;
 
   for (int16_t dx = -1; dx <= 1; ++dx) blendFbPixel(gx + dx, gy - 4, COLOR_GHOST_GLOW, aBody);
@@ -2517,15 +2567,18 @@ void HauntedHouseClockface::update()
   if (!_display || !_dateTime || !_fb || !_prevFb) return;
 
   unsigned long now = millis();
-  if (_lastFrameMillis != 0 && (now - _lastFrameMillis) < FRAME_INTERVAL_MS) {
+  if (_hasLastFrame && (now - _lastFrameMillis) < FRAME_INTERVAL_MS) {
     return;
   }
-  float dt = (_lastFrameMillis == 0)
+  float dt = (!_hasLastFrame)
              ? (static_cast<float>(FRAME_INTERVAL_MS) / 1000.0f)
              : static_cast<float>(now - _lastFrameMillis) / 1000.0f;
   if (dt > 0.1f) dt = 0.1f;
   _lastFrameMillis = now;
+  _hasLastFrame = true;
   _animTime += dt;
+  // Wrap at 32.0s (exact multiple of 3.2s eye-blink & 0.25s goblin club cycles) to prevent float drift
+  if (_animTime >= 32.0f) _animTime -= 32.0f;
 
   TimeSnapshot snap = _dateTime->snapshot();
 

@@ -30,6 +30,8 @@ class HauntedHouseClockface : public IClockface {
     static const uint8_t MIST_COUNT   = 5;
     static const uint8_t BOLT_SEGS    = 8;
     static const uint8_t SPARK_COUNT  = 6;
+    static const int16_t MOON_DIAM    = 15; // -7..+7 precomputed moon + halo sprite
+    static const int16_t SKY_ROWS     = 56; // Sky only visible above ground (y = 0..55)
 
     struct Star {
       int8_t x;
@@ -246,6 +248,9 @@ class HauntedHouseClockface : public IClockface {
     uint16_t *_prevFb = nullptr;
 
     int8_t _groundTop[MATRIX_SIZE];
+    uint16_t _skyColors[SKY_ROWS];
+    uint16_t _moonDisc[MOON_DIAM * MOON_DIAM];
+    uint8_t  _moonHaloAlpha[MOON_DIAM * MOON_DIAM]; // 255 = opaque disc pixel, 1..254 = halo blend, 0 = empty
     Star _stars[STAR_COUNT];
     Cloud _clouds[CLOUD_COUNT];
     SmokePuff _smoke[SMOKE_COUNT];
@@ -261,6 +266,7 @@ class HauntedHouseClockface : public IClockface {
     Lightning _lightning;
 
     unsigned long _lastFrameMillis = 0;
+    bool _hasLastFrame = false;
     float _animTime = 0.0f;
     float _smokeSpawnTimer = 0.0f;
     float _sparkSpawnTimer = 0.0f;
@@ -282,6 +288,7 @@ class HauntedHouseClockface : public IClockface {
 
     void initScene();
     void updateMoonPhase(const TimeSnapshot &snap);
+    void rebuildMoonSprite();
     void startSkeletonWalk();
     void startSkyEvent();
     void startYardEvent();
