@@ -22,12 +22,47 @@ class AquariumClockface : public IClockface {
     static const uint8_t BUBBLE_COUNT       = 4;
     static const uint8_t CHEST_BUBBLE_COUNT = 8;
     static const uint8_t SUB_BUBBLE_COUNT   = 6;
+    static const uint8_t DIVER_BUBBLE_COUNT = 4;
     static const int16_t CHEST_X            = 46;
     static const unsigned long FRAME_INTERVAL_MS = 33; // ~30 FPS
     static const unsigned long CRAB_INTERVAL_MS  = 2UL * 60000UL;
     static const unsigned long JELLY_INTERVAL_MS = 2UL * 60000UL;
     static const unsigned long MANTA_INTERVAL_MS = 10UL * 60000UL;
     static const unsigned long SHARK_INTERVAL_MS = 20UL * 60000UL;
+    static const unsigned long LARGE_SEA_GAP_MS  = 2UL * 60000UL;
+
+    enum BoatType : uint8_t {
+      BOAT_TYPE_FISHING = 0,
+      BOAT_TYPE_DIVER   = 1
+    };
+
+    enum BoatPhase : uint8_t {
+      BOAT_INACTIVE         = 0,
+      BOAT_ENTERING         = 1,
+      BOAT_DROPPING         = 2,
+      BOAT_FISHING          = 3,
+      BOAT_REELING          = 4,
+      BOAT_LEAVING          = 5,
+      DIVER_DESCEND         = 6,
+      DIVER_WALK_TO_CHEST   = 7,
+      DIVER_INSPECT_CHEST   = 8,
+      DIVER_WALK_BACK       = 9,
+      DIVER_TUG_ROPE        = 10,
+      DIVER_ASCEND          = 11
+    };
+
+    struct BoatEvent {
+      BoatType type = BOAT_TYPE_FISHING;
+      BoatPhase phase = BOAT_INACTIVE;
+      float x = -14.0f;
+      float lineDepth = 2.0f;
+      float diverX = 26.0f;
+      float diverY = 4.0f;
+      float timer = 0.0f;
+      float animPhase = 0.0f;
+      int8_t dir = 1;
+      int8_t diverDir = 1;
+    };
 
     struct Fish {
       float x;
@@ -94,28 +129,37 @@ class AquariumClockface : public IClockface {
     Bubble _bubbles[BUBBLE_COUNT];
     Bubble _chestBubbles[CHEST_BUBBLE_COUNT];
     Bubble _subBubbles[SUB_BUBBLE_COUNT];
+    Bubble _diverBubbles[DIVER_BUBBLE_COUNT];
     int8_t _sandTop[MATRIX_SIZE];
     BgEvent _event;
+    BoatEvent _boat;
 
     unsigned long _lastFrameMillis = 0;
     unsigned long _lastCrabMillis = 0;
     unsigned long _lastJellyMillis = 0;
     unsigned long _lastMantaMillis = 0;
     unsigned long _lastSharkMillis = 0;
+    unsigned long _lastLargeSeaMillis = 0;
+    bool _hasLargeSea = false;
     float _animTime = 0.0f;
     float _chestOpenTimer = 0.0f;
     float _chestBubbleSpawnTimer = 0.0f;
     float _subBubbleSpawnTimer = 0.0f;
+    float _diverBubbleSpawnTimer = 0.0f;
     int _lastMinute = -1;
     int _lastHour = -1;
     bool _subPending = false;
+    bool _fishingBoatPending = false;
+    bool _diverBoatPending = false;
     bool _forceFullFlush = true;
 
     void initScene();
     void updateBoids(float dt);
     void updateBubbles(float dt);
-    void updateChest(float dt, int minute);
+    void updateChest(float dt, int hour, int minute);
+    void updateBoat(float dt, int minute);
     void updateBgEvent(float dt, unsigned long now, int hour);
+    void spawnBoat(BoatType type);
     void spawnCrab();
     void spawnJellyfish();
     void spawnSubmarine();
@@ -127,6 +171,7 @@ class AquariumClockface : public IClockface {
     void renderTreasureChest();
     void renderBubbles();
     void renderFish();
+    void renderBoat();
     void renderBgEvent();
     void renderTime(const TimeSnapshot &snap);
     void flushFramebuffer();
