@@ -94,3 +94,97 @@ void drawAmPm(Adafruit_GFX* d, bool am, int16_t lx, int16_t ly, uint16_t color)
   d->drawPixel(mx,     ly + 4, color); d->drawPixel(mx + 2, ly + 4, color);
 }
 
+float randFloat(float lo, float hi)
+{
+  float u = static_cast<float>(random(0, 10001)) / 10000.0f;
+  return lo + u * (hi - lo);
+}
+
+void drawFbCompactTimePill(uint16_t* fb, int16_t width, int16_t height,
+                           int hour24, int minute, bool isAM,
+                           int16_t pillTopY, uint16_t bgColor, uint16_t fgColor)
+{
+  if (!fb) return;
+
+  auto setPx = [fb, width, height](int16_t px, int16_t py, uint16_t col) {
+    if (px >= 0 && px < width && py >= 0 && py < height) {
+      fb[py * width + px] = col;
+    }
+  };
+
+  int h12 = hour24 % 12;
+  if (h12 == 0) h12 = 12;
+
+  int16_t boxRight = (h12 >= 10) ? 30 : 26;
+  for (int16_t py = pillTopY; py <= pillTopY + 6; ++py) {
+    for (int16_t px = 2; px <= boxRight; ++px) {
+      setPx(px, py, bgColor);
+    }
+  }
+
+  auto drawDigit = [&setPx](uint8_t d, int16_t x, int16_t y, uint16_t col) {
+    if (d > 9) return;
+    for (uint8_t r = 0; r < 5; ++r) {
+      for (uint8_t c = 0; c < 3; ++c) {
+        if (COMPACT_CLOCK_DIGITS[d][r] & (0x04 >> c)) {
+          setPx(x + c, y + r, col);
+        }
+      }
+    }
+  };
+
+  int16_t x = 3;
+  const int16_t y = pillTopY + 1;
+  if (h12 >= 10) {
+    drawDigit(static_cast<uint8_t>(h12 / 10), x, y, fgColor);
+    x += 4;
+  }
+  drawDigit(static_cast<uint8_t>(h12 % 10), x, y, fgColor);
+  x += 4;
+  setPx(x, y + 1, fgColor);
+  setPx(x, y + 3, fgColor);
+  x += 2;
+  drawDigit(static_cast<uint8_t>(minute / 10), x, y, fgColor);
+  x += 4;
+  drawDigit(static_cast<uint8_t>(minute % 10), x, y, fgColor);
+  x += 5;
+
+  // 7x5 AM/PM
+  if (isAM) {
+    setPx(x + 1, y,     fgColor);
+    setPx(x,     y + 1, fgColor); setPx(x + 2, y + 1, fgColor);
+    setPx(x,     y + 2, fgColor); setPx(x + 1, y + 2, fgColor); setPx(x + 2, y + 2, fgColor);
+    setPx(x,     y + 3, fgColor); setPx(x + 2, y + 3, fgColor);
+    setPx(x,     y + 4, fgColor); setPx(x + 2, y + 4, fgColor);
+  } else {
+    setPx(x,     y,     fgColor); setPx(x + 1, y,     fgColor);
+    setPx(x,     y + 1, fgColor); setPx(x + 2, y + 1, fgColor);
+    setPx(x,     y + 2, fgColor); setPx(x + 1, y + 2, fgColor);
+    setPx(x,     y + 3, fgColor);
+    setPx(x,     y + 4, fgColor);
+  }
+  int16_t mx = x + 4;
+  setPx(mx,     y,     fgColor); setPx(mx + 2, y,     fgColor);
+  setPx(mx,     y + 1, fgColor); setPx(mx + 1, y + 1, fgColor); setPx(mx + 2, y + 1, fgColor);
+  setPx(mx,     y + 2, fgColor); setPx(mx + 2, y + 2, fgColor);
+  setPx(mx,     y + 3, fgColor); setPx(mx + 2, y + 3, fgColor);
+  setPx(mx,     y + 4, fgColor); setPx(mx + 2, y + 4, fgColor);
+}
+
+void flushFbDiff(Adafruit_GFX* display, const uint16_t* fb, uint16_t* prevFb,
+                 int16_t width, int16_t height, bool forceFull)
+{
+  if (!display || !fb || !prevFb) return;
+  for (int16_t y = 0; y < height; ++y) {
+    int row = y * width;
+    for (int16_t x = 0; x < width; ++x) {
+      int idx = row + x;
+      uint16_t col = fb[idx];
+      if (forceFull || col != prevFb[idx]) {
+        display->drawPixel(x, y, col);
+        prevFb[idx] = col;
+      }
+    }
+  }
+}
+

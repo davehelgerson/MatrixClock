@@ -1,4 +1,5 @@
 #include "HauntedHouseClockface.h"
+#include "ClockfaceCommon.h"
 #include "../core/WifiConfig.h"
 #include <math.h>
 #include <new>
@@ -168,21 +169,6 @@ const uint16_t COLOR_HOWL_WAVE     = rgb565(185, 222, 250);
 // Time overlay palette
 const uint16_t COLOR_TIME_BG       = 0x0000;
 const uint16_t COLOR_TIME_FG       = 0xFFFF;
-const uint16_t COLOR_TIME_AMPM     = 0xFFFF;
-
-// Compact 3x5 digits (matches ClockfaceCommon / AquariumClockface)
-const uint8_t DIGITS_3X5[10][5] = {
-  { 0x7, 0x5, 0x5, 0x5, 0x7 },
-  { 0x2, 0x6, 0x2, 0x2, 0x7 },
-  { 0x7, 0x1, 0x7, 0x4, 0x7 },
-  { 0x7, 0x1, 0x7, 0x1, 0x7 },
-  { 0x5, 0x5, 0x7, 0x1, 0x1 },
-  { 0x7, 0x4, 0x7, 0x1, 0x7 },
-  { 0x7, 0x4, 0x7, 0x5, 0x7 },
-  { 0x7, 0x1, 0x1, 0x1, 0x1 },
-  { 0x7, 0x5, 0x7, 0x5, 0x7 },
-  { 0x7, 0x5, 0x7, 0x1, 0x7 }
-};
 
 // Key scene landmarks
 const int16_t MOON_X     = 52;
@@ -194,12 +180,6 @@ const int16_t CHIMNEY_X  = 31;
 const int16_t CHIMNEY_Y  = 9;
 const int16_t EYE_CX     = 23;
 const int16_t EYE_CY     = 26;
-
-float randFloat(float lo, float hi)
-{
-  float u = static_cast<float>(random(0, 10001)) / 10000.0f;
-  return lo + u * (hi - lo);
-}
 
 uint16_t skyGradientColor(int16_t y)
 {
@@ -255,6 +235,14 @@ float computeAstronomicalMoonPhase(const TimeSnapshot &snap)
 HauntedHouseClockface::HauntedHouseClockface(Adafruit_GFX *display)
   : _display(display)
 {
+}
+
+HauntedHouseClockface::~HauntedHouseClockface()
+{
+  delete[] _fb;
+  _fb = nullptr;
+  delete[] _prevFb;
+  _prevFb = nullptr;
 }
 
 void HauntedHouseClockface::setup(CWDateTime *dateTime)
@@ -421,11 +409,8 @@ void HauntedHouseClockface::initScene()
   _skeleton.phase = SKEL_HIDDEN;
   _skeleton.nextRouteIndex = 0;
   _skyEvent.type = SKY_NONE;
-  _skyEvent.nextIndex = 0;
   _yardEvent.type = YARD_NONE;
-  _yardEvent.nextIndex = 0;
   _houseEvent.type = HOUSE_NONE;
-  _houseEvent.nextIndex = 0;
   _ghost.active = false;
   _lightning.active = false;
   _lightning.intensity = 0.0f;
@@ -2512,84 +2497,6 @@ void HauntedHouseClockface::renderMist()
   }
 }
 
-void HauntedHouseClockface::renderTime(const TimeSnapshot &snap)
-{
-  int h12 = snap.hour % 12;
-  if (h12 == 0) h12 = 12;
-  int minute = snap.minute;
-  bool isAM = snap.isAM;
-
-  int16_t boxRight = (h12 >= 10) ? 30 : 26;
-  for (int16_t py = 56; py <= 62; ++py) {
-    for (int16_t px = 2; px <= boxRight; ++px) {
-      setFbPixel(px, py, COLOR_TIME_BG);
-    }
-  }
-
-  auto drawDigit = [this](uint8_t d, int16_t x, int16_t y, uint16_t col) {
-    if (d > 9) return;
-    for (uint8_t r = 0; r < 5; ++r) {
-      for (uint8_t c = 0; c < 3; ++c) {
-        if (DIGITS_3X5[d][r] & (0x4 >> c)) {
-          setFbPixel(x + c, y + r, col);
-        }
-      }
-    }
-  };
-
-  int16_t x = 3;
-  const int16_t y = 57;
-  if (h12 >= 10) {
-    drawDigit(static_cast<uint8_t>(h12 / 10), x, y, COLOR_TIME_FG);
-    x += 4;
-  }
-  drawDigit(static_cast<uint8_t>(h12 % 10), x, y, COLOR_TIME_FG);
-  x += 4;
-  setFbPixel(x, y + 1, COLOR_TIME_FG);
-  setFbPixel(x, y + 3, COLOR_TIME_FG);
-  x += 2;
-  drawDigit(static_cast<uint8_t>(minute / 10), x, y, COLOR_TIME_FG);
-  x += 4;
-  drawDigit(static_cast<uint8_t>(minute % 10), x, y, COLOR_TIME_FG);
-  x += 5;
-
-  if (isAM) {
-    setFbPixel(x + 1, y,     COLOR_TIME_AMPM);
-    setFbPixel(x,     y + 1, COLOR_TIME_AMPM); setFbPixel(x + 2, y + 1, COLOR_TIME_AMPM);
-    setFbPixel(x,     y + 2, COLOR_TIME_AMPM); setFbPixel(x + 1, y + 2, COLOR_TIME_AMPM); setFbPixel(x + 2, y + 2, COLOR_TIME_AMPM);
-    setFbPixel(x,     y + 3, COLOR_TIME_AMPM); setFbPixel(x + 2, y + 3, COLOR_TIME_AMPM);
-    setFbPixel(x,     y + 4, COLOR_TIME_AMPM); setFbPixel(x + 2, y + 4, COLOR_TIME_AMPM);
-  } else {
-    setFbPixel(x,     y,     COLOR_TIME_AMPM); setFbPixel(x + 1, y,     COLOR_TIME_AMPM);
-    setFbPixel(x,     y + 1, COLOR_TIME_AMPM); setFbPixel(x + 2, y + 1, COLOR_TIME_AMPM);
-    setFbPixel(x,     y + 2, COLOR_TIME_AMPM); setFbPixel(x + 1, y + 2, COLOR_TIME_AMPM);
-    setFbPixel(x,     y + 3, COLOR_TIME_AMPM);
-    setFbPixel(x,     y + 4, COLOR_TIME_AMPM);
-  }
-  int16_t mx = x + 4;
-  setFbPixel(mx,     y,     COLOR_TIME_AMPM); setFbPixel(mx + 2, y,     COLOR_TIME_AMPM);
-  setFbPixel(mx,     y + 1, COLOR_TIME_AMPM); setFbPixel(mx + 1, y + 1, COLOR_TIME_AMPM); setFbPixel(mx + 2, y + 1, COLOR_TIME_AMPM);
-  setFbPixel(mx,     y + 2, COLOR_TIME_AMPM); setFbPixel(mx + 2, y + 2, COLOR_TIME_AMPM);
-  setFbPixel(mx,     y + 3, COLOR_TIME_AMPM); setFbPixel(mx + 2, y + 3, COLOR_TIME_AMPM);
-  setFbPixel(mx,     y + 4, COLOR_TIME_AMPM); setFbPixel(mx + 2, y + 4, COLOR_TIME_AMPM);
-}
-
-void HauntedHouseClockface::flushFramebuffer()
-{
-  for (int16_t y = 0; y < MATRIX_SIZE; ++y) {
-    int row = y * MATRIX_SIZE;
-    for (int16_t x = 0; x < MATRIX_SIZE; ++x) {
-      int idx = row + x;
-      uint16_t col = _fb[idx];
-      if (_forceFullFlush || col != _prevFb[idx]) {
-        _display->drawPixel(x, y, col);
-        _prevFb[idx] = col;
-      }
-    }
-  }
-  _forceFullFlush = false;
-}
-
 void HauntedHouseClockface::update()
 {
   if (!_display || !_dateTime || !_fb || !_prevFb) return;
@@ -2641,7 +2548,10 @@ void HauntedHouseClockface::update()
   }
   renderSkeleton();
   renderMist();
-  renderTime(snap);
+  drawFbCompactTimePill(_fb, MATRIX_SIZE, MATRIX_SIZE,
+                        snap.hour, snap.minute, snap.isAM,
+                        56, COLOR_TIME_BG, COLOR_TIME_FG);
 
-  flushFramebuffer();
+  flushFbDiff(_display, _fb, _prevFb, MATRIX_SIZE, MATRIX_SIZE, _forceFullFlush);
+  _forceFullFlush = false;
 }

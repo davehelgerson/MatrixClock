@@ -13,5 +13,13 @@ void drawCompactClockDigit(Adafruit_GFX* display, uint8_t digit, int16_t x, int1
 void drawCompactClockTime(Adafruit_GFX* display, uint8_t hour, uint8_t minute, int16_t x, int16_t y, uint16_t color, uint8_t scale, bool showColon = true);
 void drawAmPm(Adafruit_GFX* d, bool am, int16_t lx, int16_t ly, uint16_t color);
 
+// Shared utility & RGB565 framebuffer helpers for animated clockfaces
+float randFloat(float lo, float hi);
+void drawFbCompactTimePill(uint16_t* fb, int16_t width, int16_t height,
+                           int hour24, int minute, bool isAM,
+                           int16_t pillTopY, uint16_t bgColor, uint16_t fgColor);
+void flushFbDiff(Adafruit_GFX* display, const uint16_t* fb, uint16_t* prevFb,
+                 int16_t width, int16_t height, bool forceFull);
+
 #endif
 

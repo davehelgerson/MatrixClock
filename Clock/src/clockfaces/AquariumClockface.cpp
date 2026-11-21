@@ -1,4 +1,5 @@
 #include "AquariumClockface.h"
+#include "ClockfaceCommon.h"
 #include <math.h>
 #include <new>
 #include <string.h>
@@ -84,22 +85,7 @@ const float DIVER_CHEST_STOP_X    = 39.0f; // Stops cleanly right beside the tre
 
 // Time overlay palette
 const uint16_t COLOR_TIME_BG     = 0x0000; // Pure black pill for crisp contrast
-const uint16_t COLOR_TIME_FG     = 0xFFFF; // Crisp white digits
-const uint16_t COLOR_TIME_AMPM   = 0xFFFF; // Crisp white AM/PM
-
-// Compact 3x5 digits (matches ClockfaceCommon)
-const uint8_t DIGITS_3X5[10][5] = {
-  { 0x7, 0x5, 0x5, 0x5, 0x7 },
-  { 0x2, 0x6, 0x2, 0x2, 0x7 },
-  { 0x7, 0x1, 0x7, 0x4, 0x7 },
-  { 0x7, 0x1, 0x7, 0x1, 0x7 },
-  { 0x5, 0x5, 0x7, 0x1, 0x1 },
-  { 0x7, 0x4, 0x7, 0x1, 0x7 },
-  { 0x7, 0x4, 0x7, 0x5, 0x7 },
-  { 0x7, 0x1, 0x1, 0x1, 0x1 },
-  { 0x7, 0x5, 0x7, 0x5, 0x7 },
-  { 0x7, 0x5, 0x7, 0x1, 0x7 }
-};
+const uint16_t COLOR_TIME_FG     = 0xFFFF; // Crisp white digits & AM/PM
 
 struct FishColors {
   uint16_t body;
@@ -115,12 +101,6 @@ const FishColors FISH_PALETTE[] = {
   { 0xFD40, 0xF800 }  // Goldfish amber & red
 };
 const uint8_t FISH_PALETTE_COUNT = sizeof(FISH_PALETTE) / sizeof(FISH_PALETTE[0]);
-
-float randFloat(float lo, float hi)
-{
-  float u = static_cast<float>(random(0, 10001)) / 10000.0f;
-  return lo + u * (hi - lo);
-}
 
 float wrapAngle(float a)
 {
@@ -146,6 +126,14 @@ AquariumClockface::AquariumClockface(Adafruit_GFX *display)
 {
 }
 
+AquariumClockface::~AquariumClockface()
+{
+  delete[] _fb;
+  _fb = nullptr;
+  delete[] _prevFb;
+  _prevFb = nullptr;
+}
+
 void AquariumClockface::setup(CWDateTime *dateTime)
 {
   _dateTime = dateTime;
@@ -165,6 +153,7 @@ void AquariumClockface::setup(CWDateTime *dateTime)
   }
 
   _lastFrameMillis = 0;
+  _hasLastFrame = false;
   _animTime = 0.0f;
   _chestOpenTimer = 0.0f;
   _chestBubbleSpawnTimer = 0.0f;
@@ -182,7 +171,8 @@ void AquariumClockface::setup(CWDateTime *dateTime)
   // Stagger crab & jellyfish by 1 min so they alternate every 2 min each
   _lastCrabMillis  = now - 90000UL;
   _lastJellyMillis = now - 30000UL;
-  _lastMantaMillis = now;
+  // Stagger manta (every 10 min) by 5 min from shark (every 20 min) so they naturally stay 5 min apart
+  _lastMantaMillis = now - 5UL * 60000UL;
   _lastSharkMillis = now;
   _lastLargeSeaMillis = now;
   _hasLargeSea = false;
@@ -215,6 +205,11 @@ inline void AquariumClockface::setFbPixel(int16_t x, int16_t y, uint16_t color)
 
 void AquariumClockface::initScene()
 {
+  // Precompute deep-ocean water gradient LUT once (rows 55..63 are always covered by sand)
+  for (int16_t y = 0; y < WATER_ROWS; ++y) {
+    _waterColors[y] = waterGradientColor(y);
+  }
+
   // Gentle undulating sand dune contour across bottom (y = 51..54) so sand sits above the time
   for (int x = 0; x < MATRIX_SIZE; ++x) {
     float wave = sinf(static_cast<float>(x) * 0.12f) * 1.2f +
@@ -555,12 +550,25 @@ void AquariumClockface::updateBoids(float dt)
   }
 }
 
+void AquariumClockface::updateSeaweed(float dt)
+{
+  const float twoPi = 2.0f * PI_F;
+  for (uint8_t i = 0; i < WEED_COUNT; ++i) {
+    _weeds[i].phase += dt * _weeds[i].speed;
+    while (_weeds[i].phase >= twoPi) {
+      _weeds[i].phase -= twoPi;
+    }
+  }
+}
+
 void AquariumClockface::updateBubbles(float dt)
 {
+  const float twoPi = 2.0f * PI_F;
   for (uint8_t i = 0; i < BUBBLE_COUNT; ++i) {
     Bubble &b = _bubbles[i];
     b.y -= b.speed * dt;
     b.wobblePhase += 3.2f * dt;
+    if (b.wobblePhase >= twoPi) b.wobblePhase -= twoPi;
     if (b.y < 2.0f) {
       b.x = randFloat(5.0f, 59.0f);
       b.y = static_cast<float>(_sandTop[static_cast<int>(b.x)]) - 1.0f;
@@ -574,6 +582,7 @@ void AquariumClockface::updateBubbles(float dt)
     if (!b.active) continue;
     b.y -= b.speed * dt;
     b.wobblePhase += 4.2f * dt;
+    if (b.wobblePhase >= twoPi) b.wobblePhase -= twoPi;
     if (b.y < 1.0f) {
       b.active = false;
     }
@@ -585,6 +594,7 @@ void AquariumClockface::updateBubbles(float dt)
     if (!b.active) continue;
     b.y -= b.speed * dt;
     b.wobblePhase += 3.8f * dt;
+    if (b.wobblePhase >= twoPi) b.wobblePhase -= twoPi;
     if (b.y < 1.0f) {
       b.active = false;
     }
@@ -596,6 +606,7 @@ void AquariumClockface::updateBubbles(float dt)
     if (!b.active) continue;
     b.y -= b.speed * dt;
     b.wobblePhase += 4.0f * dt;
+    if (b.wobblePhase >= twoPi) b.wobblePhase -= twoPi;
     if (b.y < 2.0f) {
       b.active = false;
     }
@@ -657,10 +668,8 @@ void AquariumClockface::spawnBoat(BoatType type)
   _diverBubbleSpawnTimer = 0.3f;
 }
 
-void AquariumClockface::updateBoat(float dt, int minute)
+void AquariumClockface::updateBoat(float dt)
 {
-  (void)minute;
-
   if (_boat.phase == BOAT_INACTIVE) {
     if (_diverBoatPending) {
       _diverBoatPending = false;
@@ -878,7 +887,7 @@ void AquariumClockface::updateBgEvent(float dt, unsigned long now, int hour)
   }
 
   if (_event.type == EVENT_NONE) {
-    // Enforce at least a 2-minute gap between Shark and Manta Ray in either order
+    // Enforce at least a 3-minute gap between Shark and Manta Ray in either order
     bool largeSeaClear = (!_hasLargeSea || (now - _lastLargeSeaMillis) >= LARGE_SEA_GAP_MS);
     if (_subPending) {
       _subPending = false;
@@ -987,9 +996,9 @@ void AquariumClockface::updateBgEvent(float dt, unsigned long now, int hour)
 
 void AquariumClockface::renderWaterAndSand()
 {
-  // Fill water background with dim deep-ocean gradient
-  for (int16_t y = 0; y < MATRIX_SIZE; ++y) {
-    uint16_t wCol = waterGradientColor(y);
+  // Fill water background from precomputed gradient LUT (rows 55..63 are covered by sand)
+  for (int16_t y = 0; y < WATER_ROWS; ++y) {
+    uint16_t wCol = _waterColors[y];
     int row = y * MATRIX_SIZE;
     for (int16_t x = 0; x < MATRIX_SIZE; ++x) {
       _fb[row + x] = wCol;
@@ -1028,7 +1037,7 @@ void AquariumClockface::renderSeaweed()
     int16_t baseY = _sandTop[w.baseX];
     for (uint8_t seg = 0; seg < w.height; ++seg) {
       float frac = static_cast<float>(seg) / static_cast<float>(w.height);
-      float sway = sinf(_animTime * w.speed + w.phase - static_cast<float>(seg) * 0.28f) * (2.6f * frac);
+      float sway = sinf(w.phase - static_cast<float>(seg) * 0.28f) * (2.6f * frac);
       int16_t x = w.baseX + static_cast<int16_t>(roundf(sway));
       int16_t y = baseY - static_cast<int16_t>(seg);
       uint16_t col = (seg >= w.height - 3) ? w.tipColor : w.color;
@@ -1192,196 +1201,205 @@ void AquariumClockface::renderBoat()
   int16_t bob = (sinf(_boat.animPhase * 2.5f) > 0.4f) ? 1 : 0;
 
   if (_boat.type == BOAT_TYPE_DIVER) {
-    // --- Vintage Deep-Sea Diver & Lifeline Rope ---
-    bool diverInWater = (_boat.phase >= DIVER_DESCEND && _boat.phase <= DIVER_ASCEND);
-    if (diverInWater) {
-      int16_t winchX = cx + d * 4;
-      int16_t winchY = 3 + bob;
-      int16_t dxPos = static_cast<int16_t>(roundf(_boat.diverX));
-      int16_t footY = static_cast<int16_t>(roundf(_boat.diverY));
-      int8_t dd = _boat.diverDir;
+    renderDiveBoat(cx, d, bob);
+  } else {
+    renderFishingBoat(cx, d, bob);
+  }
+}
 
-      // Two distinct downward tugs during DIVER_TUG_ROPE (t in 0..1.6s)
-      bool tugging = false;
-      if (_boat.phase == DIVER_TUG_ROPE) {
-        float elapsed = 1.6f - _boat.timer;
-        tugging = (elapsed >= 0.2f && elapsed <= 0.55f) ||
-                  (elapsed >= 0.9f && elapsed <= 1.25f);
-      }
-      int16_t tugPull = tugging ? 1 : 0;
+void AquariumClockface::renderDiveBoat(int16_t cx, int8_t d, int16_t bob)
+{
+  // --- Vintage Deep-Sea Diver & Lifeline Rope ---
+  bool diverInWater = (_boat.phase >= DIVER_DESCEND && _boat.phase <= DIVER_ASCEND);
+  if (diverInWater) {
+    int16_t winchX = cx + d * 4;
+    int16_t winchY = 3 + bob;
+    int16_t dxPos = static_cast<int16_t>(roundf(_boat.diverX));
+    int16_t footY = static_cast<int16_t>(roundf(_boat.diverY));
+    int8_t dd = _boat.diverDir;
 
-      // Draw lifeline rope from boat winch (winchX, winchY) to diver's top helmet (dxPos, footY - 11)
-      int16_t ropeEndX = dxPos;
-      int16_t ropeEndY = footY - 11;
-      if (ropeEndY > winchY) {
-        int16_t steps = ropeEndY - winchY;
-        if (abs(ropeEndX - winchX) > steps) steps = abs(ropeEndX - winchX);
-        if (steps < 1) steps = 1;
-        // Slack catenary sag when diver walks away from the drop point
-        float horizDist = fabsf(static_cast<float>(ropeEndX - winchX));
-        for (int16_t s = 0; s <= steps; ++s) {
-          float t = static_cast<float>(s) / static_cast<float>(steps);
-          float rx = static_cast<float>(winchX) + static_cast<float>(ropeEndX - winchX) * t;
-          float ry = static_cast<float>(winchY) + static_cast<float>(ropeEndY - winchY) * t;
-          // Gentle sag in middle of rope when slack, or tiny tug ripple when tugging
-          if (horizDist > 1.5f) {
-            ry += sinf(t * PI_F) * (horizDist * 0.25f);
-          } else if (tugging) {
-            rx += sinf(t * PI_F * 3.0f) * 0.8f;
-          }
-          setFbPixel(static_cast<int16_t>(roundf(rx)),
-                     static_cast<int16_t>(roundf(ry)),
-                     (s & 1) ? COLOR_ROPE : COLOR_ROPE_DARK);
+    // Two distinct downward tugs during DIVER_TUG_ROPE (t in 0..1.6s)
+    bool tugging = false;
+    if (_boat.phase == DIVER_TUG_ROPE) {
+      float elapsed = 1.6f - _boat.timer;
+      tugging = (elapsed >= 0.2f && elapsed <= 0.55f) ||
+                (elapsed >= 0.9f && elapsed <= 1.25f);
+    }
+    int16_t tugPull = tugging ? 1 : 0;
+
+    // Draw lifeline rope from boat winch (winchX, winchY) to diver's top helmet (dxPos, footY - 11)
+    int16_t ropeEndX = dxPos;
+    int16_t ropeEndY = footY - 11;
+    if (ropeEndY > winchY) {
+      int16_t steps = ropeEndY - winchY;
+      if (abs(ropeEndX - winchX) > steps) steps = abs(ropeEndX - winchX);
+      if (steps < 1) steps = 1;
+      // Slack catenary sag when diver walks away from the drop point
+      float horizDist = fabsf(static_cast<float>(ropeEndX - winchX));
+      for (int16_t s = 0; s <= steps; ++s) {
+        float t = static_cast<float>(s) / static_cast<float>(steps);
+        float rx = static_cast<float>(winchX) + static_cast<float>(ropeEndX - winchX) * t;
+        float ry = static_cast<float>(winchY) + static_cast<float>(ropeEndY - winchY) * t;
+        // Gentle sag in middle of rope when slack, or tiny tug ripple when tugging
+        if (horizDist > 1.5f) {
+          ry += sinf(t * PI_F) * (horizDist * 0.25f);
+        } else if (tugging) {
+          rx += sinf(t * PI_F * 3.0f) * 0.8f;
         }
-      }
-
-      // Helper to clip diver cleanly below the boat waterline during descent/ascent
-      auto setDiverPx = [this, winchY](int16_t px, int16_t py, uint16_t col) {
-        if (py >= winchY) {
-          setFbPixel(px, py, col);
-        }
-      };
-
-      bool walking = (_boat.phase == DIVER_WALK_TO_CHEST || _boat.phase == DIVER_WALK_BACK);
-      bool kicking = (_boat.phase == DIVER_ASCEND);
-      bool inspecting = (_boat.phase == DIVER_INSPECT_CHEST);
-      uint8_t stepFrame = walking ? static_cast<uint8_t>(static_cast<uint32_t>(_boat.animPhase * 4.5f) & 3U) : 0;
-      int16_t walkBob = (walking && (stepFrame == 1 || stepFrame == 3)) ? -1 : 0;
-      int16_t by = footY + walkBob;
-
-      // --- Weighted Lead Boots & Legs (y = footY-3 .. footY) ---
-      if (kicking) {
-        // Playful alternating leg kick while being hoisted back up to the boat!
-        bool kickA = (static_cast<int>(_boat.animPhase * 12.0f) & 1) != 0;
-        int16_t fKick = kickA ? -1 : 1;
-        int16_t bKick = -fKick;
-        // Front leg
-        setDiverPx(dxPos + dd * 1,         footY - 3,         COLOR_SUIT_CANVAS);
-        setDiverPx(dxPos + dd * (1 + (kickA ? 1 : 0)), footY - 2 + fKick, COLOR_SUIT_CANVAS);
-        setDiverPx(dxPos + dd * (1 + (kickA ? 1 : 0)), footY - 1 + fKick, COLOR_BOOT_LEAD);
-        setDiverPx(dxPos + dd * (2 + (kickA ? 1 : 0)), footY - 1 + fKick, COLOR_HELMET_BRASS);
-        // Back leg
-        setDiverPx(dxPos - dd * 1,         footY - 3,         COLOR_SUIT_SHADE);
-        setDiverPx(dxPos - dd * (1 + (kickA ? 0 : 1)), footY - 2 + bKick, COLOR_SUIT_SHADE);
-        setDiverPx(dxPos - dd * (1 + (kickA ? 0 : 1)), footY - 1 + bKick, COLOR_BOOT_LEAD);
-      } else if (walking && (stepFrame == 0 || stepFrame == 2)) {
-        int8_t stride = (stepFrame == 0) ? 1 : -1;
-        // Striding weighted boots
-        setDiverPx(dxPos + dd * stride,     footY - 3, COLOR_SUIT_CANVAS);
-        setDiverPx(dxPos + dd * stride * 2, footY - 2, COLOR_SUIT_CANVAS);
-        setDiverPx(dxPos + dd * stride * 2, footY - 1, COLOR_BOOT_LEAD);
-        setDiverPx(dxPos + dd * stride * 2, footY,     COLOR_BOOT_LEAD);
-        setDiverPx(dxPos + dd * (stride * 2 + 1), footY, COLOR_HELMET_BRASS);
-
-        setDiverPx(dxPos - dd * stride,     footY - 3, COLOR_SUIT_SHADE);
-        setDiverPx(dxPos - dd * stride,     footY - 2, COLOR_SUIT_SHADE);
-        setDiverPx(dxPos - dd * stride * 2, footY - 1, COLOR_BOOT_LEAD);
-        setDiverPx(dxPos - dd * stride * 2, footY,     COLOR_BOOT_LEAD);
-      } else {
-        // Standing / descending / inspecting / tugging stance
-        setDiverPx(dxPos + dd * 1, footY - 3, COLOR_SUIT_CANVAS);
-        setDiverPx(dxPos + dd * 1, footY - 2, COLOR_SUIT_CANVAS);
-        setDiverPx(dxPos + dd * 1, footY - 1, COLOR_BOOT_LEAD);
-        setDiverPx(dxPos + dd * 1, footY,     COLOR_BOOT_LEAD);
-        setDiverPx(dxPos + dd * 2, footY,     COLOR_HELMET_BRASS);
-
-        setDiverPx(dxPos - dd * 1, footY - 3, COLOR_SUIT_SHADE);
-        setDiverPx(dxPos - dd * 1, footY - 2, COLOR_SUIT_SHADE);
-        setDiverPx(dxPos - dd * 1, footY - 1, COLOR_BOOT_LEAD);
-        setDiverPx(dxPos - dd * 1, footY,     COLOR_BOOT_LEAD);
-      }
-
-      // --- Bulky Canvas Suit Torso & Weighted Belt (y = by-7 .. by-4) ---
-      for (int16_t dy = -7; dy <= -5; ++dy) {
-        setDiverPx(dxPos - dd * 1, by + dy, COLOR_SUIT_SHADE);
-        setDiverPx(dxPos,          by + dy, COLOR_SUIT_CANVAS);
-        setDiverPx(dxPos + dd * 1, by + dy, COLOR_SUIT_CANVAS);
-      }
-      // Heavy weight belt + brass buckle
-      setDiverPx(dxPos - dd * 1, by - 4, COLOR_SUIT_BELT);
-      setDiverPx(dxPos,          by - 4, COLOR_HELMET_BRASS);
-      setDiverPx(dxPos + dd * 1, by - 4, COLOR_SUIT_BELT);
-
-      // --- Canvas Arms (pose matches current action!) ---
-      if (_boat.phase == DIVER_TUG_ROPE) {
-        // Both arms raised gripping the lifeline rope above his helmet, pulling down on each tug!
-        setDiverPx(dxPos + dd * 2, by - 7 + tugPull, COLOR_SUIT_CANVAS);
-        setDiverPx(dxPos + dd * 2, by - 8 + tugPull, COLOR_SUIT_CANVAS);
-        setDiverPx(dxPos + dd * 1, by - 10 + tugPull, COLOR_SUIT_CANVAS);
-        setDiverPx(dxPos,          by - 12 + tugPull, COLOR_SUIT_CANVAS); // Hand clutching rope
-        setDiverPx(dxPos - dd * 2, by - 7 + tugPull, COLOR_SUIT_SHADE);
-        setDiverPx(dxPos - dd * 2, by - 8 + tugPull, COLOR_SUIT_SHADE);
-      } else if (inspecting) {
-        // Reaching forward toward the open glowing treasure chest!
-        setDiverPx(dxPos + dd * 2, by - 6, COLOR_SUIT_CANVAS);
-        setDiverPx(dxPos + dd * 3, by - 6, COLOR_SUIT_CANVAS);
-        setDiverPx(dxPos - dd * 2, by - 6, COLOR_SUIT_SHADE);
-        setDiverPx(dxPos - dd * 2, by - 5, COLOR_SUIT_SHADE);
-      } else {
-        int16_t armSwing = (walking && stepFrame == 2) ? -1 : 0;
-        setDiverPx(dxPos + dd * 2, by - 6 + armSwing, COLOR_SUIT_CANVAS);
-        setDiverPx(dxPos + dd * 2, by - 5 + armSwing, COLOR_SUIT_CANVAS);
-        setDiverPx(dxPos - dd * 2, by - 6 - armSwing, COLOR_SUIT_SHADE);
-        setDiverPx(dxPos - dd * 2, by - 5 - armSwing, COLOR_SUIT_SHADE);
-      }
-
-      // --- Iconic Round Brass Diving Helmet + Glowing Faceplate (y = by-11 .. by-8) ---
-      // Brass shoulder corselet collar
-      setDiverPx(dxPos - dd * 1, by - 8, COLOR_HELMET_SHADE);
-      setDiverPx(dxPos,          by - 8, COLOR_HELMET_BRASS);
-      setDiverPx(dxPos + dd * 1, by - 8, COLOR_HELMET_BRASS);
-      // Round brass dome
-      setDiverPx(dxPos - dd * 1, by - 11, COLOR_HELMET_BRASS);
-      setDiverPx(dxPos,          by - 11, COLOR_HELMET_SHINE);
-      setDiverPx(dxPos + dd * 1, by - 11, COLOR_HELMET_BRASS);
-      setDiverPx(dxPos - dd * 1, by - 10, COLOR_HELMET_SHADE);
-      setDiverPx(dxPos,          by - 10, COLOR_HELMET_BRASS);
-      setDiverPx(dxPos + dd * 1, by - 10, COLOR_HELMET_GLASS); // Aqua glass viewport
-      setDiverPx(dxPos + dd * 2, by - 10, COLOR_HELMET_GLASS);
-      setDiverPx(dxPos - dd * 1, by - 9,  COLOR_HELMET_SHADE);
-      setDiverPx(dxPos,          by - 9,  COLOR_HELMET_BRASS);
-      setDiverPx(dxPos + dd * 1, by - 9,  COLOR_HELMET_GLASS);
-      setDiverPx(dxPos + dd * 2, by - 9,  COLOR_HELMET_BRASS);
-    }
-
-    // --- Heavy Navy & Safety-Yellow Salvage Dive Boat Hull (distinct from fishing boat!) ---
-    for (int16_t dx = -12; dx <= 12; ++dx) {
-      uint16_t col = (dx == 12) ? COLOR_BOAT_WAKE : COLOR_DIVE_TRIM;
-      setFbPixel(cx + d * dx, bob, col);
-    }
-    if (bob > 0) {
-      for (int16_t dx = -12; dx <= 11; ++dx) {
-        setFbPixel(cx + d * dx, 0, COLOR_DIVE_TRIM);
+        setFbPixel(static_cast<int16_t>(roundf(rx)),
+                   static_cast<int16_t>(roundf(ry)),
+                   (s & 1) ? COLOR_ROPE : COLOR_ROPE_DARK);
       }
     }
-    // Navy steel hull with light rivet accents + davit pulley at drop point (dx = +4)
-    for (int16_t dx = -11; dx <= 11; ++dx) {
-      uint16_t col = COLOR_DIVE_HULL;
-      if (dx == -11 || dx == 11) col = COLOR_DIVE_KEEL;
-      else if ((dx & 3) == 0) col = COLOR_DIVE_RIVET;
-      setFbPixel(cx + d * dx, 1 + bob, col);
-    }
-    for (int16_t dx = -10; dx <= 10; ++dx) {
-      setFbPixel(cx + d * dx, 2 + bob, (dx <= -9 || dx >= 9) ? COLOR_DIVE_DARK : COLOR_DIVE_KEEL);
-    }
-    // Flat heavy workboat keel + bronze propeller/rudder + winch pulley block at dx = +4
-    for (int16_t dx = -8; dx <= 8; ++dx) {
-      setFbPixel(cx + d * dx, 3 + bob, COLOR_DIVE_DARK);
-    }
-    setFbPixel(cx + d * 4, 2 + bob, COLOR_DIVE_RIVET); // Winch pulley mount
-    setFbPixel(cx - d * 10, 2 + bob, COLOR_HELMET_BRASS);
-    setFbPixel(cx - d * 10, 3 + bob, COLOR_HELMET_BRASS);
 
-    if (_boat.phase == BOAT_ENTERING || _boat.phase == BOAT_LEAVING) {
-      bool wakeTick = (static_cast<int>(_boat.animPhase * 10.0f) & 1) != 0;
-      setFbPixel(cx - d * 13, 0, COLOR_BOAT_WAKE);
-      setFbPixel(cx - d * (14 + (wakeTick ? 1 : 0)), 0, COLOR_BOAT_WAKE);
-      setFbPixel(cx - d * (16 + (wakeTick ? 0 : 1)), 0, COLOR_BUBBLE);
-      setFbPixel(cx + d * 13, 0, COLOR_BOAT_WAKE);
+    // Helper to clip diver cleanly below the boat waterline during descent/ascent
+    auto setDiverPx = [this, winchY](int16_t px, int16_t py, uint16_t col) {
+      if (py >= winchY) {
+        setFbPixel(px, py, col);
+      }
+    };
+
+    bool walking = (_boat.phase == DIVER_WALK_TO_CHEST || _boat.phase == DIVER_WALK_BACK);
+    bool kicking = (_boat.phase == DIVER_ASCEND);
+    bool inspecting = (_boat.phase == DIVER_INSPECT_CHEST);
+    uint8_t stepFrame = walking ? static_cast<uint8_t>(static_cast<uint32_t>(_boat.animPhase * 4.5f) & 3U) : 0;
+    int16_t walkBob = (walking && (stepFrame == 1 || stepFrame == 3)) ? -1 : 0;
+    int16_t by = footY + walkBob;
+
+    // --- Weighted Lead Boots & Legs (y = footY-3 .. footY) ---
+    if (kicking) {
+      // Playful alternating leg kick while being hoisted back up to the boat!
+      bool kickA = (static_cast<int>(_boat.animPhase * 12.0f) & 1) != 0;
+      int16_t fKick = kickA ? -1 : 1;
+      int16_t bKick = -fKick;
+      // Front leg
+      setDiverPx(dxPos + dd * 1,         footY - 3,         COLOR_SUIT_CANVAS);
+      setDiverPx(dxPos + dd * (1 + (kickA ? 1 : 0)), footY - 2 + fKick, COLOR_SUIT_CANVAS);
+      setDiverPx(dxPos + dd * (1 + (kickA ? 1 : 0)), footY - 1 + fKick, COLOR_BOOT_LEAD);
+      setDiverPx(dxPos + dd * (2 + (kickA ? 1 : 0)), footY - 1 + fKick, COLOR_HELMET_BRASS);
+      // Back leg
+      setDiverPx(dxPos - dd * 1,         footY - 3,         COLOR_SUIT_SHADE);
+      setDiverPx(dxPos - dd * (1 + (kickA ? 0 : 1)), footY - 2 + bKick, COLOR_SUIT_SHADE);
+      setDiverPx(dxPos - dd * (1 + (kickA ? 0 : 1)), footY - 1 + bKick, COLOR_BOOT_LEAD);
+    } else if (walking && (stepFrame == 0 || stepFrame == 2)) {
+      int8_t stride = (stepFrame == 0) ? 1 : -1;
+      // Striding weighted boots
+      setDiverPx(dxPos + dd * stride,     footY - 3, COLOR_SUIT_CANVAS);
+      setDiverPx(dxPos + dd * stride * 2, footY - 2, COLOR_SUIT_CANVAS);
+      setDiverPx(dxPos + dd * stride * 2, footY - 1, COLOR_BOOT_LEAD);
+      setDiverPx(dxPos + dd * stride * 2, footY,     COLOR_BOOT_LEAD);
+      setDiverPx(dxPos + dd * (stride * 2 + 1), footY, COLOR_HELMET_BRASS);
+
+      setDiverPx(dxPos - dd * stride,     footY - 3, COLOR_SUIT_SHADE);
+      setDiverPx(dxPos - dd * stride,     footY - 2, COLOR_SUIT_SHADE);
+      setDiverPx(dxPos - dd * stride * 2, footY - 1, COLOR_BOOT_LEAD);
+      setDiverPx(dxPos - dd * stride * 2, footY,     COLOR_BOOT_LEAD);
+    } else {
+      // Standing / descending / inspecting / tugging stance
+      setDiverPx(dxPos + dd * 1, footY - 3, COLOR_SUIT_CANVAS);
+      setDiverPx(dxPos + dd * 1, footY - 2, COLOR_SUIT_CANVAS);
+      setDiverPx(dxPos + dd * 1, footY - 1, COLOR_BOOT_LEAD);
+      setDiverPx(dxPos + dd * 1, footY,     COLOR_BOOT_LEAD);
+      setDiverPx(dxPos + dd * 2, footY,     COLOR_HELMET_BRASS);
+
+      setDiverPx(dxPos - dd * 1, footY - 3, COLOR_SUIT_SHADE);
+      setDiverPx(dxPos - dd * 1, footY - 2, COLOR_SUIT_SHADE);
+      setDiverPx(dxPos - dd * 1, footY - 1, COLOR_BOOT_LEAD);
+      setDiverPx(dxPos - dd * 1, footY,     COLOR_BOOT_LEAD);
     }
-    return;
+
+    // --- Bulky Canvas Suit Torso & Weighted Belt (y = by-7 .. by-4) ---
+    for (int16_t dy = -7; dy <= -5; ++dy) {
+      setDiverPx(dxPos - dd * 1, by + dy, COLOR_SUIT_SHADE);
+      setDiverPx(dxPos,          by + dy, COLOR_SUIT_CANVAS);
+      setDiverPx(dxPos + dd * 1, by + dy, COLOR_SUIT_CANVAS);
+    }
+    // Heavy weight belt + brass buckle
+    setDiverPx(dxPos - dd * 1, by - 4, COLOR_SUIT_BELT);
+    setDiverPx(dxPos,          by - 4, COLOR_HELMET_BRASS);
+    setDiverPx(dxPos + dd * 1, by - 4, COLOR_SUIT_BELT);
+
+    // --- Canvas Arms (pose matches current action!) ---
+    if (_boat.phase == DIVER_TUG_ROPE) {
+      // Both arms raised gripping the lifeline rope above his helmet, pulling down on each tug!
+      setDiverPx(dxPos + dd * 2, by - 7 + tugPull, COLOR_SUIT_CANVAS);
+      setDiverPx(dxPos + dd * 2, by - 8 + tugPull, COLOR_SUIT_CANVAS);
+      setDiverPx(dxPos + dd * 1, by - 10 + tugPull, COLOR_SUIT_CANVAS);
+      setDiverPx(dxPos,          by - 12 + tugPull, COLOR_SUIT_CANVAS); // Hand clutching rope
+      setDiverPx(dxPos - dd * 2, by - 7 + tugPull, COLOR_SUIT_SHADE);
+      setDiverPx(dxPos - dd * 2, by - 8 + tugPull, COLOR_SUIT_SHADE);
+    } else if (inspecting) {
+      // Reaching forward toward the open glowing treasure chest!
+      setDiverPx(dxPos + dd * 2, by - 6, COLOR_SUIT_CANVAS);
+      setDiverPx(dxPos + dd * 3, by - 6, COLOR_SUIT_CANVAS);
+      setDiverPx(dxPos - dd * 2, by - 6, COLOR_SUIT_SHADE);
+      setDiverPx(dxPos - dd * 2, by - 5, COLOR_SUIT_SHADE);
+    } else {
+      int16_t armSwing = (walking && stepFrame == 2) ? -1 : 0;
+      setDiverPx(dxPos + dd * 2, by - 6 + armSwing, COLOR_SUIT_CANVAS);
+      setDiverPx(dxPos + dd * 2, by - 5 + armSwing, COLOR_SUIT_CANVAS);
+      setDiverPx(dxPos - dd * 2, by - 6 - armSwing, COLOR_SUIT_SHADE);
+      setDiverPx(dxPos - dd * 2, by - 5 - armSwing, COLOR_SUIT_SHADE);
+    }
+
+    // --- Iconic Round Brass Diving Helmet + Glowing Faceplate (y = by-11 .. by-8) ---
+    // Brass shoulder corselet collar
+    setDiverPx(dxPos - dd * 1, by - 8, COLOR_HELMET_SHADE);
+    setDiverPx(dxPos,          by - 8, COLOR_HELMET_BRASS);
+    setDiverPx(dxPos + dd * 1, by - 8, COLOR_HELMET_BRASS);
+    // Round brass dome
+    setDiverPx(dxPos - dd * 1, by - 11, COLOR_HELMET_BRASS);
+    setDiverPx(dxPos,          by - 11, COLOR_HELMET_SHINE);
+    setDiverPx(dxPos + dd * 1, by - 11, COLOR_HELMET_BRASS);
+    setDiverPx(dxPos - dd * 1, by - 10, COLOR_HELMET_SHADE);
+    setDiverPx(dxPos,          by - 10, COLOR_HELMET_BRASS);
+    setDiverPx(dxPos + dd * 1, by - 10, COLOR_HELMET_GLASS); // Aqua glass viewport
+    setDiverPx(dxPos + dd * 2, by - 10, COLOR_HELMET_GLASS);
+    setDiverPx(dxPos - dd * 1, by - 9,  COLOR_HELMET_SHADE);
+    setDiverPx(dxPos,          by - 9,  COLOR_HELMET_BRASS);
+    setDiverPx(dxPos + dd * 1, by - 9,  COLOR_HELMET_GLASS);
+    setDiverPx(dxPos + dd * 2, by - 9,  COLOR_HELMET_BRASS);
   }
 
+  // --- Heavy Navy & Safety-Yellow Salvage Dive Boat Hull (distinct from fishing boat!) ---
+  for (int16_t dx = -12; dx <= 12; ++dx) {
+    uint16_t col = (dx == 12) ? COLOR_BOAT_WAKE : COLOR_DIVE_TRIM;
+    setFbPixel(cx + d * dx, bob, col);
+  }
+  if (bob > 0) {
+    for (int16_t dx = -12; dx <= 11; ++dx) {
+      setFbPixel(cx + d * dx, 0, COLOR_DIVE_TRIM);
+    }
+  }
+  // Navy steel hull with light rivet accents + davit pulley at drop point (dx = +4)
+  for (int16_t dx = -11; dx <= 11; ++dx) {
+    uint16_t col = COLOR_DIVE_HULL;
+    if (dx == -11 || dx == 11) col = COLOR_DIVE_KEEL;
+    else if ((dx & 3) == 0) col = COLOR_DIVE_RIVET;
+    setFbPixel(cx + d * dx, 1 + bob, col);
+  }
+  for (int16_t dx = -10; dx <= 10; ++dx) {
+    setFbPixel(cx + d * dx, 2 + bob, (dx <= -9 || dx >= 9) ? COLOR_DIVE_DARK : COLOR_DIVE_KEEL);
+  }
+  // Flat heavy workboat keel + bronze propeller/rudder + winch pulley block at dx = +4
+  for (int16_t dx = -8; dx <= 8; ++dx) {
+    setFbPixel(cx + d * dx, 3 + bob, COLOR_DIVE_DARK);
+  }
+  setFbPixel(cx + d * 4, 2 + bob, COLOR_DIVE_RIVET); // Winch pulley mount
+  setFbPixel(cx - d * 10, 2 + bob, COLOR_HELMET_BRASS);
+  setFbPixel(cx - d * 10, 3 + bob, COLOR_HELMET_BRASS);
+
+  if (_boat.phase == BOAT_ENTERING || _boat.phase == BOAT_LEAVING) {
+    bool wakeTick = (static_cast<int>(_boat.animPhase * 10.0f) & 1) != 0;
+    setFbPixel(cx - d * 13, 0, COLOR_BOAT_WAKE);
+    setFbPixel(cx - d * (14 + (wakeTick ? 1 : 0)), 0, COLOR_BOAT_WAKE);
+    setFbPixel(cx - d * (16 + (wakeTick ? 0 : 1)), 0, COLOR_BUBBLE);
+    setFbPixel(cx + d * 13, 0, COLOR_BOAT_WAKE);
+  }
+}
+
+void AquariumClockface::renderFishingBoat(int16_t cx, int8_t d, int16_t bob)
+{
   // --- Fishing Line, Silver Hook & Wiggling Bait (drawn below fishing boat hull) ---
   if (_boat.phase == BOAT_DROPPING || _boat.phase == BOAT_FISHING || _boat.phase == BOAT_REELING) {
     int16_t topX = cx + d * 4;
@@ -1651,105 +1669,29 @@ void AquariumClockface::renderBgEvent()
   }
 }
 
-void AquariumClockface::renderTime(const TimeSnapshot &snap)
-{
-  int h12 = snap.hour % 12;
-  if (h12 == 0) h12 = 12;
-  int minute = snap.minute;
-  bool isAM = snap.isAM;
-
-  // Tight black pill behind the time (shifted 1px up & 1px right)
-  int16_t boxRight = (h12 >= 10) ? 30 : 26;
-  for (int16_t py = 55; py <= 61; ++py) {
-    for (int16_t px = 2; px <= boxRight; ++px) {
-      setFbPixel(px, py, COLOR_TIME_BG);
-    }
-  }
-
-  auto drawDigit = [this](uint8_t d, int16_t x, int16_t y, uint16_t col) {
-    if (d > 9) return;
-    for (uint8_t r = 0; r < 5; ++r) {
-      for (uint8_t c = 0; c < 3; ++c) {
-        if (DIGITS_3X5[d][r] & (0x4 >> c)) {
-          setFbPixel(x + c, y + r, col);
-        }
-      }
-    }
-  };
-
-  int16_t x = 3;
-  const int16_t y = 56;
-  if (h12 >= 10) {
-    drawDigit(static_cast<uint8_t>(h12 / 10), x, y, COLOR_TIME_FG);
-    x += 4;
-  }
-  drawDigit(static_cast<uint8_t>(h12 % 10), x, y, COLOR_TIME_FG);
-  x += 4;
-  setFbPixel(x, y + 1, COLOR_TIME_FG);
-  setFbPixel(x, y + 3, COLOR_TIME_FG);
-  x += 2;
-  drawDigit(static_cast<uint8_t>(minute / 10), x, y, COLOR_TIME_FG);
-  x += 4;
-  drawDigit(static_cast<uint8_t>(minute % 10), x, y, COLOR_TIME_FG);
-  x += 5;
-
-  // 7x5 AM/PM
-  if (isAM) {
-    setFbPixel(x + 1, y,     COLOR_TIME_AMPM);
-    setFbPixel(x,     y + 1, COLOR_TIME_AMPM); setFbPixel(x + 2, y + 1, COLOR_TIME_AMPM);
-    setFbPixel(x,     y + 2, COLOR_TIME_AMPM); setFbPixel(x + 1, y + 2, COLOR_TIME_AMPM); setFbPixel(x + 2, y + 2, COLOR_TIME_AMPM);
-    setFbPixel(x,     y + 3, COLOR_TIME_AMPM); setFbPixel(x + 2, y + 3, COLOR_TIME_AMPM);
-    setFbPixel(x,     y + 4, COLOR_TIME_AMPM); setFbPixel(x + 2, y + 4, COLOR_TIME_AMPM);
-  } else {
-    setFbPixel(x,     y,     COLOR_TIME_AMPM); setFbPixel(x + 1, y,     COLOR_TIME_AMPM);
-    setFbPixel(x,     y + 1, COLOR_TIME_AMPM); setFbPixel(x + 2, y + 1, COLOR_TIME_AMPM);
-    setFbPixel(x,     y + 2, COLOR_TIME_AMPM); setFbPixel(x + 1, y + 2, COLOR_TIME_AMPM);
-    setFbPixel(x,     y + 3, COLOR_TIME_AMPM);
-    setFbPixel(x,     y + 4, COLOR_TIME_AMPM);
-  }
-  int16_t mx = x + 4;
-  setFbPixel(mx,     y,     COLOR_TIME_AMPM); setFbPixel(mx + 2, y,     COLOR_TIME_AMPM);
-  setFbPixel(mx,     y + 1, COLOR_TIME_AMPM); setFbPixel(mx + 1, y + 1, COLOR_TIME_AMPM); setFbPixel(mx + 2, y + 1, COLOR_TIME_AMPM);
-  setFbPixel(mx,     y + 2, COLOR_TIME_AMPM); setFbPixel(mx + 2, y + 2, COLOR_TIME_AMPM);
-  setFbPixel(mx,     y + 3, COLOR_TIME_AMPM); setFbPixel(mx + 2, y + 3, COLOR_TIME_AMPM);
-  setFbPixel(mx,     y + 4, COLOR_TIME_AMPM); setFbPixel(mx + 2, y + 4, COLOR_TIME_AMPM);
-}
-
-void AquariumClockface::flushFramebuffer()
-{
-  for (int16_t y = 0; y < MATRIX_SIZE; ++y) {
-    int row = y * MATRIX_SIZE;
-    for (int16_t x = 0; x < MATRIX_SIZE; ++x) {
-      int idx = row + x;
-      uint16_t col = _fb[idx];
-      if (_forceFullFlush || col != _prevFb[idx]) {
-        _display->drawPixel(x, y, col);
-        _prevFb[idx] = col;
-      }
-    }
-  }
-  _forceFullFlush = false;
-}
-
 void AquariumClockface::update()
 {
   if (!_display || !_dateTime || !_fb || !_prevFb) return;
 
   unsigned long now = millis();
-  if (_lastFrameMillis != 0 && (now - _lastFrameMillis) < FRAME_INTERVAL_MS) {
+  if (_hasLastFrame && (now - _lastFrameMillis) < FRAME_INTERVAL_MS) {
     return;
   }
-  float dt = (_lastFrameMillis == 0)
+  float dt = (!_hasLastFrame)
              ? (static_cast<float>(FRAME_INTERVAL_MS) / 1000.0f)
              : static_cast<float>(now - _lastFrameMillis) / 1000.0f;
   if (dt > 0.1f) dt = 0.1f;
   _lastFrameMillis = now;
+  _hasLastFrame = true;
   _animTime += dt;
+  // Wrap at 64.0s (exact multiple of 0.4s tail wag & 0.25s chest sparkle) to prevent float drift
+  if (_animTime >= 64.0f) _animTime -= 64.0f;
 
   TimeSnapshot snap = _dateTime->snapshot();
 
+  updateSeaweed(dt);
   updateChest(dt, snap.hour, snap.minute);
-  updateBoat(dt, snap.minute);
+  updateBoat(dt);
   updateBoids(dt);
   updateBubbles(dt);
   updateBgEvent(dt, now, snap.hour);
@@ -1761,7 +1703,10 @@ void AquariumClockface::update()
   renderBgEvent();
   renderBoat();
   renderFish();
-  renderTime(snap);
+  drawFbCompactTimePill(_fb, MATRIX_SIZE, MATRIX_SIZE,
+                        snap.hour, snap.minute, snap.isAM,
+                        55, COLOR_TIME_BG, COLOR_TIME_FG);
 
-  flushFramebuffer();
+  flushFbDiff(_display, _fb, _prevFb, MATRIX_SIZE, MATRIX_SIZE, _forceFullFlush);
+  _forceFullFlush = false;
 }

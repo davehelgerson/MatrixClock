@@ -156,7 +156,6 @@ class HauntedHouseClockface : public IClockface {
       float timer = 0.0f;
       float cawTimer = 0.0f;
       int8_t dir = 1;
-      uint8_t nextIndex = 0;
     };
 
     // --- Yard Cameos: Goblin, Grave-Rising Zombie, Trick-or-Treaters, Hellhound ---
@@ -179,7 +178,6 @@ class HauntedHouseClockface : public IClockface {
       float progress = 0.0f; // Rise height for zombie or leap arc t for hellhound
       int8_t dir = 1;
       int16_t graveX = 44;
-      uint8_t nextIndex = 0;
     };
 
     // --- House Facade Cameos: Giant Crawling Spider & 3-Window Morphing Giant Eye ---
@@ -221,7 +219,6 @@ class HauntedHouseClockface : public IClockface {
       float targetLookY = 0.0f;
       float gazeTimer = 0.0f;
       float blinkTimer = 0.0f;
-      uint8_t nextIndex = 0;
     };
 
     struct Ghost {
@@ -324,8 +321,6 @@ class HauntedHouseClockface : public IClockface {
     void renderYardEvent();
     void renderSkeleton();
     void renderMist();
-    void renderTime(const TimeSnapshot &snap);
-    void flushFramebuffer();
 
     void drawWindow(int16_t x, int16_t y, int16_t w, int16_t h, bool arched,
                     bool hasCrossMuntin, const WindowState &ws);
@@ -342,6 +337,9 @@ class HauntedHouseClockface : public IClockface {
 
   public:
     HauntedHouseClockface(Adafruit_GFX *display);
+    ~HauntedHouseClockface() override;
+    HauntedHouseClockface(const HauntedHouseClockface &) = delete;
+    HauntedHouseClockface &operator=(const HauntedHouseClockface &) = delete;
     void setup(CWDateTime *dateTime) override;
     void update() override;
     void teardown() override;

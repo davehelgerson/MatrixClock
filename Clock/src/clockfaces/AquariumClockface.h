@@ -8,15 +8,19 @@
 /**
  * 64x64 Aquarium Clockface.
  *
- * Features a sunlit-to-deep water tank, textured sandy bottom, swaying seaweed,
- * rising bubbles, schooling tropical fish driven by a 2D boids flocking
- * algorithm with randomized swim speeds, turning angles, and idle wandering,
- * plus randomly spawned background events (a scuttling crab or drifting
- * bioluminescent jellyfish) and a lower-left HH:MM AM/PM readout.
+ * Features a deep-ocean water gradient, textured sandy seabed with a bubbling
+ * treasure chest on minute changes, swaying seaweed, rising bubbles, schooling
+ * tropical fish driven by a 2D boids flocking algorithm with threat avoidance,
+ * periodic marine visitors (scuttling crab, glowing jellyfish, gliding manta
+ * ray, cruising shark, and hourly yellow submarine), alternating half-hourly
+ * surface boat events (fishing boat with baited line and salvage dive boat
+ * with a brass-helmet diver who inspects the chest), and a lower-left
+ * HH:MM AM/PM readout.
  */
 class AquariumClockface : public IClockface {
   private:
     static const int16_t MATRIX_SIZE        = 64;
+    static const int16_t WATER_ROWS         = 55; // Water only visible above sand (y = 0..54)
     static const uint8_t FISH_COUNT         = 5;
     static const uint8_t WEED_COUNT         = 5;
     static const uint8_t BUBBLE_COUNT       = 4;
@@ -29,7 +33,7 @@ class AquariumClockface : public IClockface {
     static const unsigned long JELLY_INTERVAL_MS = 2UL * 60000UL;
     static const unsigned long MANTA_INTERVAL_MS = 10UL * 60000UL;
     static const unsigned long SHARK_INTERVAL_MS = 20UL * 60000UL;
-    static const unsigned long LARGE_SEA_GAP_MS  = 2UL * 60000UL;
+    static const unsigned long LARGE_SEA_GAP_MS  = 3UL * 60000UL;
 
     enum BoatType : uint8_t {
       BOAT_TYPE_FISHING = 0,
@@ -131,10 +135,12 @@ class AquariumClockface : public IClockface {
     Bubble _subBubbles[SUB_BUBBLE_COUNT];
     Bubble _diverBubbles[DIVER_BUBBLE_COUNT];
     int8_t _sandTop[MATRIX_SIZE];
+    uint16_t _waterColors[WATER_ROWS];
     BgEvent _event;
     BoatEvent _boat;
 
     unsigned long _lastFrameMillis = 0;
+    bool _hasLastFrame = false;
     unsigned long _lastCrabMillis = 0;
     unsigned long _lastJellyMillis = 0;
     unsigned long _lastMantaMillis = 0;
@@ -154,10 +160,11 @@ class AquariumClockface : public IClockface {
     bool _forceFullFlush = true;
 
     void initScene();
+    void updateSeaweed(float dt);
     void updateBoids(float dt);
     void updateBubbles(float dt);
     void updateChest(float dt, int hour, int minute);
-    void updateBoat(float dt, int minute);
+    void updateBoat(float dt);
     void updateBgEvent(float dt, unsigned long now, int hour);
     void spawnBoat(BoatType type);
     void spawnCrab();
@@ -172,13 +179,16 @@ class AquariumClockface : public IClockface {
     void renderBubbles();
     void renderFish();
     void renderBoat();
+    void renderDiveBoat(int16_t cx, int8_t d, int16_t bob);
+    void renderFishingBoat(int16_t cx, int8_t d, int16_t bob);
     void renderBgEvent();
-    void renderTime(const TimeSnapshot &snap);
-    void flushFramebuffer();
     inline void setFbPixel(int16_t x, int16_t y, uint16_t color);
 
   public:
     AquariumClockface(Adafruit_GFX *display);
+    ~AquariumClockface() override;
+    AquariumClockface(const AquariumClockface &) = delete;
+    AquariumClockface &operator=(const AquariumClockface &) = delete;
     void setup(CWDateTime *dateTime) override;
     void update() override;
     void teardown() override;
