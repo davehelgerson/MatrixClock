@@ -15,6 +15,7 @@
 #include "JokeClockface.h"
 #include "HourglassClockface.h"
 #include "AquariumClockface.h"
+#include "HauntedHouseClockface.h"
 #include "WifiClockface.h"
 
 #endif
