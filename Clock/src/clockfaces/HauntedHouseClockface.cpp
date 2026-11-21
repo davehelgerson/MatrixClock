@@ -170,7 +170,7 @@ const uint16_t COLOR_HOWL_WAVE     = rgb565(185, 222, 250);
 const uint16_t COLOR_TIME_BG       = 0x0000;
 const uint16_t COLOR_TIME_FG       = 0xFFFF;
 // Bottom clock bar (same position as the Aquarium face): time pill at the left,
-// date pill right-aligned. Rows 55..61 sit just below the gravestone bases (row 54).
+// date pill right-aligned on rows 55..61, below the raised graveyard.
 const int16_t TIME_PILL_TOP_Y      = 55;
 const int16_t DATE_RIGHT_EDGE_X    = 61;
 
@@ -181,9 +181,15 @@ const int16_t DOOR_CX    = 23;
 const int16_t GRAVE1_CX  = 44;
 const int16_t GRAVE2_CX  = 57;
 // The graveyard (ground right of the house, gravestones, mist, perches) is
-// raised this many rows from its original layout so it sits clear of the
+// raised this many rows from its original layout so it, and the feet of
+// creatures walking on it (one row below the grass line), stay clear of the
 // bottom-right date pill (rows 55..61).
-const int16_t GRAVEYARD_RAISE = 1;
+const int16_t GRAVEYARD_RAISE = 2;
+// Graveyard grass line, and where the leaping hellhound touches down on it
+const int16_t GRAVEYARD_GROUND_Y = 55 - GRAVEYARD_RAISE;
+// Row walking creatures put their feet on, relative to the grass line under
+// them (0 = on the grass row, 1 = one row down into the soil).
+const int16_t CREATURE_FOOT_OFFSET = 0;
 const int16_t CHIMNEY_X  = 31;
 const int16_t CHIMNEY_Y  = 9;
 const int16_t EYE_CX     = 23;
@@ -370,15 +376,16 @@ void HauntedHouseClockface::initScene()
   }
 
   // Ground contour: house at y=53 (leaving ~2px of dirt above the clock pill),
-  // sloping gently into the graveyard, which sits at y=55 - GRAVEYARD_RAISE so
-  // its grass line stays above the date pill.
+  // then the graveyard at GRAVEYARD_GROUND_Y. Columns 37..38 used to step down
+  // between the two; they never sit lower than the graveyard.
+  const int8_t stepY = (GRAVEYARD_GROUND_Y < 54) ? GRAVEYARD_GROUND_Y : 54;
   for (int x = 0; x < MATRIX_SIZE; ++x) {
     if (x <= 36) {
       _groundTop[x] = 53;
     } else if (x <= 38) {
-      _groundTop[x] = 54;
+      _groundTop[x] = stepY;
     } else {
-      _groundTop[x] = 55 - GRAVEYARD_RAISE;
+      _groundTop[x] = GRAVEYARD_GROUND_Y;
     }
   }
   // Subtle earthen mounds beneath each of the two gravestones
@@ -895,8 +902,12 @@ void HauntedHouseClockface::updateSkeleton(float dt)
     _sparkSpawnTimer -= dt;
     if (_sparkSpawnTimer <= 0.0f) {
       _sparkSpawnTimer = 0.12f;
-      spawnSpark(_skeleton.x - static_cast<float>(_skeleton.dir) * 2.0f,
-                 54.0f, -3.5f, 0.35f, COLOR_BONE_SHADE);
+      float dustX = _skeleton.x - static_cast<float>(_skeleton.dir) * 2.0f;
+      int16_t dustCol = static_cast<int16_t>(roundf(dustX));
+      if (dustCol < 0) dustCol = 0;
+      if (dustCol >= MATRIX_SIZE) dustCol = MATRIX_SIZE - 1;
+      float dustY = static_cast<float>(_groundTop[dustCol] + CREATURE_FOOT_OFFSET);
+      spawnSpark(dustX, dustY, -3.5f, 0.35f, COLOR_BONE_SHADE);
     }
 
     if (_skeleton.x > 71.0f || _skeleton.x < -9.0f) {
@@ -1136,13 +1147,13 @@ void HauntedHouseClockface::updateYardEvent(float dt)
       if (_yardEvent.progress >= 1.0f) {
         _yardEvent.progress = 1.0f;
         _yardEvent.x = 39.0f;
-        _yardEvent.y = 55.0f - static_cast<float>(GRAVEYARD_RAISE); // Lands on the graveyard grass
+        _yardEvent.y = static_cast<float>(GRAVEYARD_GROUND_Y); // Lands on the graveyard grass
         _yardEvent.subPhase = 1;
         _yardEvent.timer = 3.0f;
       } else {
         float t = _yardEvent.progress;
         _yardEvent.x = 31.0f + 8.0f * t;
-        _yardEvent.y = 54.0f - sinf(t * PI_F) * 7.5f;
+        _yardEvent.y = static_cast<float>(GRAVEYARD_GROUND_Y) - sinf(t * PI_F) * 7.5f;
       }
     } else if (_yardEvent.subPhase == 1) {
       // Sits back and howls at the full moon!
@@ -1160,7 +1171,7 @@ void HauntedHouseClockface::updateYardEvent(float dt)
       } else {
         float t = _yardEvent.progress;
         _yardEvent.x = 39.0f - 8.5f * t;
-        _yardEvent.y = 54.0f - sinf(t * PI_F) * 6.5f;
+        _yardEvent.y = static_cast<float>(GRAVEYARD_GROUND_Y) - sinf(t * PI_F) * 6.5f;
       }
     }
   }
@@ -2358,7 +2369,7 @@ void HauntedHouseClockface::renderYardEvent()
   int16_t clampedX = cx;
   if (clampedX < 0) clampedX = 0;
   if (clampedX >= MATRIX_SIZE) clampedX = MATRIX_SIZE - 1;
-  int16_t groundY = _groundTop[clampedX] + 1;
+  int16_t groundY = _groundTop[clampedX] + CREATURE_FOOT_OFFSET;
 
   if (_yardEvent.type == YARD_GOBLIN) {
     uint8_t frame = static_cast<uint8_t>(static_cast<uint32_t>(_yardEvent.phase * 10.0f) & 3U);
@@ -2397,7 +2408,7 @@ void HauntedHouseClockface::renderYardEvent()
     // Two trick-or-treaters walking side-by-side (spaced 8px apart)
     int16_t k2x = cx + 8;
     int16_t k2Clamped = (k2x < 0) ? 0 : ((k2x >= MATRIX_SIZE) ? MATRIX_SIZE - 1 : k2x);
-    int16_t k2Y = _groundTop[k2Clamped] + 1;
+    int16_t k2Y = _groundTop[k2Clamped] + CREATURE_FOOT_OFFSET;
     drawTrickOrTreater(cx,  groundY, _yardEvent.dir, frame, true,  bounce1);
     drawTrickOrTreater(k2x, k2Y,     _yardEvent.dir, frame, false, bounce2);
   } else if (_yardEvent.type == YARD_HELLHOUND) {
@@ -2421,7 +2432,7 @@ void HauntedHouseClockface::renderSkeleton()
   int16_t clampedX = cx;
   if (clampedX < 0) clampedX = 0;
   if (clampedX >= MATRIX_SIZE) clampedX = MATRIX_SIZE - 1;
-  int16_t footY = _groundTop[clampedX] + 1;
+  int16_t footY = _groundTop[clampedX] + CREATURE_FOOT_OFFSET;
   int8_t d = _skeleton.dir;
 
   bool scared = (_skeleton.phase == SKEL_SCARED);
