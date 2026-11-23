@@ -37,7 +37,6 @@ Built specifically for the **[Makerfabs MaTouch 1.28" Toolset with RGB LED Matri
 | Menu Name | Description |
 | --- | --- |
 | **Mario** | Classic Super Mario pixel-art scene where Mario jumps to hit the hour and minute `?` blocks on time updates. |
-| **Pacman** | Retro Pac-Man maze animation with Pac-Man navigating around a central digital time readout. |
 | **Pacman 2** | Expanded Pac-Man maze with two ghosts, power pellets with invincibility flashing, death/respawn animations, and a blinking colon clock. |
 | **Pokedex** | Pokédex-styled display featuring rotating Pokémon pixel sprites alongside the current time. |
 | **Maple** | Animated cat (*Maple*) walking across the scene under a large 12-hour `HH:MM AM/PM` readout. |
@@ -88,7 +87,7 @@ Clock/
   Clock.ino                  # Entry point (delegates to ClockApp FreeRTOS tasks)
   src/
     app/                     # ClockApp (FreeRTOS tasks, encoder, power state, LVGL glue)
-    clockfaces/              # All 17 clock face implementations + shared drawing helpers
+    clockfaces/              # All 16 clock face implementations + shared drawing helpers
     core/                    # ClockfaceRegistry, CWDateTime, WifiConfig (NVS/NTP), EventBus
     hardware/                # Pin configuration, shared I2C mutex, CST816S touch driver
     fonts/ & sprites/        # Bitmap fonts and pixel-art sprites

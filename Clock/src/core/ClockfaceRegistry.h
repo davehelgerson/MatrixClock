@@ -10,24 +10,23 @@
 namespace ClockfaceRegistry {
 
 enum FaceIndex : int {
-  FACE_MARIO     = 0,
-  FACE_PACMAN    = 1,
-  FACE_PACMAN2   = 2,
-  FACE_POKEDEX   = 3,
-  FACE_MAPLE     = 4,
-  FACE_MESSAGES  = 5,
-  FACE_STARS     = 6,
-  FACE_PIPES     = 7,
-  FACE_ANALOG    = 8,
-  FACE_MATRIX    = 9,
-  FACE_INVADERS  = 10,
-  FACE_JOKE      = 11,
-  FACE_HOURGLASS = 12,
-  FACE_AQUARIUM      = 13,
-  FACE_HAUNTED_HOUSE = 14,
-  FACE_CHRISTMAS     = 15,
-  FACE_SETTINGS      = 16,
-  COUNT              = 17
+  FACE_MARIO         = 0,
+  FACE_PACMAN2       = 1,
+  FACE_POKEDEX       = 2,
+  FACE_MAPLE         = 3,
+  FACE_MESSAGES      = 4,
+  FACE_STARS         = 5,
+  FACE_PIPES         = 6,
+  FACE_ANALOG        = 7,
+  FACE_MATRIX        = 8,
+  FACE_INVADERS      = 9,
+  FACE_JOKE          = 10,
+  FACE_HOURGLASS     = 11,
+  FACE_AQUARIUM      = 12,
+  FACE_HAUNTED_HOUSE = 13,
+  FACE_CHRISTMAS     = 14,
+  FACE_SETTINGS      = 15,
+  COUNT              = 16
 };
 
 static constexpr int MESSAGES_INDEX   = FACE_MESSAGES;
@@ -41,7 +40,6 @@ inline const char *defaultLabel(int index)
 {
   static const char *const LABELS[COUNT] = {
     "Mario",
-    "Pacman",
     "Pacman 2",
     "Pokedex",
     "Maple",

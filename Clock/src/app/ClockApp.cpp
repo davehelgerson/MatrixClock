@@ -194,7 +194,6 @@ void ClockApp::initClockfaces()
 {
   using namespace ClockfaceRegistry;
   _clockfaces[FACE_MARIO]     = new MarioClockface(_dmaDisplay);
-  _clockfaces[FACE_PACMAN]    = new PacmanClockface(_dmaDisplay);
   _clockfaces[FACE_PACMAN2]   = new Pacman2Clockface(_dmaDisplay);
   _clockfaces[FACE_POKEDEX]   = new PokedexClockface(_dmaDisplay);
   _clockfaces[FACE_MAPLE]     = new MapleClockface(_dmaDisplay);
