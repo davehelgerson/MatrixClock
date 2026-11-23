@@ -105,6 +105,7 @@ void ClockApp::begin()
   Serial.println("Starting up...");
 
   WifiRadio::init();
+  WifiConfig::migrateFaceIndicesIfNeeded();
   initPins();
   initTft();
   initMatrix();
@@ -230,13 +231,11 @@ void ClockApp::runTftTask()
         _gfx->displayOff();
       }
     }
-    if (_rotationDirty) {
-      _rotationDirty = false;
-      _gfx->setRotation(_tftRotation);
+    if (__atomic_exchange_n(&_rotationDirty, false, __ATOMIC_ACQ_REL)) {
+      _gfx->setRotation(__atomic_load_n(&_tftRotation, __ATOMIC_ACQUIRE));
       lv_obj_invalidate(lv_scr_act());
     }
-    if (_rollerOptionsDirty) {
-      _rollerOptionsDirty = false;
+    if (__atomic_exchange_n(&_rollerOptionsDirty, false, __ATOMIC_ACQ_REL)) {
       rebuildVisibleMenu(false);
     }
     updateUiWidgets();
@@ -256,16 +255,22 @@ void ClockApp::runControlTask()
 
 void ClockApp::runTimeTask()
 {
-  int activeIndex = _gifIndex;
+  int activeIndex = __atomic_load_n(&_gifIndex, __ATOMIC_ACQUIRE);
+  if (activeIndex < 0 || activeIndex >= CLOCKFACE_COUNT) {
+    activeIndex = 0;
+  }
   while (1) {
-    int targetIndex = _gifIndex;
+    int targetIndex = __atomic_load_n(&_gifIndex, __ATOMIC_ACQUIRE);
+    if (targetIndex < 0 || targetIndex >= CLOCKFACE_COUNT) {
+      targetIndex = activeIndex;
+    }
     if (targetIndex != activeIndex) {
       unsigned long settleMs = (targetIndex == SETTINGS_FACE_INDEX) ? 450UL : 150UL;
       unsigned long waitStart = millis();
       while ((millis() - waitStart) < settleMs) {
         vTaskDelay(pdMS_TO_TICKS(25));
-        int latest = _gifIndex;
-        if (latest != targetIndex) {
+        int latest = __atomic_load_n(&_gifIndex, __ATOMIC_ACQUIRE);
+        if (latest >= 0 && latest < CLOCKFACE_COUNT && latest != targetIndex) {
           targetIndex = latest;
           settleMs = (targetIndex == SETTINGS_FACE_INDEX) ? 450UL : 150UL;
           waitStart = millis();
@@ -347,15 +352,17 @@ void ClockApp::handleEncoder()
     return;
   }
 
-  __atomic_store_n(&_lastActivityMillis, millis(), __ATOMIC_RELEASE);
+  __atomic_store_n(&_lastActivityMillis, millis(), __ATOMIC_SEQ_CST);
 
   if (page_index == 0) {
     portENTER_CRITICAL(&_menuMux);
     if (_visibleCount > 0) {
-      int curPos = rollerPositionForFace(_gifIndex);
+      int curGif = __atomic_load_n(&_gifIndex, __ATOMIC_ACQUIRE);
+      int curPos = rollerPositionForFace(curGif);
       int nextPos = ((curPos + delta) % _visibleCount + _visibleCount) % _visibleCount;
-      _gifIndex = _visibleFaces[nextPos];
-      Serial.printf("enc delta=%d -> gif_num=%d (pos=%d)\n", delta, _gifIndex, nextPos);
+      int nextGif = _visibleFaces[nextPos];
+      __atomic_store_n(&_gifIndex, nextGif, __ATOMIC_RELEASE);
+      Serial.printf("enc delta=%d -> gif_num=%d (pos=%d)\n", delta, nextGif, nextPos);
     }
     portEXIT_CRITICAL(&_menuMux);
   } else if (page_index == 1) {
@@ -367,14 +374,23 @@ void ClockApp::handleEncoder()
 
 void ClockApp::requestMatrixBrightness(int percent)
 {
-  _matrixBrightnessRequested = map(percent, 0, 100, 0, 255);
+  __atomic_store_n(&_matrixBrightnessRequested, map(percent, 0, 100, 0, 255), __ATOMIC_RELEASE);
 }
 
 void ClockApp::handlePowerState()
 {
+  if (__atomic_exchange_n(&_wakeRequested, false, __ATOMIC_ACQ_REL)) {
+    _tftOnRequested = true;
+    requestMatrixBrightness(_brightness);
+    __atomic_store_n(&_lastActivityMillis, millis(), __ATOMIC_SEQ_CST);
+    __atomic_store_n(&_screenSleeping, false, __ATOMIC_SEQ_CST);
+    __atomic_store_n(&_screenDimmed, false, __ATOMIC_RELEASE);
+    return;
+  }
+
   uint16_t dimMin = WifiConfig::normalizeTimeoutMinutes(__atomic_load_n(&_dimMinutes, __ATOMIC_ACQUIRE));
   uint16_t offMin = WifiConfig::normalizeTimeoutMinutes(__atomic_load_n(&_offMinutes, __ATOMIC_ACQUIRE));
-  unsigned long lastActivity = __atomic_load_n(&_lastActivityMillis, __ATOMIC_ACQUIRE);
+  unsigned long lastActivity = __atomic_load_n(&_lastActivityMillis, __ATOMIC_SEQ_CST);
   unsigned long now = millis();
   unsigned long idleTime = (static_cast<long>(now - lastActivity) > 0) ? (now - lastActivity) : 0UL;
   bool sleeping = __atomic_load_n(&_screenSleeping, __ATOMIC_ACQUIRE);
@@ -382,22 +398,24 @@ void ClockApp::handlePowerState()
 
   if (!sleeping &&
       idleTime >= static_cast<unsigned long>(offMin) * 60000UL) {
-    __atomic_store_n(&_screenSleeping, true, __ATOMIC_RELEASE);
+    __atomic_store_n(&_screenSleeping, true, __ATOMIC_SEQ_CST);
+    if (__atomic_load_n(&_lastActivityMillis, __ATOMIC_SEQ_CST) != lastActivity ||
+        __atomic_load_n(&_wakeRequested, __ATOMIC_ACQUIRE)) {
+      __atomic_store_n(&_screenSleeping, false, __ATOMIC_RELEASE);
+      return;
+    }
     __atomic_store_n(&_screenDimmed, false, __ATOMIC_RELEASE);
     _tftOnRequested = false;
-    _matrixBrightnessRequested = 0;
+    __atomic_store_n(&_matrixBrightnessRequested, 0, __ATOMIC_RELEASE);
   } else if (!sleeping && !dimmed &&
              idleTime >= static_cast<unsigned long>(dimMin) * 60000UL && _brightness > 5) {
-    __atomic_store_n(&_screenDimmed, true, __ATOMIC_RELEASE);
+    __atomic_store_n(&_screenDimmed, true, __ATOMIC_SEQ_CST);
+    if (__atomic_load_n(&_lastActivityMillis, __ATOMIC_SEQ_CST) != lastActivity ||
+        __atomic_load_n(&_wakeRequested, __ATOMIC_ACQUIRE)) {
+      __atomic_store_n(&_screenDimmed, false, __ATOMIC_RELEASE);
+      return;
+    }
     requestMatrixBrightness(5);
-  }
-
-  if (__atomic_exchange_n(&_wakeRequested, false, __ATOMIC_ACQ_REL)) {
-    _tftOnRequested = true;
-    requestMatrixBrightness(_brightness);
-    __atomic_store_n(&_lastActivityMillis, millis(), __ATOMIC_RELEASE);
-    __atomic_store_n(&_screenSleeping, false, __ATOMIC_RELEASE);
-    __atomic_store_n(&_screenDimmed, false, __ATOMIC_RELEASE);
   }
 }
 
@@ -456,14 +474,14 @@ void ClockApp::flushDisplay(lv_disp_drv_t *disp, const lv_area_t *area, lv_color
 void ClockApp::setTftRotation(uint8_t rotation)
 {
   if (rotation <= 3) {
-    _tftRotation = rotation;
-    _rotationDirty = true;
+    __atomic_store_n(&_tftRotation, rotation, __ATOMIC_RELEASE);
+    __atomic_store_n(&_rotationDirty, true, __ATOMIC_RELEASE);
   }
 }
 
 void ClockApp::refreshMenuLabels()
 {
-  _rollerOptionsDirty = true;
+  __atomic_store_n(&_rollerOptionsDirty, true, __ATOMIC_RELEASE);
 }
 
 int ClockApp::rollerPositionForFace(int faceIndex) const
@@ -508,10 +526,12 @@ void ClockApp::rebuildVisibleMenu(bool animateOff)
     _visibleFaces[i] = nextFaces[i];
   }
   _visibleCount = nextCount;
-  if (!WifiConfig::isFaceEnabled(mask, _gifIndex, SETTINGS_FACE_INDEX)) {
-    _gifIndex = _visibleFaces[0];
+  int curGif = __atomic_load_n(&_gifIndex, __ATOMIC_ACQUIRE);
+  if (!WifiConfig::isFaceEnabled(mask, curGif, SETTINGS_FACE_INDEX)) {
+    curGif = _visibleFaces[0];
+    __atomic_store_n(&_gifIndex, curGif, __ATOMIC_RELEASE);
   }
-  int selectedPos = rollerPositionForFace(_gifIndex);
+  int selectedPos = rollerPositionForFace(curGif);
   portEXIT_CRITICAL(&_menuMux);
 
   lv_roller_set_options(ui_Roller1, rollerOpts.c_str(), LV_ROLLER_MODE_INFINITE);
@@ -522,7 +542,7 @@ void ClockApp::setPowerTimeouts(uint16_t dimMinutes, uint16_t offMinutes)
 {
   __atomic_store_n(&_dimMinutes, WifiConfig::normalizeTimeoutMinutes(dimMinutes), __ATOMIC_RELEASE);
   __atomic_store_n(&_offMinutes, WifiConfig::normalizeTimeoutMinutes(offMinutes), __ATOMIC_RELEASE);
-  __atomic_store_n(&_lastActivityMillis, millis(), __ATOMIC_RELEASE);
+  __atomic_store_n(&_lastActivityMillis, millis(), __ATOMIC_SEQ_CST);
   if (__atomic_load_n(&_screenSleeping, __ATOMIC_ACQUIRE) ||
       __atomic_load_n(&_screenDimmed, __ATOMIC_ACQUIRE)) {
     __atomic_store_n(&_wakeRequested, true, __ATOMIC_RELEASE);
@@ -540,9 +560,9 @@ void ClockApp::readTouchpad(lv_indev_drv_t *indev_driver, lv_indev_data_t *data)
   }
 
   // Any touch counts as user activity so the idle dim/off timers restart.
-  __atomic_store_n(&_lastActivityMillis, millis(), __ATOMIC_RELEASE);
+  __atomic_store_n(&_lastActivityMillis, millis(), __ATOMIC_SEQ_CST);
 
-  if (__atomic_load_n(&_screenSleeping, __ATOMIC_ACQUIRE) || _touchSuppressed) {
+  if (__atomic_load_n(&_screenSleeping, __ATOMIC_SEQ_CST) || _touchSuppressed) {
     // A tap on the dark screen only wakes it; swallow the press until the
     // finger lifts so it can't trigger whatever widget is under it.
     __atomic_store_n(&_wakeRequested, true, __ATOMIC_RELEASE);
@@ -555,7 +575,7 @@ void ClockApp::readTouchpad(lv_indev_drv_t *indev_driver, lv_indev_data_t *data)
   touchY = constrain(touchY, 0, static_cast<int>(TFT_HEIGHT - 1));
 
   data->state = LV_INDEV_STATE_PR;
-  switch (_tftRotation) {
+  switch (__atomic_load_n(&_tftRotation, __ATOMIC_ACQUIRE)) {
     case 0:
       data->point.x = (uint16_t)touchX;
       data->point.y = (uint16_t)touchY;
@@ -575,7 +595,7 @@ void ClockApp::readTouchpad(lv_indev_drv_t *indev_driver, lv_indev_data_t *data)
       break;
   }
 
-  if (__atomic_load_n(&_screenDimmed, __ATOMIC_ACQUIRE)) {
+  if (__atomic_load_n(&_screenDimmed, __ATOMIC_SEQ_CST)) {
     __atomic_store_n(&_wakeRequested, true, __ATOMIC_RELEASE);
   }
 }

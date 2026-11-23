@@ -348,9 +348,9 @@ void ChristmasClockface::setup(CWDateTime *dateTime)
 
   _gingerPhase = GINGER_IDLE;
   _gingerTimer = 0.0f;
-  _gingerX = 12.0f;
+  _gingerX = 68.0f;
   _gingerAnimPhase = 0.0f;
-  _gingerDir = 1;
+  _gingerDir = -1;
   _gingerCooldown = randFloat(180.0f, 330.0f);
   _gingerPausedForSnowman = false;
 
@@ -602,7 +602,7 @@ void ChristmasClockface::spawnMusicNote(float x, float y)
 
 void ChristmasClockface::startSantaVisit(bool triggerSnowmanMidWalk)
 {
-  if (_santaPhase != SANTA_IDLE) return;
+  if (_santaPhase != SANTA_IDLE || isFloorBusy()) return;
   _santaPhase = SANTA_SLEIGH;
   _phaseTimer = 0.0f;
   _sleighX = static_cast<float>(WIN_GLASS_L - 13);
@@ -630,7 +630,7 @@ void ChristmasClockface::startSantaVisit(bool triggerSnowmanMidWalk)
 
 void ChristmasClockface::startKids()
 {
-  if (_kidsPhase != KIDS_IDLE) return;
+  if (_kidsPhase != KIDS_IDLE || isFloorBusy()) return;
   _kidsPhase = KIDS_RUN_IN;
   _kidsTimer = 0.0f;
   _kidsX = 66.0f;
@@ -642,7 +642,7 @@ void ChristmasClockface::startKids()
 
 void ChristmasClockface::startGrinch()
 {
-  if (_grinchPhase != GRINCH_IDLE || !_giftDelivered) return;
+  if (_grinchPhase != GRINCH_IDLE || !_giftDelivered || isFloorBusy()) return;
   _grinchPhase = GRINCH_SNEAK_IN;
   _grinchTimer = 0.0f;
   _grinchX = 67.0f;
@@ -718,6 +718,7 @@ void ChristmasClockface::spawnSmoke(float x, float y)
 
 void ChristmasClockface::spawnSpark(float x, float y, float vx, float vy, float maxLife, uint16_t color)
 {
+  if (maxLife <= 0.0f) return;
   for (uint8_t i = 0; i < SPARK_COUNT; ++i) {
     if (!_sparks[i].active) {
       _sparks[i].active = true;
@@ -1013,10 +1014,8 @@ void ChristmasClockface::updateAurora(float dt)
   }
 }
 
-void ChristmasClockface::updateKids(float dt, int minute)
+void ChristmasClockface::updateKids(float dt)
 {
-  (void)minute;
-
   if (_kidsPending && !isFloorBusy()) {
     _kidsPending = false;
     startKids();
@@ -1083,10 +1082,8 @@ void ChristmasClockface::updateKids(float dt, int minute)
   }
 }
 
-void ChristmasClockface::updateElf(float dt, int minute, const FireplaceGeom &fp)
+void ChristmasClockface::updateElf(float dt, const FireplaceGeom &fp)
 {
-  (void)minute;
-
   // Trigger pending :45 Elf mischief once the floor is clear
   if (_elfMischiefPending && !isFloorBusy()) {
     _elfMischiefPending = false;
@@ -1523,8 +1520,12 @@ void ChristmasClockface::updateDemo(float dt)
       case 0: startSantaVisit(true); break;        // Santa + Rudolph + Snowman pause-and-watch
       case 1: startKids(); break;                  // Excited kids jump by tree
       case 2:
-        if (_giftDelivered) startGrinch();         // Grinch steals Santa's gift (Elf hides!)
-        else startElfMischief();
+        if (_giftDelivered) {
+          startGrinch();                           // Grinch steals Santa's gift (Elf hides!)
+        } else {
+          startElfMischief();
+          _demoStep = 3;                           // Avoid playing Elf Mischief twice in a row
+        }
         break;
       case 3: startElfMischief(); break;           // Elf on the Shelf mischief
       case 4: startCat(); break;                   // Maple the Cat visits tree & naps by fire
@@ -3869,10 +3870,10 @@ void ChristmasClockface::update()
   updateAurora(dt);
   updateSantaSequence(dt, snap.hour);
   updateRudolph(dt);
-  updateKids(dt, snap.minute);
+  updateKids(dt);
   updateGrinch(dt);
   FireplaceGeom fp = computeFireplaceGeom();
-  updateElf(dt, snap.minute, fp);
+  updateElf(dt, fp);
   updateCat(dt);
   updateGingerbread(dt);
   updateParticles(dt, fp);

@@ -65,6 +65,7 @@ class WifiConfig
 
     static int loadSelectedFace(int faceCount, int settingsIndex);
     static bool saveSelectedFace(int index);
+    static void migrateFaceIndicesIfNeeded();
 
     // Demo mode: faces that cycle through all of their events back-to-back
     // (5 s apart) instead of on their normal timers.

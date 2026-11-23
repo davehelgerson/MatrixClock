@@ -354,12 +354,14 @@ void PacmanClockface::turnGhost(int ghostIdx)
     return;
   }
 
+  if (!_pacman) return;
+
   int col = (g.x - 2) / 5;
   int row = (g.y - 2) / 5;
   int pacCol = (_pacman->getX() - 2) / 5;
   int pacRow = (_pacman->getY() - 2) / 5;
 
-  bool frightened = (_pacman && _pacman->_state == Pacman::State::INVENCIBLE);
+  bool frightened = (_pacman->_state == Pacman::State::INVENCIBLE);
 
   // Target tile: Red (0) chases Pac-Man directly; Cyan (1) targets 2 tiles ahead
   int targetCol = pacCol;

@@ -46,6 +46,8 @@ const char *KEY_FACE_IDX    = "face_idx";
 const char *KEY_FACE_MASK   = "face_mask";
 const char *KEY_FACE_MASK32 = "face_m32";
 const char *KEY_FACE_CNT    = "face_cnt";
+const char *KEY_FACE_VER    = "face_ver";
+constexpr uint8_t FACE_SCHEMA_VERSION = 1;
 const char *KEY_JOKE_DATE   = "joke_dt";
 const char *KEY_JOKE_TEXT  = "joke_txt";
 const char *KEY_DEMO_AQ    = "demo_aq";
@@ -513,6 +515,7 @@ bool WifiConfig::saveSelectedFace(int index)
     return false;
   }
   size_t w = prefs.putInt(KEY_FACE_IDX, index);
+  prefs.putUChar(KEY_FACE_VER, FACE_SCHEMA_VERSION);
   prefs.end();
   return w > 0;
 }
@@ -573,8 +576,48 @@ bool WifiConfig::saveEnabledFacesMask(uint32_t mask, int settingsIndex)
   if (settingsIndex >= 0 && settingsIndex < 32) {
     prefs.putUChar(KEY_FACE_CNT, static_cast<uint8_t>(settingsIndex));
   }
+  prefs.putUChar(KEY_FACE_VER, FACE_SCHEMA_VERSION);
   prefs.end();
   return w > 0;
+}
+
+void WifiConfig::migrateFaceIndicesIfNeeded()
+{
+  {
+    Preferences prefs;
+    if (!prefs.begin(PREF_NAMESPACE, true)) {
+      return;
+    }
+    uint8_t ver = prefs.getUChar(KEY_FACE_VER, 0);
+    prefs.end();
+    if (ver >= FACE_SCHEMA_VERSION) {
+      return;
+    }
+  }
+
+  // Schema v0 -> v1: original FACE_PACMAN (index 1) was removed, shifting old
+  // indices 2..15 down by 1 into 1..14 (Pacman..Christmas), with Settings at 15.
+  uint32_t oldMask = loadEnabledFacesMask();
+
+  Preferences prefs;
+  if (!prefs.begin(PREF_NAMESPACE, false)) {
+    return;
+  }
+  if (prefs.isKey(KEY_FACE_MASK32) || prefs.isKey(KEY_FACE_MASK)) {
+    uint32_t newMask = (oldMask & 0x1UL) |
+                       ((oldMask >> 1) & 0x7FFEUL) |
+                       (0xFFFFFFFFUL << ClockfaceRegistry::SELECTABLE_COUNT);
+    prefs.putUInt(KEY_FACE_MASK32, newMask);
+    prefs.putUChar(KEY_FACE_CNT, static_cast<uint8_t>(ClockfaceRegistry::SELECTABLE_COUNT));
+  }
+  if (prefs.isKey(KEY_FACE_IDX)) {
+    int oldIdx = prefs.getInt(KEY_FACE_IDX, 0);
+    if (oldIdx >= 2 && oldIdx <= ClockfaceRegistry::SELECTABLE_COUNT) {
+      prefs.putInt(KEY_FACE_IDX, oldIdx - 1);
+    }
+  }
+  prefs.putUChar(KEY_FACE_VER, FACE_SCHEMA_VERSION);
+  prefs.end();
 }
 
 bool WifiConfig::isFaceEnabled(uint32_t mask, int index, int settingsIndex)

@@ -302,9 +302,9 @@ class ChristmasClockface : public IClockface {
 
     GingerPhase _gingerPhase = GINGER_IDLE;
     float _gingerTimer = 0.0f;
-    float _gingerX = 12.0f;
+    float _gingerX = 68.0f;
     float _gingerAnimPhase = 0.0f;
-    int8_t _gingerDir = 1;
+    int8_t _gingerDir = -1;
     float _gingerCooldown = 290.0f;
     bool _gingerPausedForSnowman = false;
 
@@ -364,9 +364,9 @@ class ChristmasClockface : public IClockface {
     void updateRudolph(float dt);
     void updateCarolers(float dt);
     void updateAurora(float dt);
-    void updateKids(float dt, int minute);
+    void updateKids(float dt);
     void updateGrinch(float dt);
-    void updateElf(float dt, int minute, const FireplaceGeom &fp);
+    void updateElf(float dt, const FireplaceGeom &fp);
     void updateCat(float dt);
     void updateGingerbread(float dt);
     void updateParticles(float dt, const FireplaceGeom &fp);

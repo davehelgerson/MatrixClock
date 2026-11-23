@@ -33,6 +33,7 @@ const uint8_t COMPACT_CLOCK_DIGITS[10][5] = {
 
 void drawClockDigit(Adafruit_GFX* display, uint8_t digit, int16_t x, int16_t y, uint16_t color)
 {
+  if (!display || digit > 9) return;
   for (uint8_t row = 0; row < 7; row++) {
     for (uint8_t col = 0; col < 5; col++) {
       if (CLOCK_DIGITS[digit][row] & (0x10 >> col)) {
@@ -50,6 +51,7 @@ void drawClockNumber(Adafruit_GFX* display, uint8_t value, int16_t x, int16_t y,
 
 void drawCompactClockDigit(Adafruit_GFX* display, uint8_t digit, int16_t x, int16_t y, uint16_t color, uint8_t scale)
 {
+  if (!display || digit > 9) return;
   for (uint8_t row = 0; row < 5; row++) {
     for (uint8_t col = 0; col < 3; col++) {
       if (COMPACT_CLOCK_DIGITS[digit][row] & (0x04 >> col)) {
@@ -99,6 +101,8 @@ void drawCompactTime12h(Adafruit_GFX* display, int hour24, int minute, bool isAM
                         int16_t x, int16_t y, uint16_t timeColor, uint16_t amPmColor)
 {
   if (!display) return;
+  if (hour24 < 0 || hour24 > 23) hour24 = 0;
+  if (minute < 0 || minute > 59) minute = 0;
 
   int h12 = hour24 % 12;
   if (h12 == 0) h12 = 12;
@@ -220,6 +224,8 @@ void drawFbCompactTimePill(uint16_t* fb, int16_t width, int16_t height,
                            int16_t pillTopY, uint16_t bgColor, uint16_t fgColor)
 {
   if (!fb) return;
+  if (hour24 < 0 || hour24 > 23) hour24 = 0;
+  if (minute < 0 || minute > 59) minute = 0;
 
   auto setPx = [fb, width, height](int16_t px, int16_t py, uint16_t col) {
     if (px >= 0 && px < width && py >= 0 && py < height) {

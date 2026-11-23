@@ -109,8 +109,8 @@ void Pacman::rotate() {
 void Pacman::flip() {
   int n = SPRITE_SIZE;
 
-  for(int i = 0; i < n; i++) {
-    for(int j = 0; j < floor(n/2)+1; j++) {
+  for (int i = 0; i < n; i++) {
+    for (int j = 0; j < n / 2; j++) {
       std::swap(_PACMAN[0][j + (i*n)], _PACMAN[0][(i*n)+n-j-1]);
       std::swap(_PACMAN[1][j + (i*n)], _PACMAN[1][(i*n)+n-j-1]);
     }
