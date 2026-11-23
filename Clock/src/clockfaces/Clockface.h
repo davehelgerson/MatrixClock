@@ -3,7 +3,7 @@
 
 #include "MarioClockface.h"
 #include "PokedexClockface.h"
-#include "Pacman2Clockface.h"
+#include "PacmanClockface.h"
 #include "MapleClockface.h"
 #include "MessagesClockface.h"
 #include "StarsClockface.h"

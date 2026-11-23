@@ -1,4 +1,4 @@
-#include "Pacman2Clockface.h"
+#include "PacmanClockface.h"
 #include "ClockfaceCommon.h"
 #include "../core/Locator.h"
 #include "../fonts/hour_font.h"
@@ -77,7 +77,7 @@ Direction oppositeDir(Direction dir)
 }
 }  // namespace
 
-const byte Pacman2Clockface::MAP_CONST[MAP_SIZE][MAP_SIZE] = {
+const byte PacmanClockface::MAP_CONST[MAP_SIZE][MAP_SIZE] = {
   {4,1,1,1,1,1,1,1,1,1,1,4},
   {1,2,2,1,2,2,2,2,1,2,2,1},
   {1,1,1,1,1,2,2,1,1,1,1,1},
@@ -92,22 +92,22 @@ const byte Pacman2Clockface::MAP_CONST[MAP_SIZE][MAP_SIZE] = {
   {4,1,1,1,1,1,1,1,1,1,1,4}
 };
 
-const int Pacman2Clockface::PACMAN_MOVING_BLOCKS[5] = {
+const int PacmanClockface::PACMAN_MOVING_BLOCKS[5] = {
   4, MapBlock::EMPTY, MapBlock::FOOD, MapBlock::GATE, MapBlock::SUPER_FOOD
 };
 
-Pacman2Clockface::Pacman2Clockface(Adafruit_GFX* display)
+PacmanClockface::PacmanClockface(Adafruit_GFX* display)
     : _display(display), _dateTime(nullptr)
 {
 }
 
-Pacman2Clockface::~Pacman2Clockface()
+PacmanClockface::~PacmanClockface()
 {
   delete _pacman;
   _pacman = nullptr;
 }
 
-void Pacman2Clockface::setup(CWDateTime *dateTime)
+void PacmanClockface::setup(CWDateTime *dateTime)
 {
   _dateTime = dateTime;
   randomSeed(esp_random());
@@ -133,7 +133,7 @@ void Pacman2Clockface::setup(CWDateTime *dateTime)
   _lastSecMillis = now;
 }
 
-void Pacman2Clockface::teardown()
+void PacmanClockface::teardown()
 {
   delete _pacman;
   _pacman = nullptr;
@@ -142,7 +142,7 @@ void Pacman2Clockface::teardown()
   }
 }
 
-void Pacman2Clockface::spawnPacman()
+void PacmanClockface::spawnPacman()
 {
   delete _pacman;
   _pacman = new Pacman((PACMAN_SPAWN_COL * 5) + 2, (PACMAN_SPAWN_ROW * 5) + 2);
@@ -150,7 +150,7 @@ void Pacman2Clockface::spawnPacman()
   _pacman->init();
 }
 
-void Pacman2Clockface::initGhosts()
+void PacmanClockface::initGhosts()
 {
   _ghosts[0] = {0, 0, Direction::RIGHT, 0xF800, 1, 0, false};
   _ghosts[1] = {0, 0, Direction::LEFT,  0x07FF, 10, 0, true};
@@ -159,7 +159,7 @@ void Pacman2Clockface::initGhosts()
   }
 }
 
-void Pacman2Clockface::resetGhost(Ghost &g)
+void PacmanClockface::resetGhost(Ghost &g)
 {
   g.x = (g.spawnCol * 5) + 2;
   g.y = (g.spawnRow * 5) + 2;
@@ -167,7 +167,7 @@ void Pacman2Clockface::resetGhost(Ghost &g)
   drawGhost(g);
 }
 
-void Pacman2Clockface::drawGhost(const Ghost &g)
+void PacmanClockface::drawGhost(const Ghost &g)
 {
   if (!_display) return;
   uint16_t bodyColor = g.color;
@@ -191,7 +191,7 @@ void Pacman2Clockface::drawGhost(const Ghost &g)
   }
 }
 
-void Pacman2Clockface::redrawCell(int col, int row)
+void PacmanClockface::redrawCell(int col, int row)
 {
   if (!_display || col < 0 || col >= MAP_SIZE || row < 0 || row >= MAP_SIZE) {
     return;
@@ -204,7 +204,7 @@ void Pacman2Clockface::redrawCell(int col, int row)
   }
 }
 
-void Pacman2Clockface::eraseGhostAndRestore(const Ghost &g)
+void PacmanClockface::eraseGhostAndRestore(const Ghost &g)
 {
   if (!_display) return;
   _display->fillRect(g.x, g.y, 5, 5, 0x0000);
@@ -220,7 +220,7 @@ void Pacman2Clockface::eraseGhostAndRestore(const Ghost &g)
   }
 }
 
-void Pacman2Clockface::update()
+void PacmanClockface::update()
 {
   if (!_display || !_dateTime || !_pacman) return;
 
@@ -293,7 +293,7 @@ void Pacman2Clockface::update()
   }
 }
 
-void Pacman2Clockface::updateGhosts()
+void PacmanClockface::updateGhosts()
 {
   for (int i = 0; i < GHOST_COUNT; i++) {
     Ghost &g = _ghosts[i];
@@ -332,7 +332,7 @@ void Pacman2Clockface::updateGhosts()
   }
 }
 
-void Pacman2Clockface::turnGhost(int ghostIdx)
+void PacmanClockface::turnGhost(int ghostIdx)
 {
   Ghost &g = _ghosts[ghostIdx];
   Direction candidates[4];
@@ -401,7 +401,7 @@ void Pacman2Clockface::turnGhost(int ghostIdx)
   g.dir = bestDir;
 }
 
-bool Pacman2Clockface::checkGhostCollisions()
+bool PacmanClockface::checkGhostCollisions()
 {
   if (!_pacman || _dying) return false;
 
@@ -425,7 +425,7 @@ bool Pacman2Clockface::checkGhostCollisions()
   return false;
 }
 
-void Pacman2Clockface::updateDeathAnimation()
+void PacmanClockface::updateDeathAnimation()
 {
   if (!_display) return;
   if (millis() - _lastDeathMillis < 120) {
@@ -458,7 +458,7 @@ void Pacman2Clockface::updateDeathAnimation()
   }
 }
 
-void Pacman2Clockface::drawMap()
+void PacmanClockface::drawMap()
 {
   if (!_display) return;
   _display->fillRect(0, 0, 64, 64, 0x0000);
@@ -485,7 +485,7 @@ void Pacman2Clockface::drawMap()
   }
 }
 
-void Pacman2Clockface::updateClock()
+void PacmanClockface::updateClock()
 {
   if (!_display || !_dateTime) return;
   TimeSnapshot snap = _dateTime->snapshot();
@@ -516,12 +516,12 @@ void Pacman2Clockface::updateClock()
   drawCompactClockTime(_display, static_cast<uint8_t>(snap.hour), static_cast<uint8_t>(snap.minute), 15, 20, PACMAN_COLOR, 2, _showColon);
 }
 
-bool Pacman2Clockface::isTunnelRow(int row) const
+bool PacmanClockface::isTunnelRow(int row) const
 {
   return row == 5 || row == 6;
 }
 
-bool Pacman2Clockface::stepCell(int col, int row, Direction dir, int &outCol, int &outRow) const
+bool PacmanClockface::stepCell(int col, int row, Direction dir, int &outCol, int &outRow) const
 {
   if (col < 0 || col >= MAP_SIZE || row < 0 || row >= MAP_SIZE) {
     return false;
@@ -559,7 +559,7 @@ bool Pacman2Clockface::stepCell(int col, int row, Direction dir, int &outCol, in
   return false;
 }
 
-bool Pacman2Clockface::isTileNearGhost(int col, int row) const
+bool PacmanClockface::isTileNearGhost(int col, int row) const
 {
   if (_pacman && _pacman->_state == Pacman::State::INVENCIBLE) {
     return false;
@@ -574,7 +574,7 @@ bool Pacman2Clockface::isTileNearGhost(int col, int row) const
   return false;
 }
 
-Pacman2Clockface::MapBlock Pacman2Clockface::nextBlockAt(int x, int y, Direction dir)
+PacmanClockface::MapBlock PacmanClockface::nextBlockAt(int x, int y, Direction dir)
 {
   int col = (x - 2) / 5;
   int row = (y - 2) / 5;
@@ -585,7 +585,7 @@ Pacman2Clockface::MapBlock Pacman2Clockface::nextBlockAt(int x, int y, Direction
   return MapBlock::OUT_OF_MAP;
 }
 
-void Pacman2Clockface::resetMap()
+void PacmanClockface::resetMap()
 {
   memcpy(_MAP, MAP_CONST, sizeof(MAP_CONST));
   drawMap();
@@ -593,7 +593,7 @@ void Pacman2Clockface::resetMap()
   updateClock();
 }
 
-void Pacman2Clockface::choosePacmanDirection()
+void PacmanClockface::choosePacmanDirection()
 {
   int col = (_pacman->getX() - 2) / 5;
   int row = (_pacman->getY() - 2) / 5;
@@ -701,7 +701,7 @@ void Pacman2Clockface::choosePacmanDirection()
   }
 }
 
-bool Pacman2Clockface::contains(int v, const int* values)
+bool PacmanClockface::contains(int v, const int* values)
 {
   for (int i = 1; i < values[0] + 1; i++) {
     if (v == values[i])
@@ -710,7 +710,7 @@ bool Pacman2Clockface::contains(int v, const int* values)
   return false;
 }
 
-int Pacman2Clockface::countBlocks(MapBlock elem)
+int PacmanClockface::countBlocks(MapBlock elem)
 {
   int count = 0;
   for (int i = 0; i < MAP_SIZE; i++) {

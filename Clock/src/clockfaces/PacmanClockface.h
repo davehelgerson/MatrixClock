@@ -1,5 +1,5 @@
-#ifndef Pacman2Clockface_h
-#define Pacman2Clockface_h
+#ifndef PacmanClockface_h
+#define PacmanClockface_h
 
 #include <Adafruit_GFX.h>
 #include "../core/IClockface.h"
@@ -7,7 +7,7 @@
 #include "../core/Game.h"
 #include "../sprites/pacman.h"
 
-class Pacman2Clockface : public IClockface {
+class PacmanClockface : public IClockface {
   private:
     static const int MAP_SIZE = 12;
     static const int GHOST_COUNT = 2;
@@ -79,10 +79,10 @@ class Pacman2Clockface : public IClockface {
     void updateClock();
 
   public:
-    Pacman2Clockface(Adafruit_GFX* display);
-    ~Pacman2Clockface() override;
-    Pacman2Clockface(const Pacman2Clockface &) = delete;
-    Pacman2Clockface &operator=(const Pacman2Clockface &) = delete;
+    PacmanClockface(Adafruit_GFX* display);
+    ~PacmanClockface() override;
+    PacmanClockface(const PacmanClockface &) = delete;
+    PacmanClockface &operator=(const PacmanClockface &) = delete;
     void setup(CWDateTime *dateTime) override;
     void update() override;
     void teardown() override;

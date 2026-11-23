@@ -37,7 +37,7 @@ Built specifically for the **[Makerfabs MaTouch 1.28" Toolset with RGB LED Matri
 | Menu Name | Description |
 | --- | --- |
 | **Mario** | Classic Super Mario pixel-art scene where Mario jumps to hit the hour and minute `?` blocks on time updates. |
-| **Pacman 2** | Expanded Pac-Man maze with two ghosts, power pellets with invincibility flashing, death/respawn animations, and a blinking colon clock. |
+| **Pacman** | Expanded Pac-Man maze with two ghosts, power pellets with invincibility flashing, death/respawn animations, and a blinking colon clock. |
 | **Pokedex** | Pokédex-styled display featuring rotating Pokémon pixel sprites alongside the current time. |
 | **Maple** | Animated cat (*Maple*) walking across the scene under a large 12-hour `HH:MM AM/PM` readout. |
 | **Messages** | Scrolling custom encouragements/messages with customizable menu name, top/bottom text, and sayings via the web UI. |
