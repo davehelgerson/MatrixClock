@@ -70,7 +70,8 @@ class WifiConfig
     // (5 s apart) instead of on their normal timers.
     static bool loadDemoAquarium();
     static bool loadDemoHauntedHouse();
-    static bool saveDemoModes(bool aquarium, bool hauntedHouse);
+    static bool loadDemoChristmas();
+    static bool saveDemoModes(bool aquarium, bool hauntedHouse, bool christmas);
 
     static uint32_t loadEnabledFacesMask();
     static bool saveEnabledFacesMask(uint32_t mask, int settingsIndex);

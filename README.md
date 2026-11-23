@@ -51,6 +51,7 @@ Built specifically for the **[Makerfabs MaTouch 1.28" Toolset with RGB LED Matri
 | **Hourglass** | Three graduated hourglasses (widest **Day**, medium **Hour**, slimmest **Minute**) with grain-conserving sand physics, falling sand streams, and lower-left `HH:MM AM/PM` time. |
 | **Aquarium** | Animated fish tank with a dim deep-blue water gradient, sandy bottom, swaying seaweed, a treasure chest that opens on the minute releasing bubbles, 5 boids schooling fish (1 larger, 4 smaller), alternating surface boats at `:30` (even hours: red-and-white fishing boat dropping a 30s baited line the fish avoid; odd hours: navy-and-yellow salvage dive boat lowering a vintage brass-helmet diver to inspect the treasure chest, tug his rope, and kick his legs while hoisted back up), scheduled cameos (crab & jellyfish every 2 min, manta ray every 10 min and shark every 20 min with a 3-minute buffer between them, yellow submarine on the hour), and lower-left white time. |
 | **Haunted House** | Moonlit Victorian haunted house with a real-time astronomical moon phase, pointed turret, smoking chimney, flickering candlelit windows, a two-gravestone graveyard with drifting mist on the right, and scheduled spooky appearances (bats every 25–45s, perching raven every 2m ± 15s, goblin every 5m ± 30s, howling hellhound every 10m ± 60s, broom-riding witch every 15m ± 60s, walking skeleton every 20m ± 60s, rising graveyard ghost every 25m ± 60s, grave-rising zombie every 30m ± 60s, shoulder-height trick-or-treaters every 45m ± 60s, hourly lightning, giant spider every 1h 30m ± 60s, and the 3 upper windows morphing into a giant looking eye every other hour that scares the skeleton away) plus lower-left white time. |
+| **Christmas** | Cozy fireplace living room with a twinkling Christmas tree and presents on the left, a crackling brick fireplace with garland and stockings on the right, and a snowy night window where a snowman periodically emerges from the snow to dance (making any active animation pause and watch). At the top of every hour (and on startup / Demo Mode), Santa's sleigh flies past the snowy window; 10 seconds later the fire goes out, the fireplace expands, Santa comes down the chimney, walks to the tree, looks around, crouches to leave a gift, and climbs back up before the fireplace shrinks and the fire relights. |
 | **Settings** | Launches the `MatrixClock-Setup` WiFi AP and captive-portal web server for device configuration. |
 
 ---
@@ -87,7 +88,7 @@ Clock/
   Clock.ino                  # Entry point (delegates to ClockApp FreeRTOS tasks)
   src/
     app/                     # ClockApp (FreeRTOS tasks, encoder, power state, LVGL glue)
-    clockfaces/              # All 16 clock face implementations + shared drawing helpers
+    clockfaces/              # All 17 clock face implementations + shared drawing helpers
     core/                    # ClockfaceRegistry, CWDateTime, WifiConfig (NVS/NTP), EventBus
     hardware/                # Pin configuration, shared I2C mutex, CST816S touch driver
     fonts/ & sprites/        # Bitmap fonts and pixel-art sprites

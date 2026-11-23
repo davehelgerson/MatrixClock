@@ -50,6 +50,7 @@ const char *KEY_JOKE_DATE   = "joke_dt";
 const char *KEY_JOKE_TEXT  = "joke_txt";
 const char *KEY_DEMO_AQ    = "demo_aq";
 const char *KEY_DEMO_HH    = "demo_hh";
+const char *KEY_DEMO_XMAS  = "demo_xmas";
 
 struct TimeZoneOption {
   const char *label;
@@ -279,7 +280,12 @@ bool WifiConfig::loadDemoHauntedHouse()
   return loadPrefBool(PREF_NAMESPACE, KEY_DEMO_HH, false);
 }
 
-bool WifiConfig::saveDemoModes(bool aquarium, bool hauntedHouse)
+bool WifiConfig::loadDemoChristmas()
+{
+  return loadPrefBool(PREF_NAMESPACE, KEY_DEMO_XMAS, false);
+}
+
+bool WifiConfig::saveDemoModes(bool aquarium, bool hauntedHouse, bool christmas)
 {
   Preferences prefs;
   if (!prefs.begin(PREF_NAMESPACE, false)) {
@@ -287,8 +293,9 @@ bool WifiConfig::saveDemoModes(bool aquarium, bool hauntedHouse)
   }
   size_t w1 = prefs.putBool(KEY_DEMO_AQ, aquarium);
   size_t w2 = prefs.putBool(KEY_DEMO_HH, hauntedHouse);
+  size_t w3 = prefs.putBool(KEY_DEMO_XMAS, christmas);
   prefs.end();
-  return (w1 > 0) && (w2 > 0);
+  return (w1 > 0) && (w2 > 0) && (w3 > 0);
 }
 
 const char *WifiConfig::getPosixTimeZone()

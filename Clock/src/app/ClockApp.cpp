@@ -208,6 +208,7 @@ void ClockApp::initClockfaces()
   _clockfaces[FACE_HOURGLASS] = new HourglassClockface(_dmaDisplay);
   _clockfaces[FACE_AQUARIUM]      = new AquariumClockface(_dmaDisplay);
   _clockfaces[FACE_HAUNTED_HOUSE] = new HauntedHouseClockface(_dmaDisplay);
+  _clockfaces[FACE_CHRISTMAS]     = new ChristmasClockface(_dmaDisplay);
   _clockfaces[FACE_SETTINGS]      = new WifiClockface(_dmaDisplay,
                                                   onRotationSettingChanged,
                                                   onPowerTimeoutsChanged,
