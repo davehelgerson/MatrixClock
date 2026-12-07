@@ -25,14 +25,21 @@ enum FaceIndex : int {
   FACE_AQUARIUM      = 12,
   FACE_HAUNTED_HOUSE = 13,
   FACE_CHRISTMAS     = 14,
-  FACE_SETTINGS      = 15,
-  COUNT              = 16
+  FACE_SNOOPY        = 15,
+  FACE_SETTINGS      = 16,
+  COUNT              = 17
 };
 
 static constexpr int MESSAGES_INDEX   = FACE_MESSAGES;
 static constexpr int JOKE_INDEX       = FACE_JOKE;
 static constexpr int SETTINGS_INDEX   = FACE_SETTINGS;
 static constexpr int SELECTABLE_COUNT = FACE_SETTINGS; // All faces except always-on Settings
+
+// Historical layouts for WifiConfig::migrateFaceIndicesIfNeeded(). These
+// describe saved preferences from older firmware and must NEVER change when
+// faces are added: unlike SETTINGS_INDEX / SELECTABLE_COUNT, they are not the
+// current layout.
+static constexpr int SCHEMA_V1_SETTINGS_INDEX = 15; // Settings index in face schema v1
 
 static_assert(COUNT <= 32, "Enabled faces mask supports up to 32 faces");
 
@@ -54,6 +61,7 @@ inline const char *defaultLabel(int index)
     "Aquarium",
     "Haunted House",
     "Christmas",
+    "Snoopy",
     "Settings"
   };
   return (index >= 0 && index < COUNT) ? LABELS[index] : "";

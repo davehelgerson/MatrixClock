@@ -72,7 +72,8 @@ class WifiConfig
     static bool loadDemoAquarium();
     static bool loadDemoHauntedHouse();
     static bool loadDemoChristmas();
-    static bool saveDemoModes(bool aquarium, bool hauntedHouse, bool christmas);
+    static bool loadDemoSnoopy();
+    static bool saveDemoModes(bool aquarium, bool hauntedHouse, bool christmas, bool snoopy);
 
     static uint32_t loadEnabledFacesMask();
     static bool saveEnabledFacesMask(uint32_t mask, int settingsIndex);

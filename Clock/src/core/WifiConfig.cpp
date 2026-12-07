@@ -53,6 +53,7 @@ const char *KEY_JOKE_TEXT  = "joke_txt";
 const char *KEY_DEMO_AQ    = "demo_aq";
 const char *KEY_DEMO_HH    = "demo_hh";
 const char *KEY_DEMO_XMAS  = "demo_xmas";
+const char *KEY_DEMO_SNOOPY = "demo_snoopy";
 
 struct TimeZoneOption {
   const char *label;
@@ -287,7 +288,12 @@ bool WifiConfig::loadDemoChristmas()
   return loadPrefBool(PREF_NAMESPACE, KEY_DEMO_XMAS, false);
 }
 
-bool WifiConfig::saveDemoModes(bool aquarium, bool hauntedHouse, bool christmas)
+bool WifiConfig::loadDemoSnoopy()
+{
+  return loadPrefBool(PREF_NAMESPACE, KEY_DEMO_SNOOPY, false);
+}
+
+bool WifiConfig::saveDemoModes(bool aquarium, bool hauntedHouse, bool christmas, bool snoopy)
 {
   Preferences prefs;
   if (!prefs.begin(PREF_NAMESPACE, false)) {
@@ -296,8 +302,9 @@ bool WifiConfig::saveDemoModes(bool aquarium, bool hauntedHouse, bool christmas)
   size_t w1 = prefs.putBool(KEY_DEMO_AQ, aquarium);
   size_t w2 = prefs.putBool(KEY_DEMO_HH, hauntedHouse);
   size_t w3 = prefs.putBool(KEY_DEMO_XMAS, christmas);
+  size_t w4 = prefs.putBool(KEY_DEMO_SNOOPY, snoopy);
   prefs.end();
-  return (w1 > 0) && (w2 > 0) && (w3 > 0);
+  return (w1 > 0) && (w2 > 0) && (w3 > 0) && (w4 > 0);
 }
 
 const char *WifiConfig::getPosixTimeZone()
@@ -597,6 +604,9 @@ void WifiConfig::migrateFaceIndicesIfNeeded()
 
   // Schema v0 -> v1: original FACE_PACMAN (index 1) was removed, shifting old
   // indices 2..15 down by 1 into 1..14 (Pacman..Christmas), with Settings at 15.
+  // Rebuild the v1 layout (Settings at SCHEMA_V1_SETTINGS_INDEX), not the
+  // current one, so faces added later before Settings default to enabled.
+  const int V1_SETTINGS_INDEX = ClockfaceRegistry::SCHEMA_V1_SETTINGS_INDEX;
   uint32_t oldMask = loadEnabledFacesMask();
 
   Preferences prefs;
@@ -606,13 +616,13 @@ void WifiConfig::migrateFaceIndicesIfNeeded()
   if (prefs.isKey(KEY_FACE_MASK32) || prefs.isKey(KEY_FACE_MASK)) {
     uint32_t newMask = (oldMask & 0x1UL) |
                        ((oldMask >> 1) & 0x7FFEUL) |
-                       (0xFFFFFFFFUL << ClockfaceRegistry::SELECTABLE_COUNT);
+                       (0xFFFFFFFFUL << V1_SETTINGS_INDEX);
     prefs.putUInt(KEY_FACE_MASK32, newMask);
-    prefs.putUChar(KEY_FACE_CNT, static_cast<uint8_t>(ClockfaceRegistry::SELECTABLE_COUNT));
+    prefs.putUChar(KEY_FACE_CNT, static_cast<uint8_t>(V1_SETTINGS_INDEX));
   }
   if (prefs.isKey(KEY_FACE_IDX)) {
     int oldIdx = prefs.getInt(KEY_FACE_IDX, 0);
-    if (oldIdx >= 2 && oldIdx <= ClockfaceRegistry::SELECTABLE_COUNT) {
+    if (oldIdx >= 2 && oldIdx <= V1_SETTINGS_INDEX) {
       prefs.putInt(KEY_FACE_IDX, oldIdx - 1);
     }
   }

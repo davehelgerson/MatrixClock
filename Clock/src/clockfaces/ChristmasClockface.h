@@ -4,6 +4,7 @@
 #include <Adafruit_GFX.h>
 #include "../core/IClockface.h"
 #include "../core/CWDateTime.h"
+#include "ClockfaceCommon.h"
 
 /**
  * 64x64 Christmas Clockface.
@@ -37,8 +38,6 @@ class ChristmasClockface : public IClockface {
     // Timing constants
     static constexpr float SLEIGH_TO_FIRE_DELAY_S      = 10.0f;
     static constexpr float GRINCH_AFTER_SANTA_DELAY_S  = 30.0f * 60.0f; // 30 minutes after Santa
-    static constexpr float DEMO_GAP_S                  = 5.0f;
-    static constexpr float DEMO_FIRST_DELAY_S          = 2.0f;
     static const uint8_t DEMO_STEP_COUNT               = 9;
 
     enum SantaPhase : uint8_t {
@@ -335,9 +334,7 @@ class ChristmasClockface : public IClockface {
     int _lastHour = -1;
     int _lastMinute = -1;
     bool _santaVisitPending = false;
-    bool _demoMode = false;
-    uint8_t _demoStep = 0;
-    float _demoWait = DEMO_FIRST_DELAY_S;
+    DemoScheduler _demo;
     bool _forceFullFlush = true;
 
     void initScene();

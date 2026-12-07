@@ -4,6 +4,7 @@
 #include <Adafruit_GFX.h>
 #include "../core/IClockface.h"
 #include "../core/CWDateTime.h"
+#include "ClockfaceCommon.h"
 
 /**
  * 64x64 Haunted House Clockface.
@@ -33,10 +34,7 @@ class HauntedHouseClockface : public IClockface {
     static const int16_t MOON_DIAM    = 15; // -7..+7 precomputed moon + halo sprite
     static const int16_t SKY_ROWS     = 56; // Sky only visible above ground (y = 0..55)
 
-    // Demo mode: play every event in turn, DEMO_GAP_S after the last one ends.
-    // Normal cooldowns are parked at DEMO_NEVER so they never fire.
-    static constexpr float DEMO_GAP_S         = 5.0f;
-    static constexpr float DEMO_FIRST_DELAY_S = 2.0f;
+    // Demo mode: normal cooldowns are parked at DEMO_NEVER so they never fire.
     static constexpr float DEMO_NEVER         = 1.0e9f;
     static const uint8_t DEMO_STEP_COUNT      = 12;
 
@@ -292,9 +290,7 @@ class HauntedHouseClockface : public IClockface {
     int _lastMoonHour = -1;
     bool _southernHemisphere = false;
     bool _forceFullFlush = true;
-    bool _demoMode = false;
-    uint8_t _demoStep = 0;
-    float _demoWait = 0.0f;
+    DemoScheduler _demo;
 
     void initScene();
     void updateMoonPhase(const TimeSnapshot &snap);

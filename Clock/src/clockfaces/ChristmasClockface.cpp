@@ -381,9 +381,7 @@ void ChristmasClockface::setup(CWDateTime *dateTime)
   _lastHour = -1;
   _lastMinute = -1;
   _santaVisitPending = false;
-  _demoMode = WifiConfig::loadDemoChristmas();
-  _demoStep = 0;
-  _demoWait = DEMO_FIRST_DELAY_S;
+  _demo.reset(WifiConfig::loadDemoChristmas());
   _forceFullFlush = true;
 
   initScene();
@@ -619,7 +617,7 @@ void ChristmasClockface::startSantaVisit(bool triggerSnowmanMidWalk)
   _rudolphThisVisit = _rudolphNextVisit;
   _rudolphNextVisit = !_rudolphNextVisit;
   // In normal mode, schedule the Grinch to arrive 30 minutes after Santa
-  if (!_demoMode) {
+  if (!_demo.enabled) {
     _grinchScheduled = true;
     _grinchDelayTimer = GRINCH_AFTER_SANTA_DELAY_S;
   } else {
@@ -827,7 +825,7 @@ void ChristmasClockface::updateSnowman(float dt)
   }
 
   // Normal mode periodic schedule (avoid colliding with carolers in the window)
-  if (!_demoMode && _snowmanPhase == SNOWMAN_IDLE && _carolersPhase == CAROLERS_IDLE) {
+  if (!_demo.enabled && _snowmanPhase == SNOWMAN_IDLE && _carolersPhase == CAROLERS_IDLE) {
     _snowmanCooldown -= dt;
     if (_snowmanCooldown <= 0.0f) {
       startSnowman();
@@ -923,7 +921,7 @@ void ChristmasClockface::updateCarolers(float dt)
   }
 
   // Random ambient trigger in normal mode
-  if (!_demoMode && _carolersPhase == CAROLERS_IDLE) {
+  if (!_demo.enabled && _carolersPhase == CAROLERS_IDLE) {
     _carolersCooldown -= dt;
     if (_carolersCooldown <= 0.0f) {
       if (!isWindowForegroundBusy()) {
@@ -980,7 +978,7 @@ void ChristmasClockface::updateCarolers(float dt)
 
 void ChristmasClockface::updateAurora(float dt)
 {
-  if (!_demoMode && !_auroraActive) {
+  if (!_demo.enabled && !_auroraActive) {
     _auroraCooldown -= dt;
     if (_auroraCooldown <= 0.0f) {
       startAurora();
@@ -1220,7 +1218,7 @@ void ChristmasClockface::updateElf(float dt, const FireplaceGeom &fp)
 void ChristmasClockface::updateCat(float dt)
 {
   // Random ambient trigger in normal mode
-  if (!_demoMode && _catPhase == CAT_IDLE) {
+  if (!_demo.enabled && _catPhase == CAT_IDLE) {
     _catCooldown -= dt;
     if (_catCooldown <= 0.0f) {
       if (!isFloorBusy()) {
@@ -1331,7 +1329,7 @@ void ChristmasClockface::updateCat(float dt)
 void ChristmasClockface::updateGingerbread(float dt)
 {
   // Random ambient trigger in normal mode
-  if (!_demoMode && _gingerPhase == GINGER_IDLE) {
+  if (!_demo.enabled && _gingerPhase == GINGER_IDLE) {
     _gingerCooldown -= dt;
     if (_gingerCooldown <= 0.0f) {
       if (!isFloorBusy()) {
@@ -1510,33 +1508,28 @@ void ChristmasClockface::updateGrinch(float dt)
 
 void ChristmasClockface::updateDemo(float dt)
 {
-  if (isFloorBusy() || isWindowForegroundBusy() || _auroraActive) {
-    _demoWait = DEMO_GAP_S;
-    return;
+  bool busy = isFloorBusy() || isWindowForegroundBusy() || _auroraActive;
+  if (!_demo.pollNext(dt, busy)) return;
+
+  switch (_demo.step) {
+    case 0: startSantaVisit(true); break;        // Santa + Rudolph + Snowman pause-and-watch
+    case 1: startKids(); break;                  // Excited kids jump by tree
+    case 2:
+      if (_giftDelivered) {
+        startGrinch();                           // Grinch steals Santa's gift (Elf hides!)
+      } else {
+        startElfMischief();
+        _demo.step = 3;                          // Avoid playing Elf Mischief twice in a row
+      }
+      break;
+    case 3: startElfMischief(); break;           // Elf on the Shelf mischief
+    case 4: startCat(); break;                   // Maple the Cat visits tree & naps by fire
+    case 5: startGingerbread(); break;           // Gingerbread Man parade
+    case 6: startCarolers(); break;              // Christmas Carolers outside window
+    case 7: startAurora(); break;                // Northern Lights & shooting star
+    default: startSnowman(); break;              // Solo snowman dance in window
   }
-  _demoWait -= dt;
-  if (_demoWait <= 0.0f) {
-    switch (_demoStep) {
-      case 0: startSantaVisit(true); break;        // Santa + Rudolph + Snowman pause-and-watch
-      case 1: startKids(); break;                  // Excited kids jump by tree
-      case 2:
-        if (_giftDelivered) {
-          startGrinch();                           // Grinch steals Santa's gift (Elf hides!)
-        } else {
-          startElfMischief();
-          _demoStep = 3;                           // Avoid playing Elf Mischief twice in a row
-        }
-        break;
-      case 3: startElfMischief(); break;           // Elf on the Shelf mischief
-      case 4: startCat(); break;                   // Maple the Cat visits tree & naps by fire
-      case 5: startGingerbread(); break;           // Gingerbread Man parade
-      case 6: startCarolers(); break;              // Christmas Carolers outside window
-      case 7: startAurora(); break;                // Northern Lights & shooting star
-      default: startSnowman(); break;              // Solo snowman dance in window
-    }
-    _demoStep = static_cast<uint8_t>((_demoStep + 1) % DEMO_STEP_COUNT);
-    _demoWait = DEMO_GAP_S;
-  }
+  _demo.advance(DEMO_STEP_COUNT);
 }
 
 void ChristmasClockface::updateSantaSequence(float dt, int hour)
@@ -1546,7 +1539,7 @@ void ChristmasClockface::updateSantaSequence(float dt, int hour)
     _lastHour = hour;
   } else if (hour != _lastHour) {
     _lastHour = hour;
-    if (!_demoMode) {
+    if (!_demo.enabled) {
       if (!isFloorBusy()) {
         startSantaVisit(false);
       } else {
@@ -3852,7 +3845,7 @@ void ChristmasClockface::update()
     _lastMinute = snap.minute;
   } else if (snap.minute != _lastMinute) {
     _lastMinute = snap.minute;
-    if (!_demoMode) {
+    if (!_demo.enabled) {
       if (snap.minute == 15) {
         if (!isFloorBusy()) startKids();
         else _kidsPending = true;
@@ -3864,7 +3857,7 @@ void ChristmasClockface::update()
   }
 
   updateSnowAndStars(dt);
-  if (_demoMode) updateDemo(dt);
+  if (_demo.enabled) updateDemo(dt);
   updateSnowman(dt);
   updateCarolers(dt);
   updateAurora(dt);

@@ -40,5 +40,44 @@ void drawFbShortDatePill(uint16_t* fb, int16_t width, int16_t height,
                          int month, int day, int16_t rightEdgeX,
                          int16_t pillTopY, uint16_t bgColor, uint16_t fgColor);
 
+// Shared Demo Mode pacing across animated clockfaces (Aquarium, Haunted House,
+// Christmas, Snoopy): plays each event in turn with FIRST_DELAY_S before the
+// first act and GAP_S after each act completes, then repeats.
+struct DemoScheduler {
+  static constexpr float FIRST_DELAY_S = 2.0f;
+  static constexpr float GAP_S         = 5.0f;
+
+  bool enabled = false;
+  uint8_t step = 0;
+  float waitS  = FIRST_DELAY_S;
+
+  void reset(bool enable) {
+    enabled = enable;
+    step = 0;
+    waitS = FIRST_DELAY_S;
+  }
+
+  // Returns true on the frame when the next step should trigger.
+  // While busy is true, keeps the inter-step gap armed so a full GAP_S pause
+  // elapses after the current animation finishes.
+  bool pollNext(float dt, bool busy) {
+    if (!enabled) return false;
+    if (busy) {
+      waitS = GAP_S;
+      return false;
+    }
+    waitS -= dt;
+    if (waitS > 0.0f) return false;
+    waitS = GAP_S;
+    return true;
+  }
+
+  void advance(uint8_t stepCount) {
+    if (stepCount > 0) {
+      step = static_cast<uint8_t>((step + 1) % stepCount);
+    }
+  }
+};
+
 #endif
 

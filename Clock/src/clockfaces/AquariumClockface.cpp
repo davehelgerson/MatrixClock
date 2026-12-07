@@ -171,9 +171,7 @@ void AquariumClockface::setup(CWDateTime *dateTime)
   _diverBoatPending = false;
   _boat.phase = BOAT_INACTIVE;
   _forceFullFlush = true;
-  _demoMode = WifiConfig::loadDemoAquarium();
-  _demoStep = 0;
-  _demoWait = DEMO_FIRST_DELAY_S;
+  _demo.reset(WifiConfig::loadDemoAquarium());
   unsigned long now = millis();
   _event.type = EVENT_NONE;
   // Stagger crab & jellyfish by 1 min so they alternate every 2 min each
@@ -631,7 +629,7 @@ void AquariumClockface::updateChest(float dt, int hour, int minute)
 {
   if (_lastMinute == -1) {
     _lastMinute = minute;
-  } else if (minute != _lastMinute && _demoMode) {
+  } else if (minute != _lastMinute && _demo.enabled) {
     // Demo mode drives the chest and boats from updateDemo() instead
     _lastMinute = minute;
   } else if (minute != _lastMinute) {
@@ -899,15 +897,9 @@ void AquariumClockface::updateDemo(float dt)
   bool busy = (_event.type != EVENT_NONE) ||
               (_boat.phase != BOAT_INACTIVE) ||
               (_chestOpenTimer > 0.0f);
-  if (busy) {
-    _demoWait = DEMO_GAP_S;
-    return;
-  }
+  if (!_demo.pollNext(dt, busy)) return;
 
-  _demoWait -= dt;
-  if (_demoWait > 0.0f) return;
-
-  switch (_demoStep) {
+  switch (_demo.step) {
     case 0: openChest(); break;
     case 1: spawnCrab(); break;
     case 2: spawnJellyfish(); break;
@@ -917,8 +909,7 @@ void AquariumClockface::updateDemo(float dt)
     case 6: spawnBoat(BOAT_TYPE_DIVER); break;
     default: spawnSubmarine(); break;
   }
-  _demoStep = static_cast<uint8_t>((_demoStep + 1) % DEMO_STEP_COUNT);
-  _demoWait = DEMO_GAP_S;
+  _demo.advance(DEMO_STEP_COUNT);
 }
 
 void AquariumClockface::updateBgEvent(float dt, unsigned long now, int hour)
@@ -927,11 +918,11 @@ void AquariumClockface::updateBgEvent(float dt, unsigned long now, int hour)
     _lastHour = hour;
   } else if (hour != _lastHour) {
     _lastHour = hour;
-    _subPending = !_demoMode;
+    _subPending = !_demo.enabled;
   }
 
   if (_event.type == EVENT_NONE) {
-    if (_demoMode) return; // updateDemo() decides what swims by next
+    if (_demo.enabled) return; // updateDemo() decides what swims by next
     // Enforce at least a 3-minute gap between Shark and Manta Ray in either order
     bool largeSeaClear = (!_hasLargeSea || (now - _lastLargeSeaMillis) >= LARGE_SEA_GAP_MS);
     if (_subPending) {
@@ -1735,7 +1726,7 @@ void AquariumClockface::update()
   TimeSnapshot snap = _dateTime->snapshot();
 
   updateSeaweed(dt);
-  if (_demoMode) updateDemo(dt);
+  if (_demo.enabled) updateDemo(dt);
   updateChest(dt, snap.hour, snap.minute);
   updateBoat(dt);
   updateBoids(dt);
