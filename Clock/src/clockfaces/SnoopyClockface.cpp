@@ -60,7 +60,6 @@ inline uint16_t blend565(uint16_t bg, uint16_t fg, uint8_t alpha)
 // ---------------------------------------------------------------------------
 const int16_t GROUND_Y       = 52;  // feet line for kids / standing dog
 const int16_t GRASS_TOP_Y    = 47;
-const int16_t FENCE_TOP_Y    = 35;
 const int16_t HOUSE_CX       = 32;
 const int16_t HOUSE_WALL_L   = 24;
 const int16_t HOUSE_WALL_R   = 40;
@@ -73,6 +72,13 @@ const int16_t KID_STOP_LEFT  = 10;
 const int16_t KID_STOP_RIGHT = 54;
 const float   KID_SPEED      = 11.0f;
 const float   DOG_WALK_SPEED = 13.0f;
+
+// Shared football gag geometry & timing (used by both update and render)
+const float   FB_LUCY_OFFSET_X      = 21.0f;
+const float   FB_BALL_OFFSET_X      = 5.0f;
+const float   FB_RUNUP_DELAY_S      = 0.75f;
+const float   FB_AIR_DUR_S          = 0.62f;
+const float   FB_LUCY_LEAVE_DELAY_S = 0.55f;
 
 // Time-of-day sky modes
 const uint8_t SKY_MIDDAY  = 0;  // 10am - 4pm
@@ -93,12 +99,13 @@ const uint16_t COLOR_WHITE      = 0xFFFF;
 const uint16_t COLOR_SUN        = rgb565(255, 222, 70);
 const uint16_t COLOR_SUN_GLOW   = rgb565(255, 245, 170);
 const uint16_t COLOR_MOON       = rgb565(240, 238, 210);
-const uint16_t COLOR_MOON_GLOW  = rgb565(120, 130, 170);
+const uint16_t COLOR_MOON_BRIGHT = rgb565(255, 250, 228);
+const uint16_t COLOR_MOON_CRATER = rgb565(202, 198, 170);
+const uint16_t COLOR_MOON_DARK   = rgb565(18, 20, 34);
+const uint16_t COLOR_MOON_GLOW   = rgb565(120, 130, 170);
 const uint16_t COLOR_STAR       = rgb565(235, 240, 255);
 const uint16_t COLOR_CLOUD      = rgb565(250, 252, 255);
 const uint16_t COLOR_CLOUD_SH   = rgb565(205, 220, 238);
-const uint16_t COLOR_FENCE      = rgb565(132, 114, 94);
-const uint16_t COLOR_FENCE_SH   = rgb565(84, 70, 56);
 const uint16_t COLOR_GRASS_TOP  = rgb565(84, 160, 58);
 const uint16_t COLOR_GRASS_BOT  = rgb565(42, 108, 32);
 const uint16_t COLOR_GRASS_DK   = rgb565(36, 96, 28);
@@ -123,6 +130,8 @@ const uint16_t COLOR_BLANKET_LT = rgb565(168, 226, 255);
 const uint16_t COLOR_BLANKET_DK = rgb565(48, 122, 198);
 const uint16_t COLOR_SKATE      = rgb565(250, 250, 250);
 const uint16_t COLOR_BLADE      = rgb565(160, 170, 185);
+const uint16_t COLOR_BALL       = rgb565(168, 90, 38);
+const uint16_t COLOR_BALL_DK    = rgb565(104, 52, 18);
 const uint16_t COLOR_PIANO      = rgb565(28, 24, 30);
 const uint16_t COLOR_SQUIRREL   = rgb565(148, 86, 44);
 const uint16_t COLOR_SQ_TAIL    = rgb565(196, 122, 60);
@@ -334,7 +343,7 @@ uint16_t dogColor(char c, bool &opaque)
 }
 
 // ---------------------------------------------------------------------------
-// Neighborhood kids (original designs). 7 px wide, facing right.
+// Neighborhood kids (9 px wide, facing right).
 // Chars: H hair, A accessory, S skin, K eye, M mud, C shirt, D shirt shade /
 // skirt, L legs, O shoes.
 // ---------------------------------------------------------------------------
@@ -420,6 +429,16 @@ const char *const HEAD_PATTY[] = {      // Peppermint Patty: shaggy auburn-brown
   "HHHSSMM..",
   "HH.SSSS..",
 };
+const char *const HEAD_MARCIE[] = {     // Marcie: neat short brunette hair & round glasses
+  "..HHHHH..",                          // (black rounded frame, tinted lens with a white
+  ".HHHHHHH.",                          //  glint, temple arm running back to her ear)
+  "HHHHHKKS.",
+  "HHHKKAWK.",
+  "HHeSSKKSS",
+  "HHHSSSSS.",
+  "HH.SSMM..",
+  "..SSSS...",
+};
 
 // Bodies (9 wide): C shirt, D shirt shade / belt / skirt, S hands, L legs,
 // O shoes (toes point right), m mud
@@ -447,6 +466,38 @@ const char *const ZIGZAG_WALK[] = {
   ".CC...CC.",
   "OOO...OOO",
 };
+const char *const ZIGZAG_KICK[] = {     // Charlie Brown leaning back, swinging foot up to kick
+  "..CCC....",
+  ".CCCCC...",
+  "CCKCKCC..",
+  "CKCKCKC..",
+  "SCCCCCC..",
+  ".DDDDD...",
+  ".DDDDDLL.",
+  ".LL....CC",
+  ".CC...OOO",
+  "OOO......",
+};
+// Charlie Brown horizontal poses (facing right = feet toward +face, head at -face)
+const char *const CHARLIE_FLIP[] = {    // 15x7 mid-air flip with feet flying skyward
+  "...........CCOO",
+  "..SSSS....LL.OO",
+  ".SSSHKS..DDD...",
+  "SSSSSSS.CKCD...",
+  "HHeSSSSCKCKC...",
+  ".SSSSSMCCCCC...",
+  "..SSSS..CCC....",
+};
+const char *const CHARLIE_BACK[] = {    // 16x7 flat on his back staring skyward
+  "...S.........OO.",
+  "..SSSSM.....CCOO",
+  ".SSSSKSS...LL...",
+  "SSSSSSSSC.KDDD..",
+  "HHeSSSSSSCKCCDD.",
+  ".SSSSSS.CCKCCCC.",
+  "..SSSS..CCCCCCC.",
+};
+const uint8_t CHARLIE_HORIZ_H = 7;
 const char *const STRIPED_STAND[] = {
   "...CCC...",
   "..KKKKK..",
@@ -572,6 +623,30 @@ const char *const LUCY_KNEEL[] = {      // Lucy kneeling down for a full hug
   "OODDDDD..",
 };
 const uint8_t LUCY_KNEEL_ROWS = 6;
+const char *const MARCIE_STAND[] = {    // Marcie: red collared shirt, navy jeans, brown shoes
+  "...CWC...",
+  "..CCCCC..",
+  ".CCCCCCC.",
+  ".CCCCCCC.",
+  ".SCCCCCS.",
+  "..DDDDD..",
+  "..LL.LL..",
+  "..LL.LL..",
+  "..LL.LL..",
+  "..OOO.OOO",
+};
+const char *const MARCIE_WALK[] = {
+  "...CWC...",
+  "..CCCCC..",
+  ".CCCCCCC.",
+  ".CCCCCCC.",
+  ".SCCCCCS.",
+  "..DDDDD..",
+  "..LL.LL..",
+  ".LL...LL.",
+  ".LL...LL.",
+  "OOO...OOO",
+};
 
 struct KidLook {
   const char *const *head;
@@ -617,7 +692,49 @@ const KidLook KID_LOOKS[] = {
   // Schroeder: golden blond hair, purple-and-black striped shirt, dark navy pants, dark shoes
   {HEAD_SCHROEDER, STRIPED_STAND, STRIPED_WALK, 10, rgb565(248, 212, 74), 0, rgb565(250, 204, 178),
    rgb565(156, 74, 204), rgb565(42, 54, 96), rgb565(42, 54, 96), rgb565(36, 32, 34)},
+  // VISITOR_FOOTBALL: placeholder row only (never drawn). The gag draws Charlie
+  // with VISITOR_STARE and Lucy with VISITOR_LUCY_HUG; this keeps indices aligned.
+  {HEAD_SHORT, ZIGZAG_STAND, ZIGZAG_WALK, 10, rgb565(30, 24, 22), 0, rgb565(250, 200, 178),
+   rgb565(245, 206, 36), rgb565(24, 24, 26), rgb565(250, 200, 178), rgb565(132, 102, 42)},
+  // Marcie (VISITOR_PATTY_MARCIE walks behind Peppermint Patty [VISITOR_SKATER]):
+  // short brunette hair, round glasses, red collared shirt, dark navy jeans, brown shoes
+  {HEAD_MARCIE, MARCIE_STAND, MARCIE_WALK, 10, rgb565(92, 50, 26), rgb565(200, 224, 248),
+   rgb565(250, 204, 178), rgb565(218, 46, 46), rgb565(34, 48, 92), rgb565(34, 48, 92),
+   rgb565(52, 34, 24)},
 };
+
+// Opacity-only test for the contrast-halo passes (called ~5x per pixel), so
+// they skip kidColorFor's per-call blend565 color math. Keep in sync with it.
+inline bool kidOpaque(char ch)
+{
+  switch (ch) {
+    case 'H': case 'A': case 'S': case 'e': case 'f': case 'K': case 'M':
+    case 'm': case 'C': case 'D': case 'L': case 'W': case 'O':
+      return true;
+    default:
+      return false;
+  }
+}
+
+bool kidColorFor(const KidLook &look, bool smile, char ch, uint16_t &out)
+{
+  switch (ch) {
+    case 'H': out = look.hair; return true;
+    case 'A': out = look.accessory; return true;
+    case 'S': out = look.skin; return true;
+    case 'e': out = blend565(look.skin, COLOR_BLACK, 40); return true;
+    case 'f': out = blend565(look.skin, rgb565(155, 86, 48), 115); return true;
+    case 'K': out = COLOR_BLACK; return true;
+    case 'M': out = smile ? rgb565(220, 68, 86) : blend565(look.skin, rgb565(200, 60, 60), 120); return true;
+    case 'm': out = COLOR_MUD; return true;
+    case 'C': out = look.shirt; return true;
+    case 'D': out = look.shirtShade; return true;
+    case 'L': out = look.legs; return true;
+    case 'W': out = COLOR_WHITE; return true;
+    case 'O': out = look.shoes; return true;
+    default: return false;
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Small glyphs
@@ -678,8 +795,19 @@ const char *const CAT_PUFF[] = {
   "..C....C.",
   "..L....L.",
 };
-// Jack-o'-lantern: g stem, O pumpkin, D shade, F carved face
-const char *const PUMPKIN[] = {"...g...", ".OOOOO.", "OFOOOFO", "OOODOOO", ".OFFFO."};
+// Jack-o'-lantern (9 x 7): curled stem + leaf, rib shading, triangle eyes,
+// nose and a toothy grin. g stem, l leaf, O pumpkin, D rib shade, F carved face
+const char *const PUMPKIN[] = {
+  "....gl...",
+  ".ODOOODO.",
+  "ODFOOOFDO",
+  "OFFODOFFO",
+  "OOOOOOOOO",
+  "OFFFFFFFO",
+  ".OFOFOFO.",
+};
+const int16_t PUMPKIN_W = 9;
+const int16_t PUMPKIN_H = 7;
 
 // Holiday lights along the trapezoid roof: left slope (top down), eave, right slope
 const int8_t LIGHT_X[] = {23, 22, 21, 20, 19, 20, 24, 28, 32, 36, 40, 44, 45, 44, 43, 42, 41};
@@ -714,10 +842,13 @@ void SnoopyClockface::setup(CWDateTime *dateTime)
   if (!_prevFb) {
     _prevFb = new (std::nothrow) uint16_t[MATRIX_SIZE * MATRIX_SIZE];
   }
-  if (_fb) {
+  if (!_fb || !_prevFb) {
+    delete[] _fb;
+    _fb = nullptr;
+    delete[] _prevFb;
+    _prevFb = nullptr;
+  } else {
     memset(_fb, 0, MATRIX_SIZE * MATRIX_SIZE * sizeof(uint16_t));
-  }
-  if (_prevFb) {
     memset(_prevFb, 0, MATRIX_SIZE * MATRIX_SIZE * sizeof(uint16_t));
   }
 
@@ -725,9 +856,16 @@ void SnoopyClockface::setup(CWDateTime *dateTime)
   _hasLastFrame = false;
   _animTime = 0.0f;
   _forceFullFlush = true;
+  _nightDim = false;
+  _moonPhase = 0.5f;
+  _moonIllum = 1.0f;
+  _lastMoonKey = -1;
+  _southernHemisphere = WifiConfig::isSouthernHemisphereTimeZone();
+  memset(_moonLitAlpha, 0, sizeof(_moonLitAlpha));
 
   _dogMode = DOG_SLEEP;
   _dogAfterJump = DOG_AWAKE;
+  _dogLandFace = 1;
   _dogTimer = 0.0f;
   _dogFace = 1;
   _dogX = static_cast<float>(HOUSE_CX);
@@ -755,6 +893,13 @@ void SnoopyClockface::setup(CWDateTime *dateTime)
   _lucyStage = 0;
   _pianoStage = 0;
   _pianoX = static_cast<float>(HOUSE_CX);
+  _fbStage = 0;
+  _fbLucyX = 0.0f;
+  _fbLucyWalkPhase = 0.0f;
+  _fbLucyFace = -1;
+  _fbLucyDone = false;
+  _pmMarcieX = 0.0f;
+  _pmMarcieWalkPhase = 0.0f;
   _lastVisitorType = 255;
 
   _hasCompanion = false;
@@ -816,7 +961,7 @@ void SnoopyClockface::teardown()
 inline void SnoopyClockface::setFbPixel(int16_t x, int16_t y, uint16_t color)
 {
   if (x >= 0 && x < MATRIX_SIZE && y >= 0 && y < MATRIX_SIZE) {
-    _fb[y * MATRIX_SIZE + x] = color;
+    _fb[y * MATRIX_SIZE + x] = _nightDim ? blend565(color, COLOR_BLACK, 225) : color;
   }
 }
 
@@ -824,7 +969,8 @@ inline void SnoopyClockface::blendFbPixel(int16_t x, int16_t y, uint16_t color, 
 {
   if (x >= 0 && x < MATRIX_SIZE && y >= 0 && y < MATRIX_SIZE) {
     int idx = y * MATRIX_SIZE + x;
-    _fb[idx] = blend565(_fb[idx], color, alpha);
+    uint16_t src = _nightDim ? blend565(color, COLOR_BLACK, 225) : color;
+    _fb[idx] = blend565(_fb[idx], src, alpha);
   }
 }
 
@@ -834,15 +980,16 @@ void SnoopyClockface::initScene()
   _clouds[1] = {30.0f, 13, 8};
   _clouds[2] = {50.0f, 3, 9};
 
-  // Stars stay in open sky: above the fence and clear of the doghouse,
-  // the sleeping beagle and the moon
+  // Stars stay in open sky clear of the doghouse, the sleeping beagle and the
+  // moon, and above standing-dog head height: he walks out to the sides behind
+  // the doghouse while decorating at night, and that layer is drawn before the stars
   for (uint8_t i = 0; i < STAR_COUNT; ++i) {
     int16_t x, y;
     do {
       x = static_cast<int16_t>(random(0, MATRIX_SIZE));
-      y = static_cast<int16_t>(random(0, FENCE_TOP_Y - 3));
+      y = static_cast<int16_t>(random(0, GROUND_Y - DOG_HIND_H));
     } while ((x >= HOUSE_CX - 17 && x <= HOUSE_CX + 17 && y >= 16) ||
-             (x >= 47 && y <= 15));
+             (x >= 46 && y <= 15));
     _stars[i].x = x;
     _stars[i].y = y;
     _stars[i].phase = randFloat(0.0f, 2.0f * PI_F);
@@ -959,23 +1106,24 @@ bool SnoopyClockface::dogOnRoof() const
   return _dogMode == DOG_SLEEP || _dogMode == DOG_AWAKE;
 }
 
-void SnoopyClockface::wakeDog()
+void SnoopyClockface::wakeDog(int8_t face)
 {
   if (_dogMode == DOG_SLEEP) {
     _dogMode = DOG_AWAKE;
     _dogTimer = 0.0f;
   }
-  // Flip off his back and turn to face whoever came calling
-  _dogFace = static_cast<int8_t>(_kidSide);
+  // Hop up and turn to face whoever came calling
+  _dogFace = face;
   _sleepDelay = -1.0f;
   spawnParticle(P_BANG, dogHeadX(), dogHeadY() - 6.0f, 0.0f, -2.0f, 1.2f, COLOR_BANG);
 }
 
-void SnoopyClockface::jumpDog(float toX, float toY, int8_t face, DogMode after)
+void SnoopyClockface::jumpDog(float toX, float toY, int8_t face, DogMode after, int8_t landFace)
 {
   _dogMode = DOG_JUMP;
   _dogTimer = 0.0f;
   _dogFace = face;
+  _dogLandFace = (landFace != 0) ? landFace : face;
   _dogJumpFromX = _dogX;
   _dogJumpFromY = _dogY;
   _dogJumpToX = toX;
@@ -987,7 +1135,7 @@ void SnoopyClockface::startVisit(int forcedType, int companionMode)
 {
   // The skater only comes by while there's ice (Dec 1 - Mar 10)
   uint8_t type;
-  if (forcedType >= 0) {
+  if (forcedType >= 0 && forcedType < VISITOR_TYPE_COUNT) {
     type = static_cast<uint8_t>(forcedType);
   } else {
     do {
@@ -997,7 +1145,7 @@ void SnoopyClockface::startVisit(int forcedType, int companionMode)
   _lastVisitorType = type;
   _visitorType = static_cast<VisitorType>(type);
 
-  // Some kids come over together (Charlie Brown + Sally, or teddy-bear kid + Lucy)
+  // Some kids come over together (Charlie Brown + Sally, or Linus + Lucy)
   _hasCompanion = false;
   if (companionMode == 1 || (companionMode < 0 && random(0, 100) < 40)) {
     if (_visitorType == VISITOR_TEDDY)    { _hasCompanion = true; _companionType = VISITOR_LUCY_HUG; }
@@ -1016,6 +1164,21 @@ void SnoopyClockface::startVisit(int forcedType, int companionMode)
   } else if (_visitorType == VISITOR_SALLY) {
     // Sally walks right up to the doghouse wall to bang on it
     _kidStopX = static_cast<float>((_kidSide < 0) ? HOUSE_WALL_L - 6 : HOUSE_WALL_R + 6);
+  } else if (_visitorType == VISITOR_FOOTBALL) {
+    // Lucy & Charlie enter together; Lucy walks across with the football
+    // while Charlie stops at his run-up mark on the near side
+    _fbStage = 0;
+    _fbLucyX = (_kidSide < 0) ? -4.0f : static_cast<float>(MATRIX_SIZE + 4);
+    _kidX = _fbLucyX + _kidSide * 12.0f;
+    _fbLucyFace = _kidFace;
+    _fbLucyWalkPhase = 0.0f;
+    _fbLucyDone = false;
+    _kidStopX = static_cast<float>(HOUSE_CX + _kidSide * 22);
+  } else if (_visitorType == VISITOR_PATTY_MARCIE) {
+    // Peppermint Patty leads from _kidSide with Marcie trailing close behind
+    _kidX = (_kidSide < 0) ? -6.0f : static_cast<float>(MATRIX_SIZE + 6);
+    _pmMarcieX = _kidX + _kidSide * 14.0f;
+    _pmMarcieWalkPhase = 0.8f;
   } else {
     _kidStopX = static_cast<float>((_kidSide < 0) ? KID_STOP_LEFT : KID_STOP_RIGHT);
     // Leave room on the outside for a companion
@@ -1057,6 +1220,14 @@ void SnoopyClockface::updateVisitor(float dt, bool daytime)
 
   if (_visitorType == VISITOR_PIANO) {
     updatePianoVisitor(dt);
+    return;
+  }
+  if (_visitorType == VISITOR_FOOTBALL) {
+    updateFootballVisitor(dt);
+    return;
+  }
+  if (_visitorType == VISITOR_PATTY_MARCIE) {
+    updatePattyMarcieVisitor(dt);
     return;
   }
 
@@ -1128,7 +1299,7 @@ void SnoopyClockface::updateVisitor(float dt, bool daytime)
 
       if (!_dogWoken && _visitorTimer > wakeAt) {
         _dogWoken = true;
-        wakeDog();
+        wakeDog(_kidSide);
         if (_visitorType == VISITOR_STINKY) {
           _dogFace = static_cast<int8_t>(-_kidSide); // turns his nose away
         } else if (_visitorType == VISITOR_LUCY_KISS) {
@@ -1305,7 +1476,8 @@ void SnoopyClockface::updateVisitor(float dt, bool daytime)
         _kidHop = fabsf(sinf(_visitorTimer * 12.0f)) * 1.5f;
       }
       _kidX += _kidFace * speed * dt;
-      if (_kidX < -10.0f || _kidX > MATRIX_SIZE + 10.0f) {
+      const float exitMargin = (_visitorType == VISITOR_TEDDY) ? 14.0f : 10.0f;
+      if (_kidX < -exitMargin || _kidX > MATRIX_SIZE + exitMargin) {
         _visitorPhase = V_IDLE;
         _kidRunAway = false;
         _kidScream = false;
@@ -1316,7 +1488,7 @@ void SnoopyClockface::updateVisitor(float dt, bool daytime)
         if (_dogMode == DOG_STAND) {
           // Snoopy hops back up onto his doghouse roof after Lucy leaves
           jumpDog(static_cast<float>(HOUSE_CX), static_cast<float>(DOG_ROOF_Y),
-                  static_cast<int8_t>(-_kidSide), DOG_AWAKE);
+                  static_cast<int8_t>(-_kidSide), DOG_AWAKE, _kidSide);
         } else if (_dogMode == DOG_AWAKE) {
           _sleepDelay = 3.0f;
         }
@@ -1366,7 +1538,9 @@ void SnoopyClockface::updatePianoVisitor(float dt)
           _visitorTimer = 0.0f;
           _fxTimer = 0.0f;
         }
-        _pianoX = _kidX - side * 10.0f;
+        float targetPianoX = _kidX - side * 10.0f;
+        _pianoX = (side < 0.0f) ? fminf(static_cast<float>(HOUSE_CX), targetPianoX)
+                                : fmaxf(static_cast<float>(HOUSE_CX), targetPianoX);
       } else {
         // Plays until the beagle wakes up
         _kidArmForward = fmodf(_visitorTimer, 0.3f) < 0.15f;
@@ -1378,7 +1552,7 @@ void SnoopyClockface::updatePianoVisitor(float dt)
         }
         if (!_dogWoken && _visitorTimer > 2.2f) {
           _dogWoken = true;
-          wakeDog();
+          wakeDog(_kidSide);
         }
         if (_visitorTimer > 2.8f) {
           _visitorPhase = V_PLAY;
@@ -1431,6 +1605,186 @@ void SnoopyClockface::updatePianoVisitor(float dt)
 
     default:
       break;
+  }
+}
+
+void SnoopyClockface::updateFootballVisitor(float dt)
+{
+  const float side = static_cast<float>(_kidSide);
+  const float lucyStopX = static_cast<float>(HOUSE_CX) - side * FB_LUCY_OFFSET_X;
+  const float ballGroundX = lucyStopX + side * FB_BALL_OFFSET_X;
+  const float kickX = ballGroundX + side * 5.0f;
+  const float lucyPullX = lucyStopX - side * 3.0f;
+  const float fallX = static_cast<float>(HOUSE_CX) - side * 14.0f;
+  const float enterSpeed = KID_SPEED * 1.25f;
+
+  switch (_visitorPhase) {
+    case V_ENTER: {
+      // Lucy carries the football across the yard while Charlie takes his mark
+      bool charlieMoving = (side < 0.0f) ? (_kidX < _kidStopX) : (_kidX > _kidStopX);
+      if (charlieMoving) {
+        _kidWalkPhase += dt * 7.0f;
+        _kidX -= side * enterSpeed * dt;
+        if ((side < 0.0f && _kidX >= _kidStopX) || (side > 0.0f && _kidX <= _kidStopX)) {
+          _kidX = _kidStopX;
+        }
+      }
+
+      bool lucyMoving = (side < 0.0f) ? (_fbLucyX < lucyStopX) : (_fbLucyX > lucyStopX);
+      if (lucyMoving) {
+        _fbLucyWalkPhase += dt * 7.0f;
+        _fbLucyX -= side * enterSpeed * dt;
+        if ((side < 0.0f && _fbLucyX >= lucyStopX) || (side > 0.0f && _fbLucyX <= lucyStopX)) {
+          _fbLucyX = lucyStopX;
+          _fbLucyFace = _kidSide; // kneel facing Charlie
+        }
+      }
+
+      if (!_dogWoken && _visitorTimer > 1.8f) {
+        _dogWoken = true;
+        wakeDog(_kidSide);
+      }
+      if (!charlieMoving && !lucyMoving) {
+        _visitorPhase = V_PLAY;
+        _visitorTimer = 0.0f;
+        _fbStage = 1;
+        _fxTimer = 0.0f;
+      }
+      break;
+    }
+
+    case V_PLAY: {
+      if (_fbStage == 1) {
+        // Brief eye-the-ball beat, then Charlie charges in to kick
+        if (_visitorTimer >= FB_RUNUP_DELAY_S) {
+          _kidWalkPhase += dt * 15.0f;
+          _kidX -= side * 26.0f * dt;
+          if (_dogMode == DOG_AWAKE) {
+            _dogFace = (_kidX > HOUSE_CX) ? 1 : -1;
+          }
+          if ((side < 0.0f && _kidX >= kickX) || (side > 0.0f && _kidX <= kickX)) {
+            _kidX = kickX;
+            _fbStage = 2;
+            _visitorTimer = 0.0f;
+            // Lucy yanks the football out of the way right on his swing!
+            spawnParticle(P_POW, ballGroundX, GROUND_Y - 2.0f, 0.0f, -2.0f, 0.35f, COLOR_POW);
+            spawnParticle(P_BANG, _kidX, GROUND_Y - 19.0f, 0.0f, -3.0f, 0.9f, COLOR_BANG);
+            if (_dogMode == DOG_AWAKE) _dogTimer = 0.0f;
+          }
+        }
+      } else if (_fbStage == 2) {
+        // Short whiff follow-through before flying up; Lucy snaps back 3px
+        // with the ball over the first ~0.12s instead of in a single frame
+        _fbLucyX = lucyStopX + (lucyPullX - lucyStopX) * smoothstep01(clamp01(_visitorTimer / 0.12f));
+        if (_visitorTimer >= 0.18f) {
+          _fbLucyX = lucyPullX;
+          _fbStage = 3;
+          _visitorTimer = 0.0f;
+        }
+      } else if (_fbStage == 3) {
+        // Whiff momentum sends Charlie flipping 4 dots into the air and onto his back
+        float u = clamp01(_visitorTimer / FB_AIR_DUR_S);
+        _kidHop = sinf(u * PI_F) * 4.0f;
+        _kidX = kickX + (fallX - kickX) * u;
+        if (u >= 1.0f) {
+          _kidHop = 0.0f;
+          _kidX = fallX;
+          _fbStage = 4;
+          _visitorTimer = 0.0f;
+          _dotsShown = false;
+          _shakeTimer = 0.08f;
+          spawnParticle(P_SMOKE, fallX, GROUND_Y - 1.0f, -side * 3.0f, -1.5f, 0.75f, COLOR_DUST);
+        }
+      } else if (_fbStage == 4) {
+        // Charlie lies flat on his back while Lucy walks away with the football
+        if (!_dotsShown && _visitorTimer > 0.45f) {
+          _dotsShown = true;
+          spawnParticle(P_DOTS, fallX - 2.0f, GROUND_Y - 10.0f, 0.0f, -1.2f, 1.8f, COLOR_DOTS);
+        }
+        if (!_fbLucyDone && _visitorTimer > FB_LUCY_LEAVE_DELAY_S) {
+          _fbLucyFace = static_cast<int8_t>(-_kidSide);
+          _fbLucyWalkPhase += dt * 6.5f;
+          _fbLucyX += _fbLucyFace * enterSpeed * dt;
+          if (_fbLucyX < -9.0f || _fbLucyX > MATRIX_SIZE + 9.0f) {
+            _fbLucyDone = true;
+            _fxTimer = 0.0f; // time how long Charlie lies there after Lucy exits
+          }
+        }
+        if (_fbLucyDone) {
+          _fxTimer += dt;
+          if (_fxTimer >= 1.8f) {
+            // A couple seconds after Lucy leaves, Charlie gets back up
+            _fbStage = 5;
+            _visitorTimer = 0.0f;
+            _dotsShown = false;
+          }
+        }
+      } else {
+        // Stage 5: stands up, sighs, turns toward the opposite side
+        if (!_dotsShown && _visitorTimer > 0.15f) {
+          _dotsShown = true;
+          spawnParticle(P_DOTS, fallX - 2.0f, GROUND_Y - 21.0f, 0.0f, -1.0f, 1.4f, COLOR_DOTS);
+        }
+        if (_visitorTimer >= 0.65f) {
+          _visitorPhase = V_EXIT;
+          _visitorTimer = 0.0f;
+          _kidFace = _kidSide; // head off the opposite side from where Lucy exited
+        }
+      }
+      break;
+    }
+
+    case V_EXIT: {
+      _kidWalkPhase += dt * 5.0f;
+      _kidX += _kidFace * (KID_SPEED * 0.85f) * dt;
+      if (_dogMode == DOG_AWAKE) {
+        _dogFace = (_kidX > HOUSE_CX) ? 1 : -1;
+      }
+      if (_kidX < -10.0f || _kidX > MATRIX_SIZE + 10.0f) {
+        _visitorPhase = V_IDLE;
+        _fbStage = 0;
+        _visitCooldown = randFloat(VISIT_GAP_MIN_S, VISIT_GAP_MAX_S);
+        if (_dogMode == DOG_AWAKE) {
+          _sleepDelay = 3.0f;
+        }
+      }
+      break;
+    }
+
+    default:
+      break;
+  }
+}
+
+void SnoopyClockface::updatePattyMarcieVisitor(float dt)
+{
+  const float side = static_cast<float>(_kidSide);
+  const float walkSpeed = KID_SPEED * 1.1f;
+
+  // Peppermint Patty strides steadily across in front; Marcie follows behind
+  _kidX -= side * walkSpeed * dt;
+  _kidWalkPhase += dt * 6.0f;
+  _pmMarcieX -= side * walkSpeed * dt;
+  _pmMarcieWalkPhase += dt * 6.8f;
+
+  if (!_dogWoken && ((side < 0.0f && _kidX >= HOUSE_CX - 14.0f) ||
+                     (side > 0.0f && _kidX <= HOUSE_CX + 14.0f))) {
+    _dogWoken = true;
+    wakeDog(_kidSide);
+  }
+  if (_dogMode == DOG_AWAKE) {
+    float midX = 0.5f * (_kidX + _pmMarcieX);
+    _dogFace = (midX > HOUSE_CX) ? 1 : -1;
+  }
+
+  // Done once Marcie (the trailing walker) clears the opposite side
+  if ((side < 0.0f && _pmMarcieX > MATRIX_SIZE + 9.0f) ||
+      (side > 0.0f && _pmMarcieX < -9.0f)) {
+    _visitorPhase = V_IDLE;
+    _visitCooldown = randFloat(VISIT_GAP_MIN_S, VISIT_GAP_MAX_S);
+    if (_dogMode == DOG_AWAKE) {
+      _sleepDelay = 3.0f;
+    }
   }
 }
 
@@ -1491,8 +1845,6 @@ void SnoopyClockface::updateDog(float dt)
   _wagPhase += dt * (wagging ? 14.0f : 1.5f);
   if (_wagPhase > 2.0f * PI_F * 8.0f) _wagPhase -= 2.0f * PI_F * 8.0f;
 
-  _dogHop = 0.0f;
-
   switch (_dogMode) {
     case DOG_SLEEP: {
       _zTimer -= dt;
@@ -1505,7 +1857,7 @@ void SnoopyClockface::updateDog(float dt)
     }
 
     case DOG_AWAKE: {
-      // Startled little hop as he flips off his back onto his tummy
+      // Startled little hop as he jumps up onto his feet
       // (and a small bounce when he lands back on the roof)
       if (_dogTimer < 0.35f) {
         _dogHop = sinf((_dogTimer / 0.35f) * PI_F) * 3.0f;
@@ -1544,7 +1896,7 @@ void SnoopyClockface::updateDog(float dt)
         }
         if (_dogMode == DOG_AWAKE) {
           // Back on the roof: settle facing the yard, nap again soon after
-          _dogFace = static_cast<int8_t>(_kidSide);
+          _dogFace = _dogLandFace;
           if (_visitorPhase == V_IDLE) _sleepDelay = 2.5f;
         }
       }
@@ -1582,9 +1934,8 @@ void SnoopyClockface::updateDog(float dt)
       float stopX = HOUSE_CX + _skateSide * 18.0f;
       if ((_dogFace > 0 && _dogX >= stopX) || (_dogFace < 0 && _dogX <= stopX)) {
         _dogX = stopX;
-        _kidSide = _skateSide; // so he settles facing the way he came
         jumpDog(static_cast<float>(HOUSE_CX), static_cast<float>(DOG_ROOF_Y),
-                _dogFace, DOG_AWAKE);
+                _dogFace, DOG_AWAKE, _skateSide);
       }
       break;
     }
@@ -1672,64 +2023,58 @@ void SnoopyClockface::renderSky()
 {
   uint8_t topR, topG, topB, botR, botG, botB;
   uint16_t sunCol = COLOR_SUN;
-  float sunX = 54.0f, sunY = 8.0f;
+  // Wide continuous elliptical arc across the full sky (7am -> 8pm),
+  // peaking near the top behind upper clouds and staying clear of visitors.
+  float dayU = clamp01((_skyHour - 7.0f) / 13.0f);
+  float sunTheta = dayU * PI_F;
+  float sunX = 32.0f - cosf(sunTheta) * 30.0f;
+  float sunY = 37.0f - sinf(sunTheta) * 33.0f;
+  // Rise from / set behind the grass over the first and last 30 minutes, so the
+  // sun never pops in at 7am or vanishes mid-sky at 8pm (y 54 hides the disc and
+  // its glow below GRASS_TOP_Y, which renderYard paints over afterwards)
+  float horizonU = clamp01(fminf(_skyHour - 7.0f, 20.0f - _skyHour) / 0.5f);
+  sunY = 54.0f + (sunY - 54.0f) * smoothstep01(horizonU);
   uint8_t sunR = 3;
   uint16_t cloudTint = COLOR_CLOUD;
   uint8_t cloudTintA = 0;
   switch (_skyMode) {
-    case SKY_SUNRISE: {
-      // Pink-and-gold dawn; the sun climbs up on the left (east)
-      float u = clamp01((_skyHour - 7.0f) / 3.0f);
+    case SKY_SUNRISE:
+      // Pink-and-gold dawn; sun climbing on the left (east)
       topR = 90;  topG = 120; topB = 200;
       botR = 255; botG = 175; botB = 120;
-      sunX = 10.0f + u * 6.0f;
-      sunY = 38.0f - u * 22.0f;
       sunCol = rgb565(255, 190, 80);
       sunR = 4;
       cloudTint = rgb565(255, 190, 200);
       cloudTintA = 110;
       break;
-    }
-    case SKY_LOWSUN: {
-      // Late afternoon: golden light, sun sliding down on the right
-      float u = clamp01((_skyHour - 16.0f) / 2.0f);
+    case SKY_LOWSUN:
+      // Late afternoon: golden light, sun descending on the right
       topR = 80;  topG = 140; topB = 220;
       botR = 250; botG = 215; botB = 150;
-      sunX = 50.0f + u * 4.0f;
-      sunY = 14.0f + u * 12.0f;
       sunCol = rgb565(255, 210, 80);
       cloudTint = rgb565(255, 230, 170);
       cloudTintA = 80;
       break;
-    }
-    case SKY_SUNSET: {
-      // Purple-to-orange sunset; the sun sinks behind the fence
-      float u = clamp01((_skyHour - 18.0f) / 2.0f);
+    case SKY_SUNSET:
+      // Purple-to-orange sunset; the sun sinks behind the grass by 8pm
       topR = 60;  topG = 40;  topB = 110;
       botR = 255; botG = 110; botB = 60;
-      sunX = 54.0f;
-      sunY = 30.0f + u * 16.0f;
       sunCol = rgb565(255, 120, 50);
       sunR = 4;
       cloudTint = rgb565(255, 140, 120);
       cloudTintA = 150;
       break;
-    }
     case SKY_NIGHT:
       // Pitch black
       topR = 0; topG = 0; topB = 0;
       botR = 2; botG = 2; botB = 6;
       break;
     case SKY_MIDDAY:
-    default: {
-      // Bright blue; the sun arcs high across the sky from 10am to 4pm
-      float u = clamp01((_skyHour - 10.0f) / 6.0f);
+    default:
+      // Bright blue; the sun arcs high across the upper sky
       topR = 70;  topG = 150; topB = 235;
       botR = 170; botG = 215; botB = 250;
-      sunX = 16.0f + u * 34.0f;
-      sunY = 9.0f - sinf(u * PI_F) * 3.0f;
       break;
-    }
   }
   const int16_t skyBottom = MATRIX_SIZE;
   for (int16_t y = 0; y < skyBottom; ++y) {
@@ -1744,7 +2089,7 @@ void SnoopyClockface::renderSky()
   }
 
   if (_skyMode == SKY_NIGHT) {
-    return;  // no sun, moon or clouds: pitch black
+    return;  // no sun or clouds; stars and moon are drawn later in renderNightSky()
   }
 
   int16_t sx = static_cast<int16_t>(roundf(sunX));
@@ -1756,9 +2101,9 @@ void SnoopyClockface::renderSky()
   // in the east in the late afternoon / evening (5-8pm)
   int hour = static_cast<int>(_skyHour);
   if (hour >= 7 && hour <= 9) {
-    drawMoon(52, 9, 80);
+    drawMoon(52, 9, 110, false);
   } else if (hour >= 17 && hour <= 19) {
-    drawMoon(11, 10, 80);
+    drawMoon(11, 10, 110, false);
   }
 
   // Soft multi-puff dome clouds, warmed by the low sun at either end of the day
@@ -1800,26 +2145,7 @@ void SnoopyClockface::renderSky()
 
 void SnoopyClockface::renderYard(int16_t o)
 {
-  // Picket fence along the back of the yard: wide pointed pickets on two rails
-  for (int16_t x = 0; x < MATRIX_SIZE; ++x) {
-    blendFbPixel(x, FENCE_TOP_Y + 4 + o, COLOR_FENCE_SH, 255);
-    blendFbPixel(x, FENCE_TOP_Y + 9 + o, COLOR_FENCE_SH, 255);
-  }
-  for (int16_t px = 2; px < MATRIX_SIZE + 2; px += 6) {
-    setFbPixel(px, FENCE_TOP_Y + o, COLOR_FENCE);
-    setFbPixel(px - 1, FENCE_TOP_Y + 1 + o, COLOR_FENCE);
-    setFbPixel(px, FENCE_TOP_Y + 1 + o, COLOR_FENCE);
-    setFbPixel(px + 1, FENCE_TOP_Y + 1 + o, COLOR_FENCE_SH);
-    for (int16_t y = FENCE_TOP_Y + 2 + o; y < GRASS_TOP_Y + o; ++y) {
-      setFbPixel(px - 2, y, COLOR_FENCE);
-      setFbPixel(px - 1, y, COLOR_FENCE);
-      setFbPixel(px, y, COLOR_FENCE);
-      setFbPixel(px + 1, y, COLOR_FENCE);
-      setFbPixel(px + 2, y, COLOR_FENCE_SH);
-    }
-  }
-
-  // Grass
+  // Open grass yard extending smoothly down from the sky horizon
   for (int16_t y = GRASS_TOP_Y + o; y < MATRIX_SIZE; ++y) {
     if (y < 0) continue;
     float t = static_cast<float>(y - o - GRASS_TOP_Y) / static_cast<float>(MATRIX_SIZE - 1 - GRASS_TOP_Y);
@@ -1828,7 +2154,7 @@ void SnoopyClockface::renderYard(int16_t o)
       _fb[y * MATRIX_SIZE + x] = col;
     }
   }
-  // Ragged grass line against the fence
+  // Ragged grass horizon line
   for (int16_t x = 0; x < MATRIX_SIZE; x += 3) {
     setFbPixel(x, GRASS_TOP_Y - 1 + o, COLOR_GRASS_TOP);
   }
@@ -1959,9 +2285,11 @@ void SnoopyClockface::renderDog(int16_t shakeX)
     case DOG_WALK_OFF:
     case DOG_WALK_BACK:
     case DOG_DECOR_WALK: {
+      // Both walk frames keep his feet on the ground (the mid-stride frame's
+      // split legs already sell the step) so the body and tail never jitter
       bool stride = static_cast<int>(_dogWalkPhase) % 2 == 0;
       drawTail(x - f * 3, y - 4, f, 1.2f + 0.4f * sinf(_wagPhase));
-      drawDogSprite(stride ? DOG_HIND : DOG_WALK_B, DOG_HIND_H, x, y - (stride ? 0 : 1), f);
+      drawDogSprite(stride ? DOG_HIND : DOG_WALK_B, DOG_HIND_H, x, y, f);
       break;
     }
     default:
@@ -1971,56 +2299,45 @@ void SnoopyClockface::renderDog(int16_t shakeX)
 
 void SnoopyClockface::drawKid(int16_t cx, int16_t footY, int8_t face, VisitorType type,
                               float walkPhase, bool walking, bool armUp, bool armWave,
-                              bool armForward, bool scream, bool smile, bool kneel, bool patHead)
+                              bool armForward, bool scream, bool smile, bool kneel, bool patHead,
+                              const char *const *customBody, uint8_t customBodyRows)
 {
+  // Checked here because VISITOR_TYPE_COUNT is private to the class
+  static_assert(sizeof(KID_LOOKS) / sizeof(KID_LOOKS[0]) == VISITOR_TYPE_COUNT,
+                "KID_LOOKS needs one row per VisitorType");
   const KidLook &look = KID_LOOKS[type];
-  bool stride = !kneel && walking && (static_cast<int>(walkPhase) % 2 == 0);
+  bool stride = !kneel && !customBody && walking && (static_cast<int>(walkPhase) % 2 == 0);
   const char *const *head = scream ? HEAD_LUCY_SCREAM : look.head;
-  const char *const *body = kneel ? LUCY_KNEEL : (stride ? look.bodyWalk : look.bodyStand);
-  const uint8_t bodyRows = kneel ? LUCY_KNEEL_ROWS : look.bodyRows;
+  const char *const *body = customBody ? customBody
+                          : kneel      ? LUCY_KNEEL
+                                       : (stride ? look.bodyWalk : look.bodyStand);
+  const uint8_t bodyRows = kneel ? LUCY_KNEEL_ROWS
+                         : (customBody && customBodyRows > 0) ? customBodyRows
+                                                              : look.bodyRows;
 
   const int16_t w = 2 * KID_HALF_W + 1;
   const int16_t headRows = 8;
   const int16_t left = cx - KID_HALF_W;
   const int16_t bodyTop = footY - bodyRows + 1;
   const int16_t headTop = bodyTop - headRows;
-  int16_t bob = stride ? -1 : 0;
-  const uint16_t mouth = smile ? rgb565(220, 68, 86) : blend565(look.skin, rgb565(200, 60, 60), 120);
-  const uint16_t ear = blend565(look.skin, COLOR_BLACK, 40);
-  const uint16_t freckle = blend565(look.skin, rgb565(155, 86, 48), 115);
-
-  auto colorFor = [&](char ch, uint16_t &out) -> bool {
-    switch (ch) {
-      case 'H': out = look.hair; return true;
-      case 'A': out = look.accessory; return true;
-      case 'S': out = look.skin; return true;
-      case 'e': out = ear; return true;
-      case 'f': out = freckle; return true;
-      case 'K': out = COLOR_BLACK; return true;
-      case 'M': out = mouth; return true;
-      case 'm': out = COLOR_MUD; return true;
-      case 'C': out = look.shirt; return true;
-      case 'D': out = look.shirtShade; return true;
-      case 'L': out = look.legs; return true;
-      case 'W': out = COLOR_WHITE; return true;
-      case 'O': out = look.shoes; return true;
-      default: return false;
-    }
-  };
+  // Natural gait: the body dips 1px on the legs-apart stride frame while the
+  // bottom 4 rows (legs) stay planted. Dipping (not lifting) makes the torso
+  // overlap the top of the legs, so no background gap can open between them.
+  int16_t bob = stride ? 1 : 0;
 
   // Subtle 1px dark contrast halo behind the kid's silhouette so faces, hair,
-  // and outfits stay crisp against bright skies, low sun, and the fence.
+  // and outfits stay crisp against bright skies, low sun, and grass.
+  const int16_t legSplit = kneel ? bodyRows : (bodyRows - 4);
   auto isOpaqueAt = [&](int16_t px, int16_t py) -> bool {
     int16_t c = px - left;
     if (c < 0 || c >= w) return false;
     int16_t sc = (face >= 0) ? c : (w - 1 - c);
-    uint16_t dummy;
     int16_t hr = py - (headTop + bob);
-    if (hr >= 0 && hr < headRows && colorFor(head[hr][sc], dummy)) return true;
-    for (int16_t br = 0; br < bodyRows; ++br) {
-      bool lower = !kneel && (br >= bodyRows - 4);
-      if (bodyTop + br + (lower ? 0 : bob) == py && colorFor(body[br][sc], dummy)) return true;
-    }
+    if (hr >= 0 && hr < headRows && kidOpaque(head[hr][sc])) return true;
+    int16_t brUpper = py - bodyTop - bob;
+    if (brUpper >= 0 && brUpper < legSplit && kidOpaque(body[brUpper][sc])) return true;
+    int16_t brLower = py - bodyTop;
+    if (brLower >= legSplit && brLower < bodyRows && kidOpaque(body[brLower][sc])) return true;
     return false;
   };
   for (int16_t py = headTop + bob - 1; py <= footY + 1; ++py) {
@@ -2037,14 +2354,15 @@ void SnoopyClockface::drawKid(int16_t cx, int16_t footY, int8_t face, VisitorTyp
     for (int16_t c = 0; c < w; ++c) {
       char ch = head[r][(face >= 0) ? c : (w - 1 - c)];
       uint16_t col;
-      if (colorFor(ch, col)) setFbPixel(left + c, headTop + r + bob, col);
+      if (kidColorFor(look, smile, ch, col)) setFbPixel(left + c, headTop + r + bob, col);
     }
   }
-  for (int16_t r = 0; r < bodyRows; ++r) {
+  // Bottom-up so the dipped torso (shorts / dress hem) draws over the leg tops
+  for (int16_t r = bodyRows - 1; r >= 0; --r) {
     for (int16_t c = 0; c < w; ++c) {
       char ch = body[r][(face >= 0) ? c : (w - 1 - c)];
       uint16_t col;
-      if (colorFor(ch, col)) {
+      if (kidColorFor(look, smile, ch, col)) {
         bool lower = !kneel && (r >= bodyRows - 4);   // legs stay planted
         setFbPixel(left + c, bodyTop + r + (lower ? 0 : bob), col);
       }
@@ -2089,6 +2407,113 @@ void SnoopyClockface::drawKid(int16_t cx, int16_t footY, int8_t face, VisitorTyp
   }
 }
 
+void SnoopyClockface::drawHorizKid(int16_t cx, int16_t bottomY, int8_t face, VisitorType type,
+                                   const char *const *rows, uint8_t h)
+{
+  const KidLook &look = KID_LOOKS[type];
+  const int16_t w = static_cast<int16_t>(strlen(rows[0]));
+  const int16_t left = cx - w / 2;
+  const int16_t top = bottomY - h + 1;
+
+  auto isOpaqueAt = [&](int16_t px, int16_t py) -> bool {
+    int16_t r = py - top;
+    int16_t c = px - left;
+    if (r < 0 || r >= h || c < 0 || c >= w) return false;
+    return kidOpaque(rows[r][(face >= 0) ? c : (w - 1 - c)]);
+  };
+  for (int16_t py = top - 1; py <= bottomY + 1; ++py) {
+    for (int16_t px = left - 1; px <= left + w; ++px) {
+      if (isOpaqueAt(px, py)) continue;
+      if (isOpaqueAt(px - 1, py) || isOpaqueAt(px + 1, py) ||
+          isOpaqueAt(px, py - 1) || isOpaqueAt(px, py + 1)) {
+        blendFbPixel(px, py, COLOR_BLACK, 120);
+      }
+    }
+  }
+
+  for (uint8_t r = 0; r < h; ++r) {
+    for (int16_t c = 0; c < w; ++c) {
+      char ch = rows[r][(face >= 0) ? c : (w - 1 - c)];
+      uint16_t col;
+      if (kidColorFor(look, false, ch, col)) setFbPixel(left + c, top + r, col);
+    }
+  }
+}
+
+void SnoopyClockface::drawFootball(int16_t cx, int16_t bottomY)
+{
+  static const char *const BALL[4] = {".B.", "BLB", "BLB", ".D."};
+  for (int16_t r = 0; r < 4; ++r) {
+    for (int16_t c = 0; c < 3; ++c) {
+      uint16_t col;
+      switch (BALL[r][c]) {
+        case 'B': col = COLOR_BALL; break;
+        case 'L': col = COLOR_WHITE; break;
+        case 'D': col = COLOR_BALL_DK; break;
+        default: continue;
+      }
+      setFbPixel(cx - 1 + c, bottomY - 3 + r, col);
+    }
+  }
+}
+
+void SnoopyClockface::renderFootballVisitor()
+{
+  const float side = static_cast<float>(_kidSide);
+  const float lucyStopX = static_cast<float>(HOUSE_CX) - side * FB_LUCY_OFFSET_X;
+  const int16_t ballGroundX = static_cast<int16_t>(roundf(lucyStopX + side * FB_BALL_OFFSET_X));
+
+  // Lucy with her football (kneeling while holding on grass, upright once she yanks it away)
+  if (!_fbLucyDone) {
+    int16_t lx = static_cast<int16_t>(roundf(_fbLucyX));
+    bool atHoldSpot = (_fbStage == 0 && fabsf(_fbLucyX - lucyStopX) <= 0.5f) || (_fbStage == 1);
+    bool lucyWalk = (_fbStage == 0 && !atHoldSpot) || (_fbStage == 4 && _visitorTimer > FB_LUCY_LEAVE_DELAY_S);
+    bool lucyYank = (_fbStage == 2);
+    int16_t lucyBob = (lucyWalk && (static_cast<int>(_fbLucyWalkPhase) % 2 == 0)) ? 1 : 0;
+
+    drawKid(lx, GROUND_Y, _fbLucyFace, VISITOR_LUCY_HUG, _fbLucyWalkPhase, lucyWalk,
+            lucyYank, false, !atHoldSpot && !lucyYank, false, true, atHoldSpot, false);
+    if (atHoldSpot) {
+      drawFootball(ballGroundX, GROUND_Y);
+    } else if (lucyYank) {
+      drawFootball(lx + _fbLucyFace * 4, GROUND_Y - 9);
+    } else {
+      drawFootball(lx + _fbLucyFace * 4, GROUND_Y - 5 + lucyBob);
+    }
+  }
+
+  // Charlie Brown: walk/run -> kick swing -> airborne flip -> flat on back -> get up & exit
+  int16_t kx = static_cast<int16_t>(roundf(_kidX));
+  int16_t ky = GROUND_Y - static_cast<int16_t>(roundf(_kidHop));
+  if (_fbStage == 3) {
+    const char *const *pose = (_visitorTimer < FB_AIR_DUR_S * 0.55f) ? CHARLIE_FLIP : CHARLIE_BACK;
+    drawHorizKid(kx, ky, _kidFace, VISITOR_STARE, pose, CHARLIE_HORIZ_H);
+  } else if (_fbStage == 4) {
+    drawHorizKid(kx, GROUND_Y, _kidFace, VISITOR_STARE, CHARLIE_BACK, CHARLIE_HORIZ_H);
+  } else {
+    bool charlieWalk = (_visitorPhase == V_ENTER && fabsf(_kidX - _kidStopX) > 0.5f) ||
+                       (_fbStage == 1 && _visitorTimer >= FB_RUNUP_DELAY_S) ||
+                       (_visitorPhase == V_EXIT);
+    const char *const *customBody = (_fbStage == 2) ? ZIGZAG_KICK : nullptr;
+    drawKid(kx, GROUND_Y, _kidFace, VISITOR_STARE, _kidWalkPhase, charlieWalk,
+            false, false, false, false, false, false, false, customBody,
+            static_cast<uint8_t>(sizeof(ZIGZAG_KICK) / sizeof(ZIGZAG_KICK[0])));
+  }
+}
+
+void SnoopyClockface::renderPattyMarcieVisitor()
+{
+  // Peppermint Patty in front (green striped shirt, no skates) waving casually
+  // as she passes the doghouse; Marcie follows dutifully behind
+  int16_t px = static_cast<int16_t>(roundf(_kidX));
+  int16_t mx = static_cast<int16_t>(roundf(_pmMarcieX));
+  bool pattyWave = fabsf(_kidX - HOUSE_CX) < 11.0f;
+  drawKid(px, GROUND_Y, _kidFace, VISITOR_SKATER, _kidWalkPhase, true,
+          false, pattyWave, false);
+  drawKid(mx, GROUND_Y, _kidFace, VISITOR_PATTY_MARCIE, _pmMarcieWalkPhase, true,
+          false, false, false);
+}
+
 void SnoopyClockface::drawBlanket(int16_t kx, int8_t f)
 {
   // Linus's sky-blue security blanket trailing from his back hand along the grass
@@ -2111,6 +2536,15 @@ void SnoopyClockface::drawBlanket(int16_t kx, int8_t f)
 void SnoopyClockface::renderVisitor()
 {
   if (_visitorPhase == V_IDLE) return;
+
+  if (_visitorType == VISITOR_FOOTBALL) {
+    renderFootballVisitor();
+    return;
+  }
+  if (_visitorType == VISITOR_PATTY_MARCIE) {
+    renderPattyMarcieVisitor();
+    return;
+  }
 
   int16_t kx = static_cast<int16_t>(roundf(_kidX));
   int16_t ky = GROUND_Y - static_cast<int16_t>(roundf(_kidHop));
@@ -2181,7 +2615,7 @@ void SnoopyClockface::renderVisitor()
 
   // Ice skates slung over the skater's shoulder
   if (_visitorType == VISITOR_SKATER) {
-    int16_t bob = (walking && static_cast<int>(_kidWalkPhase) % 2 == 0) ? -1 : 0;
+    int16_t bob = (walking && static_cast<int>(_kidWalkPhase) % 2 == 0) ? 1 : 0;  // matches drawKid's stride dip
     int16_t sx = kx - _kidFace * 4;
     int16_t sy = GROUND_Y - 6 + bob;
     drawLine(kx - _kidFace, GROUND_Y - 9 + bob, sx, sy - 2, COLOR_SKATE, 200);  // laces
@@ -2242,7 +2676,7 @@ void SnoopyClockface::renderParticles()
         }
         break;
       case P_STREAK:
-        for (int16_t i = 0; i < 4; ++i) blendFbPixel(x + i, y, p.color, clampU8(alpha * (1.0f - i * 0.22f)));
+        for (int16_t k = 0; k < 4; ++k) blendFbPixel(x + k, y, p.color, clampU8(alpha * (1.0f - k * 0.22f)));
         break;
       case P_SMOKE:
         if (frac > 0.75f) {
@@ -2272,16 +2706,65 @@ void SnoopyClockface::renderParticles()
   }
 }
 
-void SnoopyClockface::drawMoon(int16_t cx, int16_t cy, uint8_t alpha)
+void SnoopyClockface::updateMoonPhase(const TimeSnapshot &snap)
 {
-  // Crescent: the lit disc minus an offset "shadow" disc
-  const int16_t r = 4;
-  for (int16_t y = -r; y <= r; ++y) {
-    for (int16_t x = -r; x <= r; ++x) {
-      if (x * x + y * y > r * r + 2) continue;
-      int16_t sx = x - 2, sy = y + 1;
-      if (sx * sx + sy * sy <= 9) continue;
-      blendFbPixel(cx + x, cy + y, COLOR_MOON, alpha);
+  const int key = ((snap.year * 13 + snap.month) * 32 + snap.day) * 24 + snap.hour;
+  if (key == _lastMoonKey) {
+    return;
+  }
+  _lastMoonKey = key;
+  _moonPhase = computeAstronomicalMoonPhase(snap);
+  rebuildMoonSprite();
+}
+
+void SnoopyClockface::rebuildMoonSprite()
+{
+  const float moonR = 4.55f;
+  MoonIllum moon;
+  moon.setPhase(_moonPhase, _southernHemisphere);
+  _moonIllum = moon.frac;
+
+  for (int16_t dy = -4; dy <= 4; ++dy) {
+    int16_t rowOff = (dy + 4) * MOON_DIAM;
+    for (int16_t dx = -4; dx <= 4; ++dx) {
+      _moonLitAlpha[rowOff + (dx + 4)] = (dx * dx + dy * dy <= 20)
+                                          ? moon.pixelAlpha(dx, dy, moonR)
+                                          : 0U;
+    }
+  }
+}
+
+void SnoopyClockface::drawMoon(int16_t cx, int16_t cy, uint8_t alpha, bool nightMode)
+{
+  if (nightMode) {
+    uint8_t haloA = clampU8((12.0f + _moonIllum * 42.0f) * (static_cast<float>(alpha) / 255.0f));
+    for (int16_t dy = -6; dy <= 6; ++dy) {
+      for (int16_t dx = -6; dx <= 6; ++dx) {
+        int16_t d2 = dx * dx + dy * dy;
+        if (d2 > 20 && d2 <= 42) {
+          blendFbPixel(cx + dx, cy + dy, COLOR_MOON_GLOW, (d2 <= 30) ? haloA : (haloA / 2));
+        }
+      }
+    }
+  }
+
+  for (int16_t dy = -4; dy <= 4; ++dy) {
+    int16_t rowOff = (dy + 4) * MOON_DIAM;
+    for (int16_t dx = -4; dx <= 4; ++dx) {
+      if (dx * dx + dy * dy > 20) continue;
+      uint8_t litA = _moonLitAlpha[rowOff + (dx + 4)];
+      if (!nightMode) {
+        if (litA > 0U) {
+          uint8_t a = static_cast<uint8_t>((static_cast<uint16_t>(litA) * alpha) / 255U);
+          blendFbPixel(cx + dx, cy + dy, COLOR_MOON, a);
+        }
+      } else {
+        bool crater = (dx == -2 && dy == 0) || (dx == 2 && dy == 1) || (dx == -1 && dy == 2);
+        uint16_t litCol = crater
+                          ? COLOR_MOON_CRATER
+                          : ((dx <= -1 && dy <= -1) ? COLOR_MOON_BRIGHT : COLOR_MOON);
+        blendFbPixel(cx + dx, cy + dy, blend565(COLOR_MOON_DARK, litCol, litA), alpha);
+      }
     }
   }
 }
@@ -2293,9 +2776,7 @@ void SnoopyClockface::renderNightSky()
     float tw = 0.5f + 0.5f * sinf(_animTime * 1.8f + _stars[i].phase);
     blendFbPixel(_stars[i].x, _stars[i].y, COLOR_STAR, clampU8(60.0f + tw * 180.0f));
   }
-  // Soft halo, then a clear crescent moon
-  fillCircle(53, 8, 6, COLOR_MOON_GLOW, 35);
-  drawMoon(53, 8, 255);
+  drawMoon(53, 8, 255, true);
 }
 
 void SnoopyClockface::renderFireflies()
@@ -2392,8 +2873,13 @@ bool SnoopyClockface::isDaydreamTime(const TimeSnapshot &snap)
 
 void SnoopyClockface::enterScene(Scene scene)
 {
-  for (uint8_t i = 0; i < PARTICLE_COUNT; ++i) {
-    _particles[i].type = P_NONE;
+  // Preserve airborne smoke/flak/notes and cloud speed when seamlessly fading
+  // out of the noon flight into the dream-bubble reveal.
+  const bool airToDream = (_scene == SCENE_AIR && scene == SCENE_DREAM);
+  if (!airToDream) {
+    for (uint8_t i = 0; i < PARTICLE_COUNT; ++i) {
+      _particles[i].type = P_NONE;
+    }
   }
   _shakeTimer = 0.0f;
   _airFxTimer = 0.0f;
@@ -2409,6 +2895,14 @@ void SnoopyClockface::enterScene(Scene scene)
   _kidKneel = false;
   _kidPatHead = false;
   _lucyStage = 0;
+  _pianoStage = 0;
+  _fbStage = 0;
+  _fbLucyX = 0.0f;
+  _fbLucyWalkPhase = 0.0f;
+  _fbLucyFace = -1;
+  _fbLucyDone = false;
+  _pmMarcieX = 0.0f;
+  _pmMarcieWalkPhase = 0.0f;
   _critter = CRITTER_NONE;
   _decorStage = 0;
   _shortFxTimer = 0.0f;
@@ -2417,17 +2911,19 @@ void SnoopyClockface::enterScene(Scene scene)
   _dogFace = 1;
   _dogX = static_cast<float>(HOUSE_CX);
   _dogY = static_cast<float>(DOG_ROOF_Y);
+  _dogHop = 0.0f;
   _sleepDelay = -1.0f;
   _zTimer = 1.0f;
 
   if (scene == SCENE_AIR) {
+    _fieldScroll = 0.0f;
     _wakeBangShown = false;
     _suitUpShown = false;
   } else if (scene == SCENE_YARD && (_scene == SCENE_DREAM || _scene == SCENE_SHORT)) {
     _visitCooldown = randFloat(VISIT_GAP_MIN_S, VISIT_GAP_MAX_S);
     _cloudSpeed = 0.9f;
   }
-  if (scene != SCENE_AIR) {
+  if (scene != SCENE_AIR && !airToDream) {
     _cloudSpeed = 0.9f;
   }
   _scene = scene;
@@ -2438,7 +2934,6 @@ void SnoopyClockface::updateAir(float dt, float e)
   float l = liftAmount(e);
   _cloudSpeed = 0.9f + 15.0f * l;
   _fieldScroll += dt * 8.0f * l;
-  if (_fieldScroll > 2800.0f) _fieldScroll -= 2800.0f;
 
   float ox, oy;
   housePose(e, AIR_CYCLE_S, AIR_INTRO_S, ox, oy);
@@ -2480,7 +2975,7 @@ void SnoopyClockface::updateAir(float dt, float e)
         _airFxTimer = 0.12f;
         float side = (random(0, 2) == 0) ? -1.0f : 1.0f;
         spawnParticle(P_SMOKE, HOUSE_CX + side * randFloat(6.0f, 12.0f), GROUND_Y + 1.0f + l * 26.0f,
-                      side * randFloat(6.0f, 12.0f), -2.0f, 1.0f, COLOR_FENCE_SH);
+                      side * randFloat(6.0f, 12.0f), -2.0f, 1.0f, rgb565(96, 80, 58));
       }
     }
     return;
@@ -2717,6 +3212,11 @@ void SnoopyClockface::renderDream(float s)
       float nx = static_cast<float>(x - bcx) / rx;
       float ny = static_cast<float>(y - bcy) / ry;
       float d = nx * nx + ny * ny;
+      if (d > 1.12f) continue;
+      if (d <= 0.66f) {
+        blendFbPixel(x, y, COLOR_BUBBLE_SKY, a);
+        continue;
+      }
       // Scalloped cloud edge
       float wobble = 0.12f * sinf(atan2f(ny, nx) * 7.0f);
       if (d <= 0.78f + wobble) {
@@ -2777,7 +3277,7 @@ void SnoopyClockface::renderYardScene(int16_t shakeX)
       _fb[i] = blend565(_fb[i], tint, alpha);
     }
   }
-  // Fence animals run behind the doghouse
+  // Backyard critters walk along the back grass behind the doghouse
   renderCritter(false);
   // Schroeder and his piano are drawn behind the doghouse while fetching/returning it,
   // and in front while playing so the full baby grand silhouette stays clear.
@@ -2787,9 +3287,22 @@ void SnoopyClockface::renderYardScene(int16_t shakeX)
   bool patFront = (_visitorPhase == V_PLAY && _visitorType == VISITOR_LUCY_HUG && _kidPatHead);
   if (pianoBehind) renderVisitor();
   if (dogBehind) renderDog(shakeX);
-  if (pumpkinBehind) renderDecorations(false);
+  if (pumpkinBehind) renderDecorations(false, shakeX);
   renderDoghouse(shakeX);
-  if (!pumpkinBehind) renderDecorations(false);
+  if (!pumpkinBehind) renderDecorations(false, shakeX);
+
+  if (_skyMode == SKY_NIGHT) {
+    // Darken the scene up to the doghouse depth, draw night sky + glowing
+    // lights/pumpkin face, then render foreground characters darkened on top
+    // so Snoopy and visitors naturally occlude lights behind them.
+    for (int16_t i = 0; i < MATRIX_SIZE * MATRIX_SIZE; ++i) {
+      _fb[i] = blend565(_fb[i], COLOR_BLACK, 225);
+    }
+    renderNightSky();
+    renderDecorations(true, shakeX);
+    _nightDim = true;
+  }
+
   if (!pianoBehind && !patFront) renderVisitor();
   if (!dogBehind) renderDog(shakeX);
   if (patFront) renderVisitor();
@@ -2802,13 +3315,7 @@ void SnoopyClockface::renderYardScene(int16_t shakeX)
     setFbPixel(lx + _kidFace * 6, GROUND_Y - 4, lucy.skin);
   }
   renderCritter(true);   // butterfly flutters in front
-
-  // Nighttime darkens the entire yard (stars, moon, lights & fireflies draw after)
-  if (_skyMode == SKY_NIGHT) {
-    for (int16_t i = 0; i < MATRIX_SIZE * MATRIX_SIZE; ++i) {
-      _fb[i] = blend565(_fb[i], COLOR_BLACK, 225);
-    }
-  }
+  _nightDim = false;
 }
 
 // ===========================================================================
@@ -2817,7 +3324,7 @@ void SnoopyClockface::renderYardScene(int16_t shakeX)
 void SnoopyClockface::startCritter(int forced)
 {
   uint8_t t;
-  if (forced > 0) {
+  if (forced > CRITTER_NONE && forced <= CRITTER_BUTTERFLY) {
     t = static_cast<uint8_t>(forced);
   } else {
     do {
@@ -2831,7 +3338,7 @@ void SnoopyClockface::startCritter(int forced)
   _critterSide = (random(0, 2) == 0) ? -1 : 1;
   _critterDir = static_cast<int8_t>(-_critterSide);
   _critterX = (_critterSide < 0) ? -5.0f : MATRIX_SIZE + 4.0f;
-  _critterY = FENCE_TOP_Y + 3.0f;   // feet on the fence's top rail
+  _critterY = GRASS_TOP_Y + 2.0f;   // feet in the back grass yard
   if (_critter == CRITTER_BUTTERFLY) {
     static const uint16_t WINGS[3] = {
       rgb565(255, 150, 40), rgb565(190, 110, 255), rgb565(80, 200, 255)
@@ -2861,7 +3368,7 @@ void SnoopyClockface::updateCritter(float dt, bool daytime)
     case CRITTER_SQUIRREL: {
       float pauseX = (_critterSide < 0) ? 12.0f : 52.0f;
       if (_critterPhase == 0) {
-        // Scampers along the fence...
+        // Scampers across the back grass...
         _critterX -= side * 22.0f * dt;
         if ((side < 0.0f && _critterX >= pauseX) || (side > 0.0f && _critterX <= pauseX)) {
           _critterPhase = 1;
@@ -2870,8 +3377,7 @@ void SnoopyClockface::updateCritter(float dt, bool daytime)
       } else if (_critterPhase == 1) {
         // ...freezes, tail flicking, while he sits up and stares
         if (_critterTimer > 0.4f && _dogMode == DOG_SLEEP) {
-          _kidSide = _critterSide;
-          wakeDog();
+          wakeDog(_critterSide);
         }
         if (_critterTimer > 2.8f) {
           _critterPhase = 2;
@@ -2897,17 +3403,17 @@ void SnoopyClockface::updateCritter(float dt, bool daytime)
           _critterTimer = 0.0f;
         }
       } else if (_critterPhase == 1) {
-        // Sits on the fence; he wakes up and barks at it
+        // Sits on the grass; he wakes up and barks at it
         if (_critterTimer > 1.0f && _dogMode == DOG_SLEEP) {
-          _kidSide = _critterSide;
-          wakeDog();
+          wakeDog(_critterSide);
         }
         if (_dogMode == DOG_AWAKE) {
           for (float barkAt = 1.6f; barkAt < 3.0f; barkAt += 0.55f) {
             if (_critterTimer >= barkAt && _critterTimer - dt < barkAt) {
               spawnParticle(P_BANG, dogHeadX() + _dogFace * 3.0f, dogHeadY() - 5.0f,
                             _dogFace * 3.0f, -3.0f, 0.6f, COLOR_BANG);
-              _dogHop = 1.0f;
+              // Restart DOG_AWAKE's hop arc
+              _dogTimer = 0.0f;
             }
           }
         }
@@ -2940,8 +3446,7 @@ void SnoopyClockface::updateCritter(float dt, bool daytime)
       } else if (_critterPhase == 1) {
         if (_critterTimer > 2.8f) {
           // Achoo! Up he gets and off it flutters
-          _kidSide = 1;
-          wakeDog();
+          wakeDog(1);
           spawnParticle(P_POW, noseX + 1.0f, noseY, 0.0f, 0.0f, 0.35f, COLOR_WHITE);
           _critterPhase = 2;
           _critterTimer = 0.0f;
@@ -3070,8 +3575,7 @@ void SnoopyClockface::startDecor()
   _decorShown = 0;
   _decorDogOut = false;
   _pumpkinX = static_cast<float>(HOUSE_CX);
-  _kidSide = 1;
-  wakeDog();
+  wakeDog(1);
 }
 
 void SnoopyClockface::refreshDecorAllowed(const TimeSnapshot &snap)
@@ -3091,6 +3595,10 @@ void SnoopyClockface::updateDecor(float dt, const TimeSnapshot &snap)
   refreshDecorAllowed(snap);
   const int key = snap.month * 100 + snap.day;
   const float PUMPKIN_HOME_X = HOUSE_CX + 15.0f;
+  // DOG_DECOR_WALK draws him behind the doghouse. Start and end that walk where his
+  // 12px sprite fully clears the roof eaves (x 19..45) and eave lights, so switching
+  // between behind and in front never pops him over or under the house.
+  const float DECOR_CLEAR_DX = 20.0f;
 
   if (_decorStage == 0) {
     if (!_demo.enabled && _decorKind != 0 && snap.day == 1 && snap.hour == 7 && snap.minute < 10 &&
@@ -3108,7 +3616,7 @@ void SnoopyClockface::updateDecor(float dt, const TimeSnapshot &snap)
     case 1:
       // Up, stretch... and hop down beside the doghouse to go around the side
       if (_decorTimer > 1.4f) {
-        jumpDog(HOUSE_WALL_R + 5.0f, static_cast<float>(GROUND_Y), -1, DOG_STAND);
+        jumpDog(HOUSE_CX + DECOR_CLEAR_DX, static_cast<float>(GROUND_Y), -1, DOG_STAND);
         _decorStage = 2;
         _decorTimer = 0.0f;
       }
@@ -3176,7 +3684,7 @@ void SnoopyClockface::updateDecor(float dt, const TimeSnapshot &snap)
       if (_dogMode == DOG_DECOR_WALK) {
         _dogWalkPhase += dt * 7.0f;
         _dogX += _dogFace * 8.0f * dt;
-        if (fabsf(_dogX - HOUSE_CX) >= 13.0f) {
+        if (fabsf(_dogX - HOUSE_CX) >= DECOR_CLEAR_DX) {
           _dogMode = DOG_STAND;
           _dogTimer = 0.0f;
           _dogFace = static_cast<int8_t>(-_dogFace); // turn to look at it
@@ -3184,8 +3692,7 @@ void SnoopyClockface::updateDecor(float dt, const TimeSnapshot &snap)
           spawnParticle(P_HEART, _dogX, _dogY - 17.0f, 0.0f, -5.0f, 1.6f, COLOR_HEART);
         }
       } else if (_dogMode == DOG_STAND && _decorTimer > 1.6f) {
-        _kidSide = 1;
-        jumpDog(static_cast<float>(HOUSE_CX), static_cast<float>(DOG_ROOF_Y), _dogFace, DOG_AWAKE);
+        jumpDog(static_cast<float>(HOUSE_CX), static_cast<float>(DOG_ROOF_Y), _dogFace, DOG_AWAKE, 1);
         _decorStage = 5;
       }
       break;
@@ -3203,7 +3710,7 @@ void SnoopyClockface::updateDecor(float dt, const TimeSnapshot &snap)
   }
 }
 
-void SnoopyClockface::renderDecorations(bool glowPass)
+void SnoopyClockface::renderDecorations(bool glowPass, int16_t shakeX)
 {
   if (!_decorAllowed) return;
 
@@ -3217,20 +3724,22 @@ void SnoopyClockface::renderDecorations(bool glowPass)
     if (!glowPass) {
       // Wire along the eave between the hanging bulbs
       if (shown > 5) {
-        for (int16_t x = 20; x <= 44; ++x) setFbPixel(x, ROOF_EAVE_Y + 1, COLOR_WIRE);
+        for (int16_t x = 20; x <= 44; ++x) setFbPixel(x + shakeX, ROOF_EAVE_Y + 1, COLOR_WIRE);
       }
     }
     for (uint8_t i = 0; i < shown; ++i) {
       uint16_t c = BULBS[i % 4];
       bool bright = sinf(_animTime * 2.6f + i * 1.7f) > -0.4f;
       if (!bright) c = blend565(c, COLOR_BLACK, 140);
+      int16_t lx = LIGHT_X[i] + shakeX;
+      int16_t ly = LIGHT_Y[i];
       if (glowPass && bright) {
-        blendFbPixel(LIGHT_X[i] - 1, LIGHT_Y[i], c, 70);
-        blendFbPixel(LIGHT_X[i] + 1, LIGHT_Y[i], c, 70);
-        blendFbPixel(LIGHT_X[i], LIGHT_Y[i] - 1, c, 70);
-        blendFbPixel(LIGHT_X[i], LIGHT_Y[i] + 1, c, 70);
+        blendFbPixel(lx - 1, ly, c, 70);
+        blendFbPixel(lx + 1, ly, c, 70);
+        blendFbPixel(lx, ly - 1, c, 70);
+        blendFbPixel(lx, ly + 1, c, 70);
       }
-      setFbPixel(LIGHT_X[i], LIGHT_Y[i], c);
+      setFbPixel(lx, ly, c);
     }
     return;
   }
@@ -3240,13 +3749,15 @@ void SnoopyClockface::renderDecorations(bool glowPass)
     if (!visible) return;
     int16_t cx = static_cast<int16_t>(roundf(_pumpkinX));
     bool rolling = (_decorStage == 3 && _decorShown > 0);
-    int16_t top = GROUND_Y - 4 - ((rolling && fmodf(_animTime, 0.3f) < 0.15f) ? 1 : 0);
-    for (uint8_t r = 0; r < 5; ++r) {
-      for (int16_t c = 0; c < 7; ++c) {
+    int16_t top = GROUND_Y - (PUMPKIN_H - 1) - ((rolling && fmodf(_animTime, 0.3f) < 0.15f) ? 1 : 0);
+    int16_t left = cx - PUMPKIN_W / 2;
+    for (int16_t r = 0; r < PUMPKIN_H; ++r) {
+      for (int16_t c = 0; c < PUMPKIN_W; ++c) {
         char ch = PUMPKIN[r][c];
         uint16_t col;
         switch (ch) {
           case 'g': col = COLOR_STEM; break;
+          case 'l': col = COLOR_GRASS_TOP; break;
           case 'O': col = COLOR_PUMPKIN; break;
           case 'D': col = COLOR_PUMPKIN_DK; break;
           case 'F': col = COLOR_CARVE; break;
@@ -3254,12 +3765,15 @@ void SnoopyClockface::renderDecorations(bool glowPass)
         }
         if (glowPass) {
           if (ch != 'F') continue;
+          // While rolling out it is drawn behind the doghouse: only light the
+          // part of the face that has already cleared the right wall
+          if (rolling && left + c <= HOUSE_WALL_R) continue;
           // Candlelit face glows in the dark
           float flick = 0.75f + 0.25f * sinf(_animTime * 11.0f + c);
           col = blend565(COLOR_CARVE, COLOR_CANDLE, clampU8(flick * 255.0f));
-          blendFbPixel(cx - 3 + c, top + r - 1, COLOR_CANDLE, 40);
+          blendFbPixel(left + c, top + r - 1, COLOR_CANDLE, 40);
         }
-        setFbPixel(cx - 3 + c, top + r, col);
+        setFbPixel(left + c, top + r, col);
       }
     }
   }
@@ -3282,16 +3796,29 @@ void SnoopyClockface::drawSeated(int16_t cx, int16_t seatY, uint8_t hat)
   int16_t top = bottomY - (DOG_PILOT_H - 1);   // top row of his head
   switch (hat) {
     case SHORT_SPACE: {
-      // Glass space helmet
-      int16_t hx = cx, hy = top + 3;
-      for (int16_t y = -6; y <= 6; ++y) {
-        for (int16_t x = -6; x <= 6; ++x) {
-          int16_t d = x * x + y * y;
-          if (d <= 36 && d >= 26) blendFbPixel(hx + x, hy + y, COLOR_GLASS, 200);
-          else if (d < 26) blendFbPixel(hx + x, hy + y, COLOR_GLASS, 45);
+      // Rounded glass dome fitted to his head (1px clear of ear, crown and nose)
+      // that sits on a silver neck ring at his collar, so it never covers his body.
+      // Columns are relative to the 12px sprite's left edge (cx - 6).
+      static const int8_t DOME_TOP = -2;
+      static const int8_t DOME_L[] = {2, 0, -1, -1, -1, -1, -1, -1, 0};
+      static const int8_t DOME_R[] = {9, 11, 12, 12, 12, 12, 12, 12, 11};
+      const int8_t domeRows = static_cast<int8_t>(sizeof(DOME_L));
+      const int16_t left = cx - 6;
+      for (int8_t i = 0; i < domeRows; ++i) {
+        int16_t y = top + DOME_TOP + i;
+        bool ring = (i == domeRows - 1);
+        for (int8_t c = DOME_L[i]; c <= DOME_R[i]; ++c) {
+          if (ring) {
+            setFbPixel(left + c, y, COLOR_BLADE);
+            continue;
+          }
+          // Rim wherever a 4-neighbour falls outside the dome
+          bool rim = (i == 0) || c == DOME_L[i] || c == DOME_R[i] ||
+                     c < DOME_L[i - 1] || c > DOME_R[i - 1];
+          blendFbPixel(left + c, y, COLOR_GLASS, rim ? 200 : 45);
         }
       }
-      setFbPixel(hx + 3, hy - 3, COLOR_WHITE);
+      setFbPixel(left + 8, top + DOME_TOP + 1, COLOR_WHITE);   // glint
       break;
     }
     case SHORT_WEST: {
@@ -3459,15 +3986,17 @@ void SnoopyClockface::renderSeaDream(float s)
   int16_t sway = static_cast<int16_t>(roundf(sinf(s * 0.9f)));
   drawTail(cx - 3 + sway, bottom - 4, 1, 1.3f + 0.3f * sinf(s * 3.0f));
   drawDogSprite(DOG_HIND, DOG_HIND_H, cx + sway, bottom, 1);
+  // Radius 6 encloses his whole head (nose tip, ear and crown); radius 5 left
+  // the nose and ear poking out, and shifting it right only traded one for the other
   int16_t hx = cx - 1 + sway, hy = bottom - (DOG_HIND_H - 1) + 3;
-  fillCircle(hx, hy, 5, COLOR_BRASS, 255);
-  for (int16_t a = 0; a < 16; ++a) {
-    float ang = a * PI_F / 8.0f;
-    setFbPixel(hx + static_cast<int16_t>(roundf(cosf(ang) * 5.0f)),
-               hy + static_cast<int16_t>(roundf(sinf(ang) * 5.0f)), COLOR_BRASS_DK);
+  fillCircle(hx, hy, 6, COLOR_BRASS, 255);
+  for (int16_t a = 0; a < 24; ++a) {
+    float ang = a * PI_F / 12.0f;
+    setFbPixel(hx + static_cast<int16_t>(roundf(cosf(ang) * 6.0f)),
+               hy + static_cast<int16_t>(roundf(sinf(ang) * 6.0f)), COLOR_BRASS_DK);
   }
-  fillCircle(hx + 2, hy, 2, COLOR_GLASS, 255);
-  setFbPixel(hx + 2, hy, COLOR_BLACK);
+  fillCircle(hx + 3, hy, 2, COLOR_GLASS, 255);
+  setFbPixel(hx + 3, hy, COLOR_BLACK);
 }
 
 void SnoopyClockface::renderWestDream(float s)
@@ -3607,35 +4136,6 @@ void SnoopyClockface::renderShort(float s)
 // Demo Mode
 // ===========================================================================
 namespace {
-enum DemoKind : uint8_t { DK_VISIT, DK_PAIR, DK_CRITTER, DK_DECOR, DK_SHORT, DK_ACE };
-struct DemoStep {
-  DemoKind kind;
-  uint8_t arg;
-};
-// Values match VisitorType / CritterType / ShortDream / decor kind in the header
-const DemoStep DEMO_STEPS[] = {
-  {DK_VISIT, 0},   // Charlie Brown
-  {DK_VISIT, 1},   // Sally Brown banging on the doghouse
-  {DK_PAIR, 0},    // Charlie Brown + Sally together
-  {DK_CRITTER, 1}, // squirrel
-  {DK_VISIT, 2},   // Linus Van Pelt with blue security blanket
-  {DK_VISIT, 3},   // Lucy kiss ("BLEAH!" dog germs)
-  {DK_VISIT, 4},   // Lucy rare smile, head pat & kneeling full hug
-  {DK_PAIR, 2},    // Linus + Lucy together
-  {DK_SHORT, 0},   // astronaut daydream
-  {DK_CRITTER, 2}, // cat
-  {DK_VISIT, 5},   // Pig-Pen with swirling dust cloud
-  {DK_VISIT, 7},   // Schroeder & baby grand piano
-  {DK_SHORT, 1},   // deep-sea daydream
-  {DK_DECOR, 2},   // October jack-o'-lantern
-  {DK_CRITTER, 3}, // butterfly
-  {DK_VISIT, 6},   // Peppermint Patty (ice skater)
-  {DK_SHORT, 2},   // cowboy daydream
-  {DK_DECOR, 1},   // December lights
-  {DK_SHORT, 3},   // racecar daydream
-  {DK_ACE, 0},     // Flying Ace vs. Red Baron, condensed
-};
-const uint8_t DEMO_STEP_COUNT = sizeof(DEMO_STEPS) / sizeof(DEMO_STEPS[0]);
 // Daytime looks the yard steps cycle through (sunrise, midday, low sun, sunset)
 const float DEMO_DAY_HOURS[] = {8.5f, 11.0f, 14.5f, 16.5f, 18.5f};
 const float DEMO_ACE_AIR_S = 55.0f;   // intro + one full dogfight cycle
@@ -3643,6 +4143,38 @@ const float DEMO_ACE_AIR_S = 55.0f;   // intro + one full dogfight cycle
 
 void SnoopyClockface::updateDemo(float dt, Scene &want, float &elapsed)
 {
+  enum DemoKind : uint8_t { DK_VISIT, DK_PAIR, DK_CRITTER, DK_DECOR, DK_SHORT, DK_ACE };
+  struct DemoStep {
+    DemoKind kind;
+    uint8_t arg;
+  };
+  static const DemoStep DEMO_STEPS[] = {
+    {DK_DECOR,   2},                    // Temp: October jack-o'-lantern
+    {DK_VISIT,   VISITOR_STARE},        // Charlie Brown
+    {DK_VISIT,   VISITOR_SALLY},        // Sally Brown banging on the doghouse
+    {DK_PAIR,    VISITOR_STARE},        // Charlie Brown + Sally together
+    {DK_CRITTER, CRITTER_SQUIRREL},     // squirrel
+    {DK_VISIT,   VISITOR_TEDDY},        // Linus Van Pelt with blue security blanket
+    {DK_VISIT,   VISITOR_LUCY_KISS},    // Lucy kiss ("BLEAH!" dog germs)
+    {DK_VISIT,   VISITOR_LUCY_HUG},     // Lucy rare smile, head pat & kneeling full hug
+    {DK_PAIR,    VISITOR_TEDDY},        // Linus + Lucy together
+    {DK_VISIT,   VISITOR_FOOTBALL},     // Lucy pulls the football away from Charlie Brown
+    {DK_SHORT,   SHORT_SPACE},          // astronaut daydream
+    {DK_CRITTER, CRITTER_CAT},          // cat
+    {DK_VISIT,   VISITOR_STINKY},       // Pig-Pen with swirling dust cloud
+    {DK_VISIT,   VISITOR_PIANO},        // Schroeder & baby grand piano
+    {DK_SHORT,   SHORT_SEA},            // deep-sea daydream
+    {DK_DECOR,   2},                    // October jack-o'-lantern
+    {DK_CRITTER, CRITTER_BUTTERFLY},    // butterfly
+    {DK_VISIT,   VISITOR_SKATER},       // Peppermint Patty (ice skater)
+    {DK_VISIT,   VISITOR_PATTY_MARCIE}, // Peppermint Patty & Marcie
+    {DK_SHORT,   SHORT_WEST},           // cowboy daydream
+    {DK_DECOR,   1},                    // December lights
+    {DK_SHORT,   SHORT_RACE},           // racecar daydream
+    {DK_ACE,     0},                    // Flying Ace vs. Red Baron, condensed
+  };
+  static const uint8_t DEMO_STEP_COUNT = sizeof(DEMO_STEPS) / sizeof(DEMO_STEPS[0]);
+
   want = SCENE_YARD;
   elapsed = 0.0f;
 
@@ -3653,10 +4185,10 @@ void SnoopyClockface::updateDemo(float dt, Scene &want, float &elapsed)
     _demoRunning = true;
     _demoTimer = 0.0f;
     _demoHold = 0.0f;
-    // Decorations show off best at night; everything else in daylight
-    _demoSkyHour = (step.kind == DK_DECOR)
-        ? 21.0f
-        : DEMO_DAY_HOURS[_demo.step % (sizeof(DEMO_DAY_HOURS) / sizeof(DEMO_DAY_HOURS[0]))];
+    // Decorations show off best at night, Flying Ace runs at noon, else daylight sweep
+    _demoSkyHour = (step.kind == DK_DECOR) ? 21.0f
+                 : (step.kind == DK_ACE)   ? 12.0f
+                 : DEMO_DAY_HOURS[_demo.step % (sizeof(DEMO_DAY_HOURS) / sizeof(DEMO_DAY_HOURS[0]))];
     switch (step.kind) {
       case DK_VISIT:   startVisit(step.arg, 0); break;
       case DK_PAIR:    startVisit(step.arg, 1); break;
@@ -3730,6 +4262,7 @@ void SnoopyClockface::update()
   if (_animTime >= 600.0f) _animTime -= 600.0f;
 
   TimeSnapshot snap = _dateTime->snapshot();
+  updateMoonPhase(snap);
 
   // Sub-second clock for smooth daydream choreography
   if (snap.second != _lastSecond) {
@@ -3776,11 +4309,13 @@ void SnoopyClockface::update()
     renderParticles();
   } else if (_scene == SCENE_DREAM) {
     _skyMode = SKY_MIDDAY;
-    updateAmbient(dt);
     if (elapsed < DREAM_FADE_OUT_S) {
       // Keep flying smoothly from where the flight left off while fading out
       updateAir(dt, _airEndElapsed + elapsed);
+    } else {
+      _cloudSpeed = 0.9f;
     }
+    updateAmbient(dt);
     updateParticles(dt);
     renderDream(elapsed);
   } else if (_scene == SCENE_SHORT) {
@@ -3794,6 +4329,7 @@ void SnoopyClockface::update()
     _skatingSeason = (snap.month == 12) || (snap.month <= 2) ||
                      (snap.month == 3 && snap.day <= 10);
 
+    _dogHop = 0.0f;
     updateAmbient(dt);
     updateDecor(dt, snap);
     updateVisitor(dt, daytime);
@@ -3807,8 +4343,6 @@ void SnoopyClockface::update()
     }
     renderYardScene(shakeX);
     if (_skyMode == SKY_NIGHT) {
-      renderNightSky();
-      renderDecorations(true);   // lights and the jack-o'-lantern glow at night
       renderFireflies();
     }
     renderParticles();

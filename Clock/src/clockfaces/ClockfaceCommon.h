@@ -2,6 +2,7 @@
 #define ClockfaceCommon_h
 
 #include <Adafruit_GFX.h>
+#include "../core/CWDateTime.h"
 #include "../core/EventBus.h"
 
 extern EventBus eventBus;
@@ -77,6 +78,22 @@ struct DemoScheduler {
       step = static_cast<uint8_t>((step + 1) % stepCount);
     }
   }
+};
+
+// Astronomical lunar phase in [0.0, 1.0): 0.00 = New Moon, 0.25 = First Quarter,
+// 0.50 = Full Moon, 0.75 = Last Quarter. Uses UTC time(nullptr) when NTP-synced,
+// falling back to Gregorian calendar calculation on TimeSnapshot when offline.
+float computeAstronomicalMoonPhase(const TimeSnapshot &snap);
+
+// Precomputed 3D lunar lighting parameters for spherical moon shading.
+struct MoonIllum {
+  float sx = 0.0f;
+  float sz = -1.0f;
+  float frac = 0.0f; // 0.0 = New, 1.0 = Full
+
+  void setPhase(float moonPhase, bool southernHemisphere);
+  // Returns 0 (unlit earthshine) .. 255 (full sunlit) across a soft terminator.
+  uint8_t pixelAlpha(int16_t dx, int16_t dy, float moonR) const;
 };
 
 #endif

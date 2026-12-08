@@ -4,7 +4,6 @@
 #include <math.h>
 #include <new>
 #include <string.h>
-#include <time.h>
 
 namespace {
 const float PI_F = 3.14159265f;
@@ -204,46 +203,6 @@ uint16_t skyGradientColor(int16_t y)
   uint8_t b = static_cast<uint8_t>(18 + (22 * y) / 54);
   return rgb565(r, g, b);
 }
-
-// Compute real-world lunar phase in [0.0, 1.0):
-// 0.00 = New Moon, 0.25 = First Quarter, 0.50 = Full Moon, 0.75 = Last Quarter.
-// Uses UTC system time when NTP-synced, with an offline Gregorian calendar fallback
-// from the RTC snapshot so it works accurately both online and offline.
-float computeAstronomicalMoonPhase(const TimeSnapshot &snap)
-{
-  // Known exact New Moon epoch: 2024-01-11 11:57:00 UTC (Unix 1704974220)
-  static const double REF_NEW_MOON_UNIX = 1704974220.0;
-  static const double SYNODIC_MONTH_SEC = 29.530588853 * 86400.0;
-
-  double unixSec = 0.0;
-  time_t sysNow = time(nullptr);
-  if (sysNow >= 1700000000L) {
-    unixSec = static_cast<double>(sysNow);
-  } else {
-    // Offline fallback: Gregorian civil date to Unix days (Howard Hinnant algorithm)
-    int y = snap.year;
-    unsigned m = static_cast<unsigned>(snap.month);
-    unsigned d = static_cast<unsigned>(snap.day);
-    if (y < 2000) y = 2026;
-    if (m < 1 || m > 12) m = 1;
-    if (d < 1 || d > 31) d = 1;
-    y -= (m <= 2) ? 1 : 0;
-    int era = (y >= 0 ? y : y - 399) / 400;
-    unsigned yoe = static_cast<unsigned>(y - era * 400);
-    unsigned doy = (153U * (m > 2U ? (m - 3U) : (m + 9U)) + 2U) / 5U + d - 1U;
-    unsigned doe = yoe * 365U + yoe / 4U - yoe / 100U + doy;
-    long days = static_cast<long>(era) * 146097L + static_cast<long>(doe) - 719468L;
-    unixSec = static_cast<double>(days) * 86400.0 +
-              static_cast<double>(snap.hour) * 3600.0 +
-              static_cast<double>(snap.minute) * 60.0 +
-              static_cast<double>(snap.second);
-  }
-
-  double cycles = (unixSec - REF_NEW_MOON_UNIX) / SYNODIC_MONTH_SEC;
-  double frac = cycles - floor(cycles);
-  if (frac < 0.0) frac += 1.0;
-  return static_cast<float>(frac);
-}
 }  // namespace
 
 HauntedHouseClockface::HauntedHouseClockface(Adafruit_GFX *display)
@@ -305,8 +264,7 @@ void HauntedHouseClockface::setup(CWDateTime *dateTime)
   _lastHour = -1;
   _lastMoonDay = -1;
   _lastMoonHour = -1;
-  // Sydney (TZ index 11) is in the Southern Hemisphere where waxing/waning sides flip
-  _southernHemisphere = (WifiConfig::loadTimeZoneIndex() == 11);
+  _southernHemisphere = WifiConfig::isSouthernHemisphereTimeZone();
   _forceFullFlush = true;
 
   initScene();
@@ -1347,11 +1305,9 @@ void HauntedHouseClockface::rebuildMoonSprite()
 {
   // Precompute the 15x15 3D-lit lunar disc + halo once per hour (zero sqrtf/sinf/cosf per frame!)
   const float moonR = 5.55f;
-  const float theta = _moonPhase * 2.0f * PI_F;
-  const float sx = (_southernHemisphere ? -1.0f : 1.0f) * sinf(theta);
-  const float sz = -cosf(theta);
-  const float illum = 0.5f * (1.0f - cosf(theta));
-  const uint8_t haloAlpha = clampU8(30.0f + illum * 115.0f);
+  MoonIllum moon;
+  moon.setPhase(_moonPhase, _southernHemisphere);
+  const uint8_t haloAlpha = clampU8(30.0f + moon.frac * 115.0f);
 
   auto isCrater = [](int16_t dx, int16_t dy) -> bool {
     return (dx == -3 && dy == -1) || (dx == -2 && dy == 0) || (dx == -1 && dy == 0) ||
@@ -1365,24 +1321,12 @@ void HauntedHouseClockface::rebuildMoonSprite()
       int16_t idx = rowOff + (dx + 7);
       int16_t d2 = dx * dx + dy * dy;
       if (d2 <= 30) {
-        float nx = static_cast<float>(dx) / moonR;
-        float ny = static_cast<float>(dy) / moonR;
-        float nzSq = 1.0f - nx * nx - ny * ny;
-        float nz = (nzSq > 0.0f) ? sqrtf(nzSq) : 0.0f;
-
-        float dot = nx * sx + nz * sz;
+        uint8_t a = moon.pixelAlpha(dx, dy, moonR);
         uint16_t litCol = isCrater(dx, dy)
                           ? COLOR_MOON_CRATER
                           : ((dx <= -1 && dy <= -1) ? COLOR_MOON_BRIGHT : COLOR_MOON_BODY);
 
-        if (dot >= 0.10f) {
-          _moonDisc[idx] = litCol;
-        } else if (dot <= -0.10f) {
-          _moonDisc[idx] = COLOR_MOON_DARK;
-        } else {
-          uint8_t a = clampU8(((dot + 0.10f) / 0.20f) * 255.0f);
-          _moonDisc[idx] = blend565(COLOR_MOON_DARK, litCol, a);
-        }
+        _moonDisc[idx] = blend565(COLOR_MOON_DARK, litCol, a);
         _moonHaloAlpha[idx] = 255U;
       } else if (d2 <= 48) {
         _moonDisc[idx] = COLOR_MOON_HALO;

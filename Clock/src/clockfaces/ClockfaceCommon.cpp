@@ -1,5 +1,8 @@
 #include "ClockfaceCommon.h"
+#include "../core/WifiConfig.h"
 #include "../fonts/picopixel.h"
+#include <math.h>
+#include <time.h>
 
 EventBus eventBus;
 
@@ -307,5 +310,89 @@ void flushFbDiff(Adafruit_GFX* display, const uint16_t* fb, uint16_t* prevFb,
       }
     }
   }
+}
+
+namespace {
+// Standard-time offset of a POSIX TZ string such as "EST5EDT,..." or "AEST-10",
+// in seconds to add to local time to get UTC (POSIX: positive = west of UTC).
+long posixStdOffsetSec(const char *tz)
+{
+  if (tz == nullptr) return 0;
+  const char *p = tz;
+  while ((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z')) ++p;
+  long sign = 1;
+  if (*p == '-') { sign = -1; ++p; }
+  else if (*p == '+') { ++p; }
+  long hours = 0;
+  while (*p >= '0' && *p <= '9') hours = hours * 10 + (*p++ - '0');
+  long minutes = 0;
+  if (*p == ':') {
+    ++p;
+    while (*p >= '0' && *p <= '9') minutes = minutes * 10 + (*p++ - '0');
+  }
+  return sign * (hours * 3600L + minutes * 60L);
+}
+}  // namespace
+
+float computeAstronomicalMoonPhase(const TimeSnapshot &snap)
+{
+  // Known exact New Moon epoch: 2024-01-11 11:57:00 UTC (Unix 1704974220)
+  static const double REF_NEW_MOON_UNIX = 1704974220.0;
+  static const double SYNODIC_MONTH_SEC = 29.530588853 * 86400.0;
+
+  double unixSec = 0.0;
+  time_t sysNow = time(nullptr);
+  if (sysNow >= 1700000000L) {
+    unixSec = static_cast<double>(sysNow);
+  } else {
+    // Offline fallback: Gregorian civil date to Unix days (Howard Hinnant algorithm)
+    int y = snap.year;
+    unsigned m = static_cast<unsigned>(snap.month);
+    unsigned d = static_cast<unsigned>(snap.day);
+    if (y < 2000) y = 2026;
+    if (m < 1 || m > 12) m = 1;
+    if (d < 1 || d > 31) d = 1;
+    y -= (m <= 2) ? 1 : 0;
+    int era = (y >= 0 ? y : y - 399) / 400;
+    unsigned yoe = static_cast<unsigned>(y - era * 400);
+    unsigned doy = (153U * (m > 2U ? (m - 3U) : (m + 9U)) + 2U) / 5U + d - 1U;
+    unsigned doe = yoe * 365U + yoe / 4U - yoe / 100U + doy;
+    long days = static_cast<long>(era) * 146097L + static_cast<long>(doe) - 719468L;
+    unixSec = static_cast<double>(days) * 86400.0 +
+              static_cast<double>(snap.hour) * 3600.0 +
+              static_cast<double>(snap.minute) * 60.0 +
+              static_cast<double>(snap.second);
+    // The RTC holds local time: shift to UTC using the configured zone's
+    // standard offset (DST is ignored; 1h is negligible for lunar phase)
+    unixSec += static_cast<double>(posixStdOffsetSec(WifiConfig::getPosixTimeZone()));
+  }
+
+  double cycles = (unixSec - REF_NEW_MOON_UNIX) / SYNODIC_MONTH_SEC;
+  double frac = cycles - floor(cycles);
+  if (frac < 0.0) frac += 1.0;
+  return static_cast<float>(frac);
+}
+
+void MoonIllum::setPhase(float moonPhase, bool southernHemisphere)
+{
+  const float theta = moonPhase * 2.0f * 3.14159265f;
+  sx = (southernHemisphere ? -1.0f : 1.0f) * sinf(theta);
+  sz = -cosf(theta);
+  frac = 0.5f * (1.0f - cosf(theta));
+}
+
+uint8_t MoonIllum::pixelAlpha(int16_t dx, int16_t dy, float moonR) const
+{
+  float nx = static_cast<float>(dx) / moonR;
+  float ny = static_cast<float>(dy) / moonR;
+  float nzSq = 1.0f - nx * nx - ny * ny;
+  float nz = (nzSq > 0.0f) ? sqrtf(nzSq) : 0.0f;
+  float dot = nx * sx + nz * sz;
+  if (dot >= 0.10f) return 255U;
+  if (dot <= -0.10f) return 0U;
+  float a = ((dot + 0.10f) / 0.20f) * 255.0f;
+  if (a <= 0.0f) return 0U;
+  if (a >= 255.0f) return 255U;
+  return static_cast<uint8_t>(a + 0.5f);
 }
 

@@ -10,7 +10,7 @@
  * 64x64 "Snoopy" Clockface.
  *
  * A black-and-white beagle naps belly-up on the roof of his classic side-profile
- * red doghouse in a fenced backyard (sky, sun/moon and clouds follow the time of
+ * red doghouse in an open grassy backyard (sky, sun/moon and clouds follow the time of
  * day). Every so often (much less often than the Christmas face's cameos) one
  * of the neighborhood kids wanders in to get his attention:
  *   - Charlie Brown (yellow zigzag shirt) who stands, looks at him, and sighs
@@ -31,10 +31,16 @@
  *     empty until he wanders back and climbs up for another nap
  *   - Schroeder (blond hair, purple-and-black striped shirt) who drags a baby
  *     grand toy piano out from behind the doghouse and plays until Snoopy dances
+ *   - Peppermint Patty & Marcie walking past together: Peppermint Patty strides
+ *     out first in her green striped shirt while glasses-wearing Marcie follows
+ *     right behind as Snoopy wakes up and watches them pass
+ *   - Lucy & Charlie Brown (football gag): Lucy walks out holding a football,
+ *     kneels to set it down, then yanks it away just as Charlie charges in to kick;
+ *     he flips up and lands flat on his back before trudging off the opposite side
  * Whenever he's awake he stands and walks upright on two flat feet; as the
  * flying ace he sits on the ridge like a pilot.
- * The sky follows the time of day: pitch black 8pm-7am (stars, a clear moon
- * and fireflies; the moon lingers faintly 7-10am and rises faintly 5-7pm),
+ * The sky follows the time of day: pitch black 8pm-7am (stars, real-time lunar
+ * phase and fireflies; the moon lingers faintly 7-10am and rises faintly 5-8pm),
  * sunrise 7-10am, midday 10am-4pm, low golden sun 4-6pm, sunset 6-8pm.
  * Kids only visit between 7am and 8pm.
  *
@@ -52,9 +58,9 @@
  * doghouse) or a racecar driver (doghouse on wheels). Only the noon flying
  * ace gets the full hour and the dream-bubble reveal.
  *
- * Some kids come in pairs (Charlie Brown with Sally, or the teddy-bear kid
- * with Lucy). Stray animals wander by too: a squirrel scampering along the
- * fence, a cat he barks at, and a butterfly that lands on his nose. At 7am on
+ * Some kids come in pairs (Charlie Brown with Sally, or Linus with Lucy).
+ * Stray animals wander by too: a squirrel scampering across the
+ * grass, a cat he barks at, and a butterfly that lands on his nose. At 7am on
  * October 1 and December 1 he gets up, goes around behind the doghouse and
  * decorates: a jack-o'-lantern for October, string lights on the roof for
  * December (each stays up all month).
@@ -69,6 +75,7 @@ class SnoopyClockface : public IClockface {
     static const uint8_t FIREFLY_COUNT  = 5;
     static const uint8_t PARTICLE_COUNT = 28;
     static const uint8_t TUFT_COUNT     = 26;
+    static const int16_t MOON_DIAM      = 9;  // -4..+4 precomputed lunar disc mask
 
     // Random visit timing (seconds). Deliberately much rarer than the
     // Christmas face's random cameos (which recur every ~2.5-8 minutes).
@@ -121,9 +128,11 @@ class SnoopyClockface : public IClockface {
       VISITOR_LUCY_KISS = 3,  // Lucy: smitten kiss -> BLEAH! runs away
       VISITOR_LUCY_HUG  = 4,  // Lucy: rare smile, head pat, kneeling full hug
       VISITOR_STINKY    = 5,  // Pig-Pen with swirling dust cloud
-      VISITOR_SKATER    = 6,  // Peppermint Patty (ice skater, Dec 1 - Mar 10)
-      VISITOR_PIANO     = 7,  // Schroeder with baby grand piano
-      VISITOR_TYPE_COUNT = 8
+      VISITOR_SKATER       = 6,  // Peppermint Patty (ice skater, Dec 1 - Mar 10)
+      VISITOR_PIANO        = 7,  // Schroeder with baby grand piano
+      VISITOR_FOOTBALL     = 8,  // Lucy & Charlie Brown: classic football pull-away gag
+      VISITOR_PATTY_MARCIE = 9,  // Peppermint Patty walking past with Marcie following
+      VISITOR_TYPE_COUNT   = 10
     };
 
     enum VisitorPhase : uint8_t {
@@ -207,6 +216,7 @@ class SnoopyClockface : public IClockface {
     uint16_t *_fb = nullptr;
     uint16_t *_prevFb = nullptr;
     bool _forceFullFlush = true;
+    bool _nightDim = false;
 
     unsigned long _lastFrameMillis = 0;
     bool _hasLastFrame = false;
@@ -235,10 +245,16 @@ class SnoopyClockface : public IClockface {
     uint8_t _skyMode = 0;
     float _skyHour = 12.0f;
     bool _skatingSeason = false;
+    float _moonPhase = 0.5f;
+    float _moonIllum = 1.0f;
+    int _lastMoonKey = -1;
+    bool _southernHemisphere = false;
+    uint8_t _moonLitAlpha[MOON_DIAM * MOON_DIAM];
 
     // Beagle state
     DogMode _dogMode = DOG_SLEEP;
     DogMode _dogAfterJump = DOG_AWAKE;
+    int8_t _dogLandFace = 1;
     float _dogTimer = 0.0f;
     int8_t _dogFace = 1;       // +1 facing right, -1 facing left
     float _dogX = 32.0f;       // sprite centre column
@@ -281,6 +297,16 @@ class SnoopyClockface : public IClockface {
     // 3 pushing it back behind the doghouse
     uint8_t _pianoStage = 0;
     float _pianoX = 0.0f;
+    // Football gag (VISITOR_FOOTBALL): 0 walk out, 1 run-up, 2 yank/whiff,
+    // 3 airborne onto back, 4 on back while Lucy walks away, 5 get up & exit opposite
+    uint8_t _fbStage = 0;
+    float _fbLucyX = 0.0f;
+    float _fbLucyWalkPhase = 0.0f;
+    int8_t _fbLucyFace = -1;
+    bool _fbLucyDone = false;
+    // Peppermint Patty & Marcie walk-past state (VISITOR_PATTY_MARCIE)
+    float _pmMarcieX = 0.0f;
+    float _pmMarcieWalkPhase = 0.0f;
     uint8_t _lastVisitorType = 255;
     bool _hasCompanion = false;
     VisitorType _companionType = VISITOR_STARE;
@@ -328,18 +354,27 @@ class SnoopyClockface : public IClockface {
     static bool isShortDreamTime(const TimeSnapshot &snap);
 
     void initScene();
+    void updateMoonPhase(const TimeSnapshot &snap);
+    void rebuildMoonSprite();
     void updateSky(int hour24, int minute);
     void refreshDecorAllowed(const TimeSnapshot &snap);
     void updateAmbient(float dt);
     void updateVisitor(float dt, bool daytime);
     void updatePianoVisitor(float dt);
+    void updateFootballVisitor(float dt);
+    void updatePattyMarcieVisitor(float dt);
     void renderPiano(int16_t cx, int8_t keysDir);
+    void renderFootballVisitor();
+    void renderPattyMarcieVisitor();
+    void drawFootball(int16_t cx, int16_t bottomY);
+    void drawHorizKid(int16_t cx, int16_t bottomY, int8_t face, VisitorType type,
+                      const char *const *rows, uint8_t h);
     void drawBlanket(int16_t kx, int8_t face);
     void startCritter(int forced = -1);
     void updateCritter(float dt, bool daytime);
     void renderCritter(bool front);
     void updateDecor(float dt, const TimeSnapshot &snap);
-    void renderDecorations(bool glowPass);
+    void renderDecorations(bool glowPass, int16_t shakeX = 0);
     void updateShort(float dt, float s);
     void renderShort(float s);
     void renderSpaceDream(float s);
@@ -353,8 +388,8 @@ class SnoopyClockface : public IClockface {
     void startVisit(int forcedType = -1, int companionMode = -1);
     void startDecor();
     void updateDemo(float dt, Scene &want, float &elapsed);
-    void wakeDog();
-    void jumpDog(float toX, float toY, int8_t face, DogMode after);
+    void wakeDog(int8_t face);
+    void jumpDog(float toX, float toY, int8_t face, DogMode after, int8_t landFace = 0);
     void spawnParticle(ParticleType type, float x, float y, float vx, float vy,
                        float life, uint16_t color);
     float dogHeadX() const;
@@ -380,12 +415,13 @@ class SnoopyClockface : public IClockface {
     void renderParticles();
     void renderFireflies();
     void renderNightSky();
-    void drawMoon(int16_t cx, int16_t cy, uint8_t alpha);
+    void drawMoon(int16_t cx, int16_t cy, uint8_t alpha, bool nightMode);
 
     void drawDogSprite(const char *const *rows, uint8_t h, int16_t cx, int16_t bottomY, int8_t face);
     void drawKid(int16_t cx, int16_t footY, int8_t face, VisitorType type,
                  float walkPhase, bool walking, bool armUp, bool armWave, bool armForward,
-                 bool scream = false, bool smile = false, bool kneel = false, bool patHead = false);
+                 bool scream = false, bool smile = false, bool kneel = false, bool patHead = false,
+                 const char *const *customBody = nullptr, uint8_t customBodyRows = 0);
     void drawTail(int16_t baseX, int16_t baseY, int8_t face, float angle);
     void drawGlyph(const char *const *rows, uint8_t h, int16_t x, int16_t y,
                    uint16_t color, uint8_t alpha);

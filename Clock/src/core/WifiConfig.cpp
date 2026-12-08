@@ -59,21 +59,22 @@ struct TimeZoneOption {
   const char *label;
   const char *posixDst;
   const char *posixStd;
+  bool southern;  // Southern Hemisphere: the moon's waxing/waning sides flip
 };
 
 const TimeZoneOption TIME_ZONES[] = {
-  { "US Eastern (ET)",       "EST5EDT,M3.2.0,M11.1.0",     "EST5"    },
-  { "US Central (CT)",       "CST6CDT,M3.2.0,M11.1.0",     "CST6"    },
-  { "US Mountain (MT)",      "MST7MDT,M3.2.0,M11.1.0",     "MST7"    },
-  { "US Pacific (PT)",       "PST8PDT,M3.2.0,M11.1.0",     "PST8"    },
-  { "US Alaska (AKT)",       "AKST9AKDT,M3.2.0,M11.1.0",   "AKST9"   },
-  { "Hawaii (HST)",          "HST10",                      "HST10"   },
-  { "Atlantic (AT)",         "AST4ADT,M3.2.0,M11.1.0",     "AST4"    },
-  { "UK / London (GMT/BST)", "GMT0BST,M3.5.0/1,M10.5.0",   "GMT0"    },
-  { "Central Europe (CET)",  "CET-1CEST,M3.5.0,M10.5.0/3", "CET-1"   },
-  { "UTC (GMT)",             "UTC0",                       "UTC0"    },
-  { "Japan (JST)",           "JST-9",                      "JST-9"   },
-  { "Sydney (AEST/AEDT)",    "AEST-10AEDT,M10.1.0,M4.1.0/3", "AEST-10" },
+  { "US Eastern (ET)",       "EST5EDT,M3.2.0,M11.1.0",       "EST5",    false },
+  { "US Central (CT)",       "CST6CDT,M3.2.0,M11.1.0",       "CST6",    false },
+  { "US Mountain (MT)",      "MST7MDT,M3.2.0,M11.1.0",       "MST7",    false },
+  { "US Pacific (PT)",       "PST8PDT,M3.2.0,M11.1.0",       "PST8",    false },
+  { "US Alaska (AKT)",       "AKST9AKDT,M3.2.0,M11.1.0",     "AKST9",   false },
+  { "Hawaii (HST)",          "HST10",                        "HST10",   false },
+  { "Atlantic (AT)",         "AST4ADT,M3.2.0,M11.1.0",       "AST4",    false },
+  { "UK / London (GMT/BST)", "GMT0BST,M3.5.0/1,M10.5.0",     "GMT0",    false },
+  { "Central Europe (CET)",  "CET-1CEST,M3.5.0,M10.5.0/3",   "CET-1",   false },
+  { "UTC (GMT)",             "UTC0",                         "UTC0",    false },
+  { "Japan (JST)",           "JST-9",                        "JST-9",   false },
+  { "Sydney (AEST/AEDT)",    "AEST-10AEDT,M10.1.0,M4.1.0/3", "AEST-10", true  },
 };
 constexpr uint8_t TIME_ZONE_COUNT = sizeof(TIME_ZONES) / sizeof(TIME_ZONES[0]);
 }
@@ -305,6 +306,11 @@ bool WifiConfig::saveDemoModes(bool aquarium, bool hauntedHouse, bool christmas,
   size_t w4 = prefs.putBool(KEY_DEMO_SNOOPY, snoopy);
   prefs.end();
   return (w1 > 0) && (w2 > 0) && (w3 > 0) && (w4 > 0);
+}
+
+bool WifiConfig::isSouthernHemisphereTimeZone()
+{
+  return TIME_ZONES[loadTimeZoneIndex()].southern;
 }
 
 const char *WifiConfig::getPosixTimeZone()

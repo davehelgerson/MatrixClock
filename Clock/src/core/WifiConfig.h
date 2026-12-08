@@ -52,6 +52,7 @@ class WifiConfig
     static bool loadDstEnabled();
     static bool saveTimeZone(uint8_t index, bool dstEnabled);
     static const char *getPosixTimeZone();
+    static bool isSouthernHemisphereTimeZone();
 
     static String loadMessagesMenuName();
     static bool saveMessagesMenuName(const String &name);
