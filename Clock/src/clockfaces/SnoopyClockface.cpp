@@ -149,6 +149,7 @@ const uint16_t COLOR_CARVE      = rgb565(60, 20, 0);
 const uint16_t COLOR_CANDLE     = rgb565(255, 220, 80);
 const uint16_t COLOR_WIRE       = rgb565(20, 70, 30);
 const uint16_t COLOR_BRASS      = rgb565(205, 150, 60);
+const uint16_t COLOR_BRASS_HI   = rgb565(245, 205, 110);
 const uint16_t COLOR_BRASS_DK   = rgb565(140, 90, 30);
 const uint16_t COLOR_GLASS      = rgb565(150, 205, 225);
 const uint16_t COLOR_HAT        = rgb565(130, 76, 34);
@@ -190,9 +191,9 @@ const uint16_t DOG_GOGGLE = rgb565(170, 225, 255);
 // Beagle sprites. Chars:
 //   W white, G soft shade, L crease line, K black, C helmet, O goggle, R scarf
 // ---------------------------------------------------------------------------
-// Sleeping on his back on the roof ridge: upturned snout with black nose on top,
-// long black ear hanging down over the red roof, black collar, round belly with
-// arm resting along the ridge, and upright feet at the other end.
+// Sleeping on his back on the roof ridge: big bulbous upturned snout with black
+// nose on top, teardrop black ear hanging down over the red roof, red collar,
+// round belly with arm resting along the ridge, and upright feet at the other end.
 const char *const DOG_LIE_SLEEP[] = {
   "...KK.............",
   "..WWWWW...........",
@@ -201,92 +202,94 @@ const char *const DOG_LIE_SLEEP[] = {
   ".WWWWWWW..........",
   ".WWLWWWW...WWW..GW",
   "WWWWLWWW..WWWWW.GW",
-  "WWWWWWWWKWWWWWW.WL",
-  "WWWWWWWWKWWGGGWWWW",
-  ".WWWKWWWKWWWWWGGWW",
+  "WWWWWWWWRWWWWWW.WL",
+  "WWWWWWWWRWWGGGWWWW",
+  ".WWWKWWWRWWWWWGGWW",
   "...KK.....WWWW....",
+  "..KKK.............",
+  "..KKK.............",
+  "..KKK.............",
   "...KK.............",
-  "...KK.............",
-  "...KK.............",
-  "...KK.............",
-  "....K.............",
+  "...K..............",
 };
 const uint8_t DOG_LIE_SLEEP_H    = 16;
 const int16_t DOG_SLEEP_OVERHANG = 6;   // ear/paw rows hanging below DOG_ROOF_Y
 
 // Cozy pose leaning in to lay his head on Lucy's shoulder during a hug
 const char *const DOG_HUG_SPRITE[] = {
-  "....WWWWWWW.",
-  "...WWWWWWWWW",
-  "...WWWLWWWWK",
+  "...WWW.WWWW.",
+  "..WWWWWWWWWW",
+  "..WWWLWWWWKK",
   "..KKWWWWWWKK",
-  ".KKKKWWWWWK.",
-  ".KKKK.WWWW..",
-  "..KK..KKK...",
-  "...WWWWWW...",
-  "...WWGWWWW..",
-  "...WWWWWW...",
-  "...GWWWW....",
-  "...WWGWW....",
-  "..WWWWLWWW..",
-  "..GGGGLWWG..",
+  ".KKKKWWWWWW.",
+  ".KKKKWWWWW..",
+  "..KK.WW.....",
+  "....RRR.....",
+  "...KWWWWW...",
+  "...KWWWWWW..",
+  "....WWWGW...",
+  "....WWGWW...",
+  "...WWWLWWW..",
+  "...GGGLWWG..",
 };
 const uint8_t DOG_HUG_H = 14;
 
 // Standing upright on two flat feet (authored facing right; mirrored for left):
-// large rounded white head & snout, protruding black nose, bead eye, plump
-// black ear, thin black collar, round pot-belly, arms tucked behind back.
+// iconic peanut-shaped head with a subtle bridge dip above the eye and a large
+// bulbous snout, bold black nose on the tip, plump rounded black ear, slim neck
+// with red collar, small black spot on an all-white pot-bellied body, and flat
+// forward-pointing comic feet.
 const char *const DOG_HIND[] = {
-  "..WWWWWWW...",
-  ".WWWWWWWWW..",
-  ".WWWWKWWWWK.",
+  "..WWW.WWWW..",
+  ".WWWWWWWWWW.",
+  ".WWWWKWWWWKK",
   ".KKWWWWWWWKK",
-  "KKKKWWWWWWK.",
+  "KKKKWWWWWWW.",
   "KKKKWWWWWW..",
-  "KKKK.WWW....",
-  ".KK..KKK....",
+  "KKKK.WW.....",
+  ".KK..RRR....",
   "....WWWW....",
-  "...WWGWWW...",
-  "...GWWGWWW..",
-  "....WWWWWW..",
-  "....GWWWW...",
+  "...KWWWWW...",
+  "...KWWWWWW..",
+  "....WWWGWW..",
+  "....WWWW....",
   "....WWGWW...",
-  "..WWWWLWWWW.",
-  "..GGGGLWWWG.",
+  "...WWWLWWWW.",
+  "...GGGLWWWG.",
 };
 // Mid-stride frame while walking or jumping upright
 const char *const DOG_WALK_B[] = {
-  "..WWWWWWW...",
-  ".WWWWWWWWW..",
-  ".WWWWKWWWWK.",
+  "..WWW.WWWW..",
+  ".WWWWWWWWWW.",
+  ".WWWWKWWWWKK",
   ".KKWWWWWWWKK",
-  "KKKKWWWWWWK.",
+  "KKKKWWWWWWW.",
   "KKKKWWWWWW..",
-  "KKKK.WWW....",
-  ".KK..KKK....",
+  "KKKK.WW.....",
+  ".KK..RRR....",
   "....WWWW....",
-  "...WWGWWW...",
-  "...GWWGWWW..",
-  "....WWWWWW..",
-  "....GWWWW...",
+  "...KWWWWW...",
+  "...KWWWWWW..",
+  "....WWWGWW..",
+  "....WWWW....",
   "...WW..WW...",
-  ".WWWW...WWWW",
-  ".GGGG...GGGW",
+  "..WWWW..WWWW",
+  "..GGGG..GGGW",
 };
 const uint8_t DOG_HIND_H = 16;
 
 // Daydream flying ace: seated on the front of the ridge in leather helmet,
 // goggles and red scarf, legs dangling over the edge
 const char *const DOG_PILOT[] = {
-  "..CCCCCC....",
-  ".CCCCCCCC...",
-  ".CCCOOWWWWK.",
-  ".KKCCCCWWWKK",
-  "KKKKWWWWWWK.",
+  "..CCC.WWWW..",
+  ".CCCCCCWWWW.",
+  ".CCCOOWWWWKK",
+  ".KKCCCWWWWKK",
+  "KKKKWWWWWWW.",
   "KKKK.RRRR...",
   ".KK..WWWW...",
-  "....WWWWWWW.",
-  "....WWGW..G.",
+  "...KWWWWWWW.",
+  "...KWWGW..G.",
   "....WWWWWWW.",
   "....GGGWWWW.",
   ".........WW.",
@@ -299,15 +302,15 @@ const int16_t DOG_PILOT_LEG_ROWS = 4;
 
 // Seated upright with no flying gear (short daydreams add other hats)
 const char *const DOG_SEATED[] = {
-  "..WWWWWWW...",
-  ".WWWWWWWWW..",
-  ".WWWWKWWWWK.",
+  "..WWW.WWWW..",
+  ".WWWWWWWWWW.",
+  ".WWWWKWWWWKK",
   ".KKWWWWWWWKK",
-  "KKKKWWWWWWK.",
-  "KKKK.WWW....",
-  ".KK..KKK....",
-  "....WWWWWWW.",
-  "....WWGW..G.",
+  "KKKKWWWWWWW.",
+  "KKKKWWWWWW..",
+  ".KK..RRR....",
+  "...KWWWWWWW.",
+  "...KWWGW..G.",
   "....WWWWWWW.",
   "....GGGWWWW.",
   ".........WW.",
@@ -356,8 +359,8 @@ const char *const HEAD_SHORT[] = {      // the kid who just looks (round head, f
   "SSSSSSKS.",
   "SeSSSSSSS",
   ".SSSSSSS.",
-  ".SSSSMM..",
-  "..SSSS...",
+  ".SSSSMMS.",
+  "..SSSSS..",
 };
 const char *const HEAD_SALLY[] = {      // Sally Brown: blond curls, flipped bangs & pink bow
   "..HHHAA..",
@@ -366,8 +369,8 @@ const char *const HEAD_SALLY[] = {      // Sally Brown: blond curls, flipped ban
   "HHSSSSKS.",
   "HSeSSSSSS",
   "HHSSSSSS.",
-  "H.SSSMM..",
-  "..SSSS...",
+  "H.SSSMMS.",
+  "..SSSSS..",
 };
 const char *const HEAD_LINUS[] = {      // Linus Van Pelt: short hair with wispy top strands
   "..H.H.H..",
@@ -376,8 +379,8 @@ const char *const HEAD_LINUS[] = {      // Linus Van Pelt: short hair with wispy
   "HHSSSSKS.",
   "HSeSSSSSS",
   ".SSSSSSS.",
-  ".SSSSMM..",
-  "..SSSS...",
+  ".SSSSMMS.",
+  "..SSSSS..",
 };
 const char *const HEAD_LUCY[] = {       // Lucy Van Pelt: black flipped bob hair
   "..HHHHH..",
@@ -386,7 +389,7 @@ const char *const HEAD_LUCY[] = {       // Lucy Van Pelt: black flipped bob hair
   "HHHSSSKS.",
   "HHeSSSSSS",
   "HHSSSSSS.",
-  "HHHSSMM..",
+  "HHHSSMMS.",
   "HH.SSSS..",
 };
 const char *const HEAD_LUCY_SCREAM[] = { // Lucy recoiling in horror ("BLEAH!")
@@ -396,7 +399,7 @@ const char *const HEAD_LUCY_SCREAM[] = { // Lucy recoiling in horror ("BLEAH!")
   "HHHSSSKS.",
   "HHeSSSSSS",
   "HHSSSKKS.",
-  "HHHSSKK..",
+  "HHHSSKKS.",
   "HH.SSSS..",
 };
 const char *const HEAD_PIGPEN[] = {     // Pig-Pen: messy dusty hair & smudged cheeks
@@ -406,8 +409,8 @@ const char *const HEAD_PIGPEN[] = {     // Pig-Pen: messy dusty hair & smudged c
   "HHSmSSKS.",
   "HSeSSSSSS",
   ".SSSSmSS.",
-  ".SSSSMM..",
-  "..SmSS...",
+  ".SSSSMMS.",
+  "..SmSSS..",
 };
 const char *const HEAD_SCHROEDER[] = {  // Schroeder: swept golden blond hair
   "..HHHHH..",
@@ -416,8 +419,8 @@ const char *const HEAD_SCHROEDER[] = {  // Schroeder: swept golden blond hair
   "HHSSSSKS.",
   "HSeSSSSSS",
   ".SSSSSSS.",
-  ".SSSSMM..",
-  "..SSSS...",
+  ".SSSSMMS.",
+  "..SSSSS..",
 };
 const char *const HEAD_PATTY[] = {      // Peppermint Patty: shaggy auburn-brown hair & freckles
   "..HHHHH..",
@@ -426,7 +429,7 @@ const char *const HEAD_PATTY[] = {      // Peppermint Patty: shaggy auburn-brown
   "HHHSSSKS.",
   "HHeSSSSSS",
   "HHSSfSfS.",
-  "HHHSSMM..",
+  "HHHSSMMS.",
   "HH.SSSS..",
 };
 const char *const HEAD_MARCIE[] = {     // Marcie: neat short brunette hair & round glasses
@@ -436,8 +439,8 @@ const char *const HEAD_MARCIE[] = {     // Marcie: neat short brunette hair & ro
   "HHHKKAWK.",
   "HHeSSKKSS",
   "HHHSSSSS.",
-  "HH.SSMM..",
-  "..SSSS...",
+  "HH.SSMMS.",
+  "..SSSSS..",
 };
 
 // Bodies (9 wide): C shirt, D shirt shade / belt / skirt, S hands, L legs,
@@ -2345,7 +2348,7 @@ void SnoopyClockface::drawKid(int16_t cx, int16_t footY, int8_t face, VisitorTyp
       if (isOpaqueAt(px, py)) continue;
       if (isOpaqueAt(px - 1, py) || isOpaqueAt(px + 1, py) ||
           isOpaqueAt(px, py - 1) || isOpaqueAt(px, py + 1)) {
-        blendFbPixel(px, py, COLOR_BLACK, 120);
+        blendFbPixel(px, py, COLOR_BLACK, 72);
       }
     }
   }
@@ -2426,7 +2429,7 @@ void SnoopyClockface::drawHorizKid(int16_t cx, int16_t bottomY, int8_t face, Vis
       if (isOpaqueAt(px, py)) continue;
       if (isOpaqueAt(px - 1, py) || isOpaqueAt(px + 1, py) ||
           isOpaqueAt(px, py - 1) || isOpaqueAt(px, py + 1)) {
-        blendFbPixel(px, py, COLOR_BLACK, 120);
+        blendFbPixel(px, py, COLOR_BLACK, 72);
       }
     }
   }
@@ -3855,7 +3858,7 @@ void SnoopyClockface::updateShort(float dt, float s)
       // Bubbles rising from the diving helmet
       if (_shortFxTimer <= 0.0f) {
         _shortFxTimer = randFloat(0.4f, 0.9f);
-        spawnParticle(P_BUBBLE, HOUSE_CX + 2.0f, DOG_ROOF_Y - 17.0f, randFloat(-1.0f, 1.0f),
+        spawnParticle(P_BUBBLE, HOUSE_CX + 1.0f, DOG_ROOF_Y - 18.0f, randFloat(-1.0f, 1.0f),
                       -9.0f, 2.6f, rgb565(200, 235, 255));
       }
       break;
@@ -3979,24 +3982,43 @@ void SnoopyClockface::renderSeaDream(float s)
 
   fadeToBlack(0.25f);
 
-  // Doghouse resting on the seafloor; he stands on the roof in a brass helmet
+  // Doghouse resting on the seafloor; he stands on the roof in a fitted brass helmet
   int16_t oy = -2;
   renderDoghouse(0, oy);
   int16_t cx = HOUSE_CX, bottom = DOG_ROOF_Y + oy;
   int16_t sway = static_cast<int16_t>(roundf(sinf(s * 0.9f)));
   drawTail(cx - 3 + sway, bottom - 4, 1, 1.3f + 0.3f * sinf(s * 3.0f));
-  drawDogSprite(DOG_HIND, DOG_HIND_H, cx + sway, bottom, 1);
-  // Radius 6 encloses his whole head (nose tip, ear and crown); radius 5 left
-  // the nose and ear poking out, and shifting it right only traded one for the other
-  int16_t hx = cx - 1 + sway, hy = bottom - (DOG_HIND_H - 1) + 3;
-  fillCircle(hx, hy, 6, COLOR_BRASS, 255);
-  for (int16_t a = 0; a < 24; ++a) {
-    float ang = a * PI_F / 12.0f;
-    setFbPixel(hx + static_cast<int16_t>(roundf(cosf(ang) * 6.0f)),
-               hy + static_cast<int16_t>(roundf(sinf(ang) * 6.0f)), COLOR_BRASS_DK);
+  // Draw Snoopy's standing body (rows 8..15) so ear/nose pixels never poke out,
+  // then fit a compact 9x8 domed Mark V brass diving helmet onto his shoulders.
+  const uint8_t bodyStart = 8;
+  drawDogSprite(DOG_HIND + bodyStart, DOG_HIND_H - bodyStart, cx + sway, bottom, 1);
+  static const char *const DIVE_HELMET[8] = {
+    "....DDDD....",
+    "...DHHBBDD..",
+    "..DHBBDWGGD.",
+    "..DBBBDGKGD.",
+    "..DBBBDGGGD.",
+    "..DDBBDDDD..",
+    "...DDBBBD...",
+    "...DBDDBD...",
+  };
+  const int16_t hLeft = cx + sway - 6;
+  const int16_t hTop  = bottom - (DOG_HIND_H - 1);
+  for (uint8_t r = 0; r < 8; ++r) {
+    for (int16_t c = 0; c < 12; ++c) {
+      uint16_t col;
+      switch (DIVE_HELMET[r][c]) {
+        case 'B': col = COLOR_BRASS;    break;
+        case 'H': col = COLOR_BRASS_HI; break;
+        case 'D': col = COLOR_BRASS_DK; break;
+        case 'G': col = COLOR_GLASS;    break;
+        case 'W': col = COLOR_WHITE;    break;
+        case 'K': col = COLOR_BLACK;    break;
+        default: continue;
+      }
+      setFbPixel(hLeft + c, hTop + r, col);
+    }
   }
-  fillCircle(hx + 3, hy, 2, COLOR_GLASS, 255);
-  setFbPixel(hx + 3, hy, COLOR_BLACK);
 }
 
 void SnoopyClockface::renderWestDream(float s)
@@ -4149,7 +4171,6 @@ void SnoopyClockface::updateDemo(float dt, Scene &want, float &elapsed)
     uint8_t arg;
   };
   static const DemoStep DEMO_STEPS[] = {
-    {DK_DECOR,   2},                    // Temp: October jack-o'-lantern
     {DK_VISIT,   VISITOR_STARE},        // Charlie Brown
     {DK_VISIT,   VISITOR_SALLY},        // Sally Brown banging on the doghouse
     {DK_PAIR,    VISITOR_STARE},        // Charlie Brown + Sally together
