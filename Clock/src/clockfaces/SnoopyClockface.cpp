@@ -200,8 +200,8 @@ const char *const DOG_LIE_SLEEP[] = {
   ".WWWWWWW..........",
   ".WWWWWWW..........",
   ".WWWWWWW..........",
-  ".WWLWWWW...WWW..GW",
-  "WWWWLWWW..WWWWW.GW",
+  "..WLWWWW...WWW..GW",
+  ".WWWLWWW..WWWWW.GW",
   "WWWWWWWWRWWWWWW.WL",
   "WWWWWWWWRWWGGGWWWW",
   ".WWWKWWWRWWWWWGGWW",
@@ -383,8 +383,8 @@ const char *const HEAD_LINUS[] = {      // Linus Van Pelt: short hair with wispy
   "..SSSSS..",
 };
 const char *const HEAD_LUCY[] = {       // Lucy Van Pelt: black flipped bob hair
-  "..HHHHH..",
-  ".HHHHHHH.",
+  "..HHHHH.H",
+  ".HHHHHHHH",
   "HHHHHHSS.",
   "HHHSSSKS.",
   "HHeSSSSSS",
@@ -393,8 +393,8 @@ const char *const HEAD_LUCY[] = {       // Lucy Van Pelt: black flipped bob hair
   "HH.SSSS..",
 };
 const char *const HEAD_LUCY_SCREAM[] = { // Lucy recoiling in horror ("BLEAH!")
-  "..HHHHH..",
-  ".HHHHHHH.",
+  "..HHHHH.H",
+  ".HHHHHHHH",
   "HHHHHHSS.",
   "HHHSSSKS.",
   "HHeSSSSSS",
