@@ -10,7 +10,7 @@
  * Days Until: counts down to the events on Settings' Days Until tab, soonest
  * first. Each event ("Christmas Day: 15 days") scrolls along one row; events
  * alternate rows in a two-step staircase, each starting under (or over) the
- * last 4 characters of the one before. Time bottom-left, date bottom-right.
+ * last 3 characters of the one before. Time bottom-left, date bottom-right.
  */
 class DaysUntilClockface : public IClockface {
   public:
@@ -22,7 +22,7 @@ class DaysUntilClockface : public IClockface {
   private:
     enum Mode : uint8_t { MODE_NONE, MODE_SCROLLING, MODE_WAITING, MODE_NOTHING };
 
-    // One event's text on its way across a row. At most 3 are on screen.
+    // One event's text on its way across a row; up to MAX_SEGMENTS at once.
     struct Segment {
       bool used;
       uint8_t row;          // 0 = top, 1 = bottom

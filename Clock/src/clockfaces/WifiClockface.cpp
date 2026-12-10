@@ -126,16 +126,32 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   .ok{color:#4ade80}
   .warn{color:#fbbf24}
   a.link{color:#38bdf8;font-size:.85rem}
-  .day-list{display:flex;flex-direction:column;gap:10px;margin-top:6px}
-  .day-card{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px}
-  .day-card.off{opacity:.6}
-  .day-opts{flex-wrap:wrap;margin-top:8px;column-gap:14px;row-gap:2px}
+  .day-list{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+  .day-card{background:#0f172a;border:1px solid #334155;border-radius:10px}
+  .day-card.open{border-color:#0284c7}
+  .day-sum{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 0}
+  .day-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:8px;margin:0;padding:4px 0 4px 12px;border:0;background:none;color:inherit;font-size:1rem;text-align:left;cursor:pointer}
+  .day-main{flex:1;min-width:0}
+  .day-name{display:block;font-weight:600;overflow-wrap:anywhere}
+  .day-when{display:block;margin-top:2px;font-size:.8rem;color:#94a3b8}
+  .day-card.off .day-name,.day-card.off .day-when{color:#64748b}
+  .day-badge{flex:none;padding:3px 9px;border-radius:999px;font-size:.8rem;font-weight:700;white-space:nowrap;background:#1e293b;color:#94a3b8}
+  .day-badge.on{background:#14532d;color:#86efac}
+  .day-badge.warn{background:#451a03;color:#fbbf24}
+  .day-badge.off{color:#64748b}
+  .day-chev{flex:none;width:12px;font-size:.7rem;color:#64748b;text-align:center}
+  .day-edit{padding:10px 12px 12px;border-top:1px solid #334155}
+  .day-opts{flex-wrap:wrap;margin-top:8px;column-gap:14px;row-gap:6px}
   .day-opts input[type=date]{width:auto;flex:1 1 150px}
+  .day-opts select{width:auto;flex:1 1 150px}
   .day-opts .chk{margin-top:0}
-  .day-card input[type=number]{width:70px;padding:6px 8px}
-  .day-note{margin-top:6px;font-size:.85rem;color:#94a3b8}
+  .day-lbl{flex:none;width:40px;font-size:.85rem;color:#cbd5e1}
+  .day-custom{padding-left:54px;font-size:.85rem;color:#94a3b8}
+  .day-card input[type=number]{width:80px;padding:8px 10px}
+  .day-note{margin-top:8px;font-size:.85rem;color:#94a3b8}
   .day-note.ok{color:#4ade80}
   .day-note.warn{color:#fbbf24}
+  @media (max-width:359px){body{padding:10px}.card{padding:14px}}
 </style>
 </head>
 <body>
@@ -244,7 +260,7 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 
 <div class="card panel" id="panel-days">
   <h2>Days Until</h2>
-  <p class="sub">Count down to holidays, birthdays and other dates, soonest first. One-time events switch off the day after; give one a new date to use it again. Nothing changes until you press Save.</p>
+  <p class="sub">Tap an event to change it. Green counts are on the clock now. One-time events switch off the day after; give one a new date to reuse it. Nothing changes until you press Save.</p>
   __DAYS_STATUS__
   <form method="POST" action="/days" onsubmit="return prepareDaysForm()">
     <div id="dayList" class="day-list"></div>
@@ -332,6 +348,30 @@ function eventNote(ev){
   if(!isNaN(b)&&n>b){var w=n-b;return ['Starts showing in '+w+' day'+(w===1?'':'s')+' ('+daysAway(n)+').',''];}
   return ['Showing now: '+(n===0?'Today!':n===1?'Tomorrow!':n+' days'),'ok'];
 }
+var daysOpen=-1;
+var DAY_MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var DAY_SHOW=[['','Always'],['0','On the day only'],['7','1 week before'],['14','2 weeks before'],['30','30 days before'],['60','60 days before'],['90','90 days before']];
+// The second line of an event's row: the date, "every year" and the show
+// window, each kept on one line so it only wraps at the dots.
+function dayWhen(ev){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(ev.date||'')){return 'No date yet';}
+  var d=ev.date.split('-').map(Number);
+  var parts=[DAY_MONTHS[d[1]-1]+' '+d[2]+(ev.yearly?'':', '+d[0])];
+  if(ev.yearly){parts.push('every year');}
+  var b=parseInt(ev.before,10);
+  if(!isNaN(b)){parts.push('shows '+(b===0?'on the day':b+' day'+(b===1?'':'s')+' before'));}
+  return parts.map(function(p){return p.replace(/ /g,'\u00a0');}).join(' \u00b7 ');
+}
+// The count on an event's row and its style: green ('on') while it's on the clock.
+function dayBadge(ev){
+  if(!ev.date){return ['No date','warn'];}
+  var n=eventDays(ev);
+  if(n===null){return ev.active?['','']:['Off','off'];}
+  if(n<0){return ['Past',ev.active?'warn':'off'];}
+  if(!ev.active){return ['Off','off'];}
+  var b=parseInt(ev.before,10);
+  return [n===0?'Today!':n===1?'Tomorrow!':n+' days',(!isNaN(b)&&n>b)?'wait':'on'];
+}
 function dayCheck(text,checked){
   var label=document.createElement('label');
   label.className='chk';
@@ -342,85 +382,180 @@ function dayCheck(text,checked){
   label.appendChild(document.createTextNode(text));
   return {label:label,box:box};
 }
-function dayCard(ev,idx){
-  var card=document.createElement('div');
-  var top=document.createElement('div');
-  top.className='row';
+function dayEditor(ev,changed){
+  var box=document.createElement('div');
+  box.className='day-edit';
   var name=document.createElement('input');
   name.type='text';
   name.maxLength=32;
   name.placeholder='Event name';
   name.value=ev.name;
-  name.oninput=function(){ev.name=this.value;};
-  var del=document.createElement('button');
-  del.type='button';
-  del.className='btn-del';
-  del.textContent='Delete';
-  del.onclick=function(){daysEvents.splice(idx,1);renderDays();};
-  top.appendChild(name);
-  top.appendChild(del);
-  var opts=document.createElement('div');
-  opts.className='row day-opts';
+  name.oninput=function(){ev.name=this.value;changed();};
+  var dateRow=document.createElement('div');
+  dateRow.className='row day-opts';
   var date=document.createElement('input');
   date.type='date';
   date.value=ev.date;
   var yearly=dayCheck('Every year',ev.yearly);
+  dateRow.appendChild(date);
+  dateRow.appendChild(yearly.label);
+  var showRow=document.createElement('div');
+  showRow.className='row day-opts';
+  var showLbl=document.createElement('span');
+  showLbl.className='day-lbl';
+  showLbl.textContent='Show';
+  var show=document.createElement('select');
+  DAY_SHOW.concat([['custom','Custom\u2026']]).forEach(function(o){
+    var opt=document.createElement('option');
+    opt.value=o[0];
+    opt.textContent=o[1];
+    show.appendChild(opt);
+  });
+  showRow.appendChild(showLbl);
+  showRow.appendChild(show);
+  var customRow=document.createElement('div');
+  customRow.className='row day-opts day-custom';
+  var days=document.createElement('input');
+  days.type='number';
+  days.min='0';
+  days.max='999';
+  customRow.appendChild(days);
+  customRow.appendChild(document.createTextNode('days before'));
   var active=dayCheck('Active',ev.active);
-  opts.appendChild(date);
-  opts.appendChild(yearly.label);
-  opts.appendChild(active.label);
-  var win=document.createElement('label');
-  win.className='chk';
-  var before=document.createElement('input');
-  before.type='number';
-  before.min='0';
-  before.max='999';
-  before.value=ev.before;
-  win.appendChild(document.createTextNode('Show from'));
-  win.appendChild(before);
-  win.appendChild(document.createTextNode('days before (blank = always)'));
   var note=document.createElement('div');
-  function refresh(){
-    active.box.checked=ev.active;
-    card.className='day-card'+(ev.active?'':' off');
-    var r=eventNote(ev);
-    note.textContent=r[0];
-    note.className='day-note'+(r[1]?' '+r[1]:'');
-  }
+  var b=String(ev.before==null?'':ev.before).trim();
+  var preset=DAY_SHOW.some(function(o){return o[0]===b;});
+  show.value=preset?b:'custom';
+  days.value=preset?'':b;
+  customRow.style.display=preset?'none':'';
   date.onchange=function(){
     ev.date=this.value;
     // Reusing a past one-time event, e.g. next year's last day of school.
     var n=eventDays(ev);
     if(!ev.yearly&&!ev.active&&n!==null&&n>=0){ev.active=true;}
-    refresh();
+    changed();
   };
-  yearly.box.onchange=function(){ev.yearly=this.checked;refresh();};
-  active.box.onchange=function(){ev.active=this.checked;refresh();};
-  before.oninput=function(){ev.before=this.value;refresh();};
-  card.appendChild(top);
-  card.appendChild(opts);
-  card.appendChild(win);
-  card.appendChild(note);
+  yearly.box.onchange=function(){ev.yearly=this.checked;changed();};
+  active.box.onchange=function(){ev.active=this.checked;changed();};
+  show.onchange=function(){
+    if(this.value==='custom'){
+      if(days.value===''){var cur=parseInt(ev.before,10);days.value=isNaN(cur)?'30':String(cur);}
+      customRow.style.display='';
+      ev.before=days.value;
+      days.focus();
+    }else{
+      customRow.style.display='none';
+      ev.before=this.value;
+    }
+    changed();
+  };
+  days.oninput=function(){ev.before=this.value;changed();};
+  days.onchange=function(){if(this.value===''){show.value='';customRow.style.display='none';}};
+  box.appendChild(name);
+  box.appendChild(dateRow);
+  box.appendChild(showRow);
+  box.appendChild(customRow);
+  box.appendChild(active.label);
+  box.appendChild(note);
+  return {box:box,name:name,refresh:function(){
+    active.box.checked=ev.active;
+    var r=eventNote(ev);
+    note.textContent=r[0];
+    note.className='day-note'+(r[1]?' '+r[1]:'');
+  }};
+}
+// One event: a row with its name, date and count (tap it to edit), and the
+// same X as a Messages saying.
+function dayCard(ev,idx){
+  var open=daysOpen===idx;
+  var card=document.createElement('div');
+  var sum=document.createElement('div');
+  sum.className='day-sum';
+  var toggle=document.createElement('button');
+  toggle.type='button';
+  toggle.className='day-toggle';
+  var main=document.createElement('span');
+  main.className='day-main';
+  var title=document.createElement('span');
+  title.className='day-name';
+  var when=document.createElement('span');
+  when.className='day-when';
+  main.appendChild(title);
+  main.appendChild(when);
+  var badge=document.createElement('span');
+  var chev=document.createElement('span');
+  chev.className='day-chev';
+  chev.textContent=open?'\u25b2':'\u25bc';
+  toggle.appendChild(main);
+  toggle.appendChild(badge);
+  toggle.appendChild(chev);
+  toggle.onclick=function(){daysOpen=open?-1:idx;showDayCard(renderDays());};
+  var del=document.createElement('button');
+  del.type='button';
+  del.className='btn-del';
+  del.textContent='X';
+  del.title='Delete event';
+  del.onclick=function(){
+    daysEvents.splice(idx,1);
+    if(daysOpen===idx){daysOpen=-1;}else if(daysOpen>idx){daysOpen--;}
+    renderDays();
+  };
+  sum.appendChild(toggle);
+  sum.appendChild(del);
+  card.appendChild(sum);
+  var edit=open?dayEditor(ev,refresh):null;
+  if(edit){
+    card.appendChild(edit.box);
+    card.dayName=edit.name;
+  }
+  function refresh(){
+    title.textContent=(ev.name||'').trim()||'New event';
+    when.textContent=dayWhen(ev);
+    var bd=dayBadge(ev);
+    badge.textContent=bd[0];
+    badge.className='day-badge'+(bd[1]?' '+bd[1]:'');
+    badge.style.display=bd[0]?'':'none';
+    card.className='day-card'+(ev.active?'':' off')+(open?' open':'');
+    if(edit){edit.refresh();}
+  }
   refresh();
   return card;
 }
+// Draws the list; returns the open event's card, if any.
 function renderDays(){
   var list=document.getElementById('dayList');
   list.innerHTML='';
-  daysEvents.forEach(function(ev,idx){list.appendChild(dayCard(ev,idx));});
+  var openCard=null;
+  if(!daysEvents.length){
+    var empty=document.createElement('p');
+    empty.className='sub';
+    empty.textContent='No events. Add one, or press Reset Defaults for the holidays.';
+    list.appendChild(empty);
+  }
+  daysEvents.forEach(function(ev,idx){
+    var card=dayCard(ev,idx);
+    if(idx===daysOpen){openCard=card;}
+    list.appendChild(card);
+  });
   document.getElementById('dayAdd').disabled=daysEvents.length>=DAYS_MAX;
   document.getElementById('dayCount').textContent=daysEvents.length+' of '+DAYS_MAX+' events';
+  return openCard;
+}
+function showDayCard(card){
+  if(card&&card.scrollIntoView){card.scrollIntoView({block:'nearest'});}
 }
 function setDaysMsg(text){document.getElementById('daysMsg').textContent=text;}
 function addDay(){
   if(daysEvents.length>=DAYS_MAX){return;}
   daysEvents.push({name:'',date:'',yearly:false,active:true,before:''});
-  renderDays();
-  var names=document.querySelectorAll('#dayList input[type="text"]');
-  if(names.length){names[names.length-1].focus();}
+  daysOpen=daysEvents.length-1;
+  var card=renderDays();
+  showDayCard(card);
+  if(card&&card.dayName){card.dayName.focus();}
 }
 function resetDaysDefaults(){
   daysEvents=daysDefaults.map(function(e){return {name:e.name,date:e.date,yearly:e.yearly,active:e.active,before:e.before};});
+  daysOpen=-1;
   renderDays();
   setDaysMsg('The list now holds just the default holidays. Press Save to keep it.');
 }
@@ -435,7 +570,12 @@ function prepareDaysForm(){
     var ev=daysEvents[i];
     var name=(ev.name||'').replace(/[\r\n]+/g,' ').replace(/\|/g,'/').trim();
     if(!name&&!ev.date){continue;}
-    if(!name||!ev.date){setDaysMsg('Event '+(i+1)+' needs both a name and a date.');return false;}
+    if(!name||!ev.date){
+      daysOpen=i;
+      showDayCard(renderDays());
+      setDaysMsg(name?'Pick a date for "'+name+'" (opened above).':'An event needs a name (opened above).');
+      return false;
+    }
     var b=String(ev.before==null?'':ev.before).trim();
     if(b!==''){b=parseInt(b,10);b=isNaN(b)?'':String(Math.max(0,Math.min(999,b)));}
     lines.push(ev.date+'|'+(ev.yearly?1:0)+'|'+(ev.active?1:0)+'|'+b+'|'+name);
@@ -759,7 +899,9 @@ void WifiClockface::handleRoot()
   WifiConfig::load(_savedSsid, dummyPass);
 
   String html;
-  html.reserve(sizeof(INDEX_HTML) + 2048);
+  // Room for what the placeholders expand to (sayings, faces, time zones and
+  // Days Until events), so the ~30 KB page isn't reallocated as it's filled.
+  html.reserve(sizeof(INDEX_HTML) + 8192);
   html = FPSTR(INDEX_HTML);
   String savedLabel = (_savedSsid.length() > 0) ? escapeHtml(_savedSsid) : String("Not configured");
   html.replace("__SAVED_SSID__", savedLabel);

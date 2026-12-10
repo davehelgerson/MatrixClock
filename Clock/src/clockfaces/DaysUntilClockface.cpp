@@ -27,7 +27,7 @@ const int16_t  TITLE_X        = 2;
 const int16_t  TITLE_Y        = 2;
 const int16_t  ROW_Y[2]       = {20, 36};
 // The next event starts this far before the current one ends.
-const int16_t  OVERLAP_PX     = 4 * CHAR_W;
+const int16_t  OVERLAP_PX     = 3 * CHAR_W;
 // Items two apart share a row; pad short ones so those keep at least 2
 // characters between them.
 const int16_t  MIN_SPAN_PX    = 2 * OVERLAP_PX + 2 * CHAR_W;
