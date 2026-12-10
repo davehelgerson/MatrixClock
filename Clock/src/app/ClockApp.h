@@ -24,6 +24,7 @@ class ClockApp {
     void setTftRotation(uint8_t rotation);
     void setPowerTimeouts(uint16_t dimMinutes, uint16_t offMinutes);
     void refreshMenuLabels();
+    void setBootStatus(const char *status);
 
   private:
     static const uint16_t TFT_WIDTH  = 240;
@@ -72,6 +73,16 @@ class ClockApp {
     volatile bool _tftOnRequested = true;
     volatile int _matrixBrightnessRequested = -1; // 0-255, -1 = no change pending
     bool _touchSuppressed = false;
+
+    // Boot screen: Task_TFT runs LVGL from early in begin(); the setup task
+    // posts status text (string literals only) for it to show, then sets
+    // _bootComplete to hand the dial over to the menu.
+    static const uint32_t BOOT_FADE_MS = 400;
+    const char *volatile _bootStatus = "Starting up...";
+    volatile bool _bootComplete = false;
+    // Task_TFT only. Off until the I2C bus is up and the boot screen has
+    // faded out; it takes no input and touches would reach the menu beneath.
+    bool _touchEnabled = false;
 
     void initPins();
     void initTft();

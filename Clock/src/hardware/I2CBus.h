@@ -14,12 +14,17 @@ namespace I2CBus {
   bool lock(TickType_t timeoutTicks = portMAX_DELAY);
   void unlock();
 
-  // Frees a bus left stuck by a reset in the middle of a transfer. A
-  // watchdog/panic reset restarts the ESP32 but not the RTC or touch chip, and
-  // a slave caught mid-byte keeps holding SDA low until it is clocked out.
-  // Call only while Wire is not running on these pins (before Wire.begin() or
-  // after Wire.end()).
-  void recoverBus(int sdaPin, int sclPin);
+  // (Re)starts Wire on these pins. It first clocks free a bus left stuck by a
+  // reset in the middle of a transfer: a watchdog/panic reset restarts the
+  // ESP32 but not the RTC or touch chip, and a slave caught mid-byte keeps
+  // holding SDA low until it is clocked out. Call before other tasks use I2C.
+  bool start(int sdaPin, int sclPin);
+
+  // False unless the last start() succeeded. Don't touch Wire otherwise:
+  // after a failed Wire.begin(), a transaction returns early still holding
+  // Wire's internal lock (the next one deadlocks), and a library calling
+  // Wire.begin() itself would take the default pins 8/9, the matrix CLK/LAT.
+  bool ready();
 
   class Guard {
     public:

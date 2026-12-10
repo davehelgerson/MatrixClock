@@ -20,6 +20,7 @@ Built specifically for the **[Makerfabs MaTouch 1.28" Toolset with RGB LED Matri
 
 ## Controls & Features
 
+- **Boot Screen:** While the clock starts up, the round display shows a spinner and the current step (`Connecting to WiFi...`, `Syncing time...`, `Fetching joke...`). It fades to the face menu when the clock is ready. Dial turns made during startup are ignored.
 - **Switch Clock Faces:** Turn the rotary dial to cycle through enabled faces on the round menu screen. Your last selected face is saved to NVS and restored on boot.
 - **Adjust Matrix Brightness:** Swipe left on the round touchscreen to open the brightness arc, then turn the rotary dial (`0–100%`). Swipe back to return to the face menu.
 - **Idle Dim & Sleep:** Automatically dims the LED matrix after the configured dim timeout (default 5 min) and turns both displays off after the sleep timeout (default 15 min). Touching the screen or turning the dial wakes the clock without accidentally changing the active face.

@@ -8,6 +8,7 @@
 #include "../core/WifiRadio.h"
 #include "../core/Diagnostics.h"
 #include "../clockfaces/Clockface.h"
+#include "BootScreen.h"
 
 static_assert(ENCODER_CLK >= 32 && ENCODER_DT >= 32,
               "Encoder pins must map to GPIO_IN1_REG");
@@ -97,6 +98,10 @@ namespace {
   void timeTaskThunk(void *pvParameters) {
     clockApp.runTimeTask();
   }
+
+  void bootStatusThunk(const char *status) {
+    clockApp.setBootStatus(status);
+  }
 } // namespace
 
 void ClockApp::begin()
@@ -105,7 +110,8 @@ void ClockApp::begin()
   // Serial is the native USB CDC port. Once a host has read it, writes wait up
   // to 100 ms whenever its TX buffer is full, which happens as soon as the host
   // stops reading (PC asleep, monitor closed). Drop log output instead of
-  // stalling the display/control tasks.
+  // stalling the display/control tasks. Never call Serial.flush(): it waits,
+  // with no timeout, until the host has read everything.
   Serial.setTxBufferSize(1024);
 #endif
   Serial.begin(115200);
@@ -120,32 +126,52 @@ void ClockApp::begin()
   WifiConfig::migrateFaceIndicesIfNeeded();
   initPins();
   initTft();
+
+  // From here on only Task_TFT touches LVGL. Starting it now keeps the boot
+  // screen animated through the slow steps below (WiFi, NTP, joke fetch).
+  TaskHandle_t tftTask = nullptr;
+  xTaskCreatePinnedToCore(tftTaskThunk, "Task_TFT", 10240, nullptr, 2, &tftTask, 0);
+  Diagnostics::watchTask(tftTask);
+
   initMatrix();
 
   _dimMinutes = WifiConfig::loadDimMinutes();
   _offMinutes = WifiConfig::loadOffMinutes();
-  _dateTime.begin();
+  _dateTime.begin(bootStatusThunk);
   initClockfaces();
 
-  __atomic_store_n(&_lastActivityMillis, millis(), __ATOMIC_RELEASE);
-  Serial.println("Setup done");
+  // The dial is polled from initPins() on, but the menu wasn't on screen:
+  // drop turns made during startup rather than jump faces when it appears.
+  portENTER_CRITICAL(&_encoderMux);
+  _encoderDelta = 0;
+  portEXIT_CRITICAL(&_encoderMux);
 
-  TaskHandle_t tftTask = nullptr;
   TaskHandle_t controlTask = nullptr;
   TaskHandle_t timeTask = nullptr;
-  xTaskCreatePinnedToCore(tftTaskThunk, "Task_TFT", 10240, nullptr, 2, &tftTask, 0);
   xTaskCreatePinnedToCore(controlTaskThunk, "Task_Control", 4096, nullptr, 1, &controlTask, 0);
-  delay(2500); // Allow boot logo screen animation to finish before driving the matrix
   xTaskCreatePinnedToCore(timeTaskThunk, "Task_Time", 20480, nullptr, 1, &timeTask, 1);
-  Diagnostics::watchTask(tftTask);
   Diagnostics::watchTask(controlTask);
   Diagnostics::watchTask(timeTask);
+
+  __atomic_store_n(&_lastActivityMillis, millis(), __ATOMIC_RELEASE);
+  // Task_TFT fades from the boot screen to the menu.
+  __atomic_store_n(&_bootComplete, true, __ATOMIC_RELEASE);
+  Serial.println("Setup done");
+}
+
+void ClockApp::setBootStatus(const char *status)
+{
+  if (status) {
+    __atomic_store_n(&_bootStatus, status, __ATOMIC_RELEASE);
+  }
 }
 
 void ClockApp::initPins()
 {
+  // Backlight stays off until initTft() has drawn the boot screen; until
+  // then the panel shows whatever is in its memory (noise after power-on).
   pinMode(TFT_BLK, OUTPUT);
-  digitalWrite(TFT_BLK, HIGH);
+  digitalWrite(TFT_BLK, LOW);
 
   pinMode(BUTTON_PIN, INPUT_PULLUP);
   pinMode(ENCODER_CLK, INPUT_PULLUP);
@@ -197,6 +223,12 @@ void ClockApp::initTft()
   lv_obj_set_style_anim_time(ui_Roller1, 120, LV_PART_MAIN);
   _gifIndex = WifiConfig::loadSelectedFace(CLOCKFACE_COUNT, SETTINGS_FACE_INDEX);
   rebuildVisibleMenu(true);
+
+  // Draw the whole boot screen now (Task_TFT isn't running yet), then light
+  // the backlight, so the panel's power-on noise is never visible.
+  BootScreen::show();
+  lv_refr_now(nullptr);
+  digitalWrite(TFT_BLK, HIGH);
 }
 
 void ClockApp::initMatrix()
@@ -240,7 +272,26 @@ void ClockApp::initClockfaces()
 void ClockApp::runTftTask()
 {
   bool tftOn = true;
+  bool bootScreenUp = true;
+  const char *shownStatus = nullptr;
+  unsigned long fadeStartMillis = 0;
   while (1) {
+    if (bootScreenUp) {
+      const char *status = __atomic_load_n(&_bootStatus, __ATOMIC_ACQUIRE);
+      if (status != shownStatus) {
+        BootScreen::setStatus(status);
+        shownStatus = status;
+      }
+      // finish() waits for ui_init()'s logo-to-menu switch (~3 s after
+      // power-on) to complete, so a fast boot still shows the splash briefly.
+      if (__atomic_load_n(&_bootComplete, __ATOMIC_ACQUIRE) &&
+          BootScreen::finish(ui_Screen1, BOOT_FADE_MS)) {
+        bootScreenUp = false;
+        fadeStartMillis = millis();
+      }
+    } else if (!_touchEnabled && millis() - fadeStartMillis >= BOOT_FADE_MS + 200UL) {
+      _touchEnabled = true;
+    }
     bool wantOn = _tftOnRequested;
     if (wantOn != tftOn) {
       tftOn = wantOn;
@@ -583,6 +634,13 @@ void ClockApp::setPowerTimeouts(uint16_t dimMinutes, uint16_t offMinutes)
 void ClockApp::readTouchpad(lv_indev_drv_t *indev_driver, lv_indev_data_t *data)
 {
   int touchX = 0, touchY = 0;
+
+  if (!_touchEnabled) {
+    // Startup: the I2C bus isn't up (or is being reset) and the boot screen
+    // takes no input.
+    data->state = LV_INDEV_STATE_REL;
+    return;
+  }
 
   if (read_touch(&touchX, &touchY) != 1) {
     _touchSuppressed = false;

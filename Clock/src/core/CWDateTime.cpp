@@ -110,16 +110,16 @@ bool CWDateTime::applyTimeZone()
 bool CWDateTime::beginRtc()
 {
   for (int attempt = 1; attempt <= RTC_BEGIN_ATTEMPTS; ++attempt) {
-    // Clear a bus a slave may still be holding from before the reset, then
-    // (re)start Wire on our pins. Wire must be running before rtc.begin(): it
-    // calls Wire.begin() itself, which would otherwise claim the default
-    // pins 8/9, the matrix CLK/LAT lines.
     if (attempt > 1) {
-      Wire.end();
       delay(50);
     }
-    I2CBus::recoverBus(TOUCH_SDA, TOUCH_SCL);
-    Wire.begin(TOUCH_SDA, TOUCH_SCL);
+    // Wire must be running on our pins before rtc.begin(): that calls
+    // Wire.begin() itself, which would otherwise claim the default pins 8/9,
+    // the matrix CLK/LAT lines.
+    if (!I2CBus::start(TOUCH_SDA, TOUCH_SCL)) {
+      Serial.printf("I2C start failed (attempt %d/%d)\n", attempt, RTC_BEGIN_ATTEMPTS);
+      continue;
+    }
 
     I2CBus::Guard guard;
     if (rtc.begin()) {
@@ -130,7 +130,7 @@ bool CWDateTime::beginRtc()
   return false;
 }
 
-void CWDateTime::begin()
+void CWDateTime::begin(void (*onStatus)(const char *status))
 {
   delay(500);  // give RTC time to power up
   I2CBus::init();
@@ -141,12 +141,19 @@ void CWDateTime::begin()
   _rtcAvailable = beginRtc();
   if (!_rtcAvailable) {
     Serial.println("Couldn't find RTC! Using the system clock");
+    // Until NTP sets the system clock, now() counts up from 2000-01-01.
+    uint32_t noTime = DateTime(2000, 1, 1, 0, 0, 0).unixtime();
+    portENTER_CRITICAL(&_cacheMux);
+    _cachedUnixTime = noTime;
+    _lastSyncMillis = millis();
+    portEXIT_CRITICAL(&_cacheMux);
   }
 
   String ssid;
   String password;
   if (WifiConfig::load(ssid, password)) {
     // Connect to WiFi with timeout so offline boot still uses RTC time
+    if (onStatus) onStatus("Connecting to WiFi...");
     Serial.print("Connecting to WiFi");
     WiFi.persistent(false);
     WiFi.mode(WIFI_STA);
@@ -159,10 +166,12 @@ void CWDateTime::begin()
 
     if (WiFi.status() == WL_CONNECTED) {
       Serial.println(" connected");
+      if (onStatus) onStatus("Syncing time...");
       syncTimeNtp();
       if (WifiConfig::isFaceEnabled(WifiConfig::loadEnabledFacesMask(),
                                     WifiConfig::JOKE_FACE_INDEX,
                                     WifiConfig::SETTINGS_FACE_INDEX)) {
+        if (onStatus) onStatus("Fetching joke...");
         DateTime cur = now();
         WifiConfig::fetchDailyJokeIfNeeded(cur.year(), cur.month(), cur.day(), false);
       }

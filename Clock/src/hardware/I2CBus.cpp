@@ -1,31 +1,12 @@
 #include "I2CBus.h"
+#include <Wire.h>
 
 namespace {
-  SemaphoreHandle_t s_i2cMutex = nullptr;
-}
+SemaphoreHandle_t s_i2cMutex = nullptr;
+volatile bool s_ready = false;
 
-namespace I2CBus {
-
-void init() {
-  if (!s_i2cMutex) {
-    s_i2cMutex = xSemaphoreCreateMutex();
-  }
-}
-
-bool lock(TickType_t timeoutTicks) {
-  if (!s_i2cMutex) {
-    return true;
-  }
-  return xSemaphoreTake(s_i2cMutex, timeoutTicks) == pdTRUE;
-}
-
-void unlock() {
-  if (s_i2cMutex) {
-    xSemaphoreGive(s_i2cMutex);
-  }
-}
-
-void recoverBus(int sdaPin, int sclPin) {
+void recoverBus(int sdaPin, int sclPin)
+{
   const uint32_t halfPeriodUs = 5;  // ~100 kHz
   const uint8_t openDrain = OUTPUT_OPEN_DRAIN | PULLUP;
 
@@ -56,6 +37,41 @@ void recoverBus(int sdaPin, int sclPin) {
 
   pinMode(sdaPin, INPUT_PULLUP);
   pinMode(sclPin, INPUT_PULLUP);
+}
+}  // namespace
+
+namespace I2CBus {
+
+void init() {
+  if (!s_i2cMutex) {
+    s_i2cMutex = xSemaphoreCreateMutex();
+  }
+}
+
+bool lock(TickType_t timeoutTicks) {
+  if (!s_i2cMutex) {
+    return true;
+  }
+  return xSemaphoreTake(s_i2cMutex, timeoutTicks) == pdTRUE;
+}
+
+void unlock() {
+  if (s_i2cMutex) {
+    xSemaphoreGive(s_i2cMutex);
+  }
+}
+
+bool start(int sdaPin, int sclPin) {
+  __atomic_store_n(&s_ready, false, __ATOMIC_RELEASE);
+  Wire.end();  // no-op if Wire was never started
+  recoverBus(sdaPin, sclPin);
+  bool ok = Wire.begin(sdaPin, sclPin);
+  __atomic_store_n(&s_ready, ok, __ATOMIC_RELEASE);
+  return ok;
+}
+
+bool ready() {
+  return __atomic_load_n(&s_ready, __ATOMIC_ACQUIRE);
 }
 
 Guard::Guard(TickType_t timeoutTicks)

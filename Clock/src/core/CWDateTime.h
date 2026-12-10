@@ -34,7 +34,8 @@ class CWDateTime
     bool updateRtcFromTm(const struct tm &timeinfo, const char *logMsg);
 
   public:
-    void begin();
+    // onStatus (optional) is told which slow step is running, for the boot screen.
+    void begin(void (*onStatus)(const char *status) = nullptr);
     bool syncTimeNtp();
     // Non-blocking NTP: startNtpSync() kicks off SNTP (WiFi must be connected),
     // then call pollNtpSync() each loop; it returns true once SNTP has completed
