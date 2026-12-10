@@ -14,6 +14,13 @@ namespace I2CBus {
   bool lock(TickType_t timeoutTicks = portMAX_DELAY);
   void unlock();
 
+  // Frees a bus left stuck by a reset in the middle of a transfer. A
+  // watchdog/panic reset restarts the ESP32 but not the RTC or touch chip, and
+  // a slave caught mid-byte keeps holding SDA low until it is clocked out.
+  // Call only while Wire is not running on these pins (before Wire.begin() or
+  // after Wire.end()).
+  void recoverBus(int sdaPin, int sclPin);
+
   class Guard {
     public:
       explicit Guard(TickType_t timeoutTicks = pdMS_TO_TICKS(50));

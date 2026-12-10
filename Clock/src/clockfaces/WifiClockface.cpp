@@ -1,6 +1,7 @@
 #include "WifiClockface.h"
 #include "../core/WifiConfig.h"
 #include "../core/WifiRadio.h"
+#include "../core/Diagnostics.h"
 #include <WiFi.h>
 #include <vector>
 #include <algorithm>
@@ -414,6 +415,9 @@ void WifiClockface::setup(CWDateTime *dateTime)
   _server->on("/demo", HTTP_POST, [this]() { handleDemo(); });
   _server->on("/time", HTTP_GET, [this]() { handleTime(); });
   _server->on("/status", HTTP_GET, [this]() { handleStatus(); });
+  _server->on("/diag", HTTP_GET, [this]() {
+    _server->send(200, "application/json", Diagnostics::toJson());
+  });
   _server->onNotFound([this]() { handleNotFound(); });
   _server->begin();
 

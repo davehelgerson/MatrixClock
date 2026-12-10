@@ -6,6 +6,7 @@
 #include "../hardware/touch.h"
 #include "../core/WifiConfig.h"
 #include "../core/WifiRadio.h"
+#include "../core/Diagnostics.h"
 #include "../clockfaces/Clockface.h"
 
 static_assert(ENCODER_CLK >= 32 && ENCODER_DT >= 32,
@@ -100,7 +101,18 @@ namespace {
 
 void ClockApp::begin()
 {
+#if ARDUINO_USB_MODE && ARDUINO_USB_CDC_ON_BOOT
+  // Serial is the native USB CDC port. Once a host has read it, writes wait up
+  // to 100 ms whenever its TX buffer is full, which happens as soon as the host
+  // stops reading (PC asleep, monitor closed). Drop log output instead of
+  // stalling the display/control tasks.
+  Serial.setTxBufferSize(1024);
+#endif
   Serial.begin(115200);
+#if ARDUINO_USB_MODE && ARDUINO_USB_CDC_ON_BOOT
+  Serial.setTxTimeoutMs(0);
+#endif
+  Diagnostics::recordBoot();
   delay(1000);
   Serial.println("Starting up...");
 
@@ -118,10 +130,16 @@ void ClockApp::begin()
   __atomic_store_n(&_lastActivityMillis, millis(), __ATOMIC_RELEASE);
   Serial.println("Setup done");
 
-  xTaskCreatePinnedToCore(tftTaskThunk, "Task_TFT", 10240, nullptr, 2, nullptr, 0);
-  xTaskCreatePinnedToCore(controlTaskThunk, "Task_Control", 4096, nullptr, 1, nullptr, 0);
+  TaskHandle_t tftTask = nullptr;
+  TaskHandle_t controlTask = nullptr;
+  TaskHandle_t timeTask = nullptr;
+  xTaskCreatePinnedToCore(tftTaskThunk, "Task_TFT", 10240, nullptr, 2, &tftTask, 0);
+  xTaskCreatePinnedToCore(controlTaskThunk, "Task_Control", 4096, nullptr, 1, &controlTask, 0);
   delay(2500); // Allow boot logo screen animation to finish before driving the matrix
-  xTaskCreatePinnedToCore(timeTaskThunk, "Task_Time", 20480, nullptr, 1, nullptr, 1);
+  xTaskCreatePinnedToCore(timeTaskThunk, "Task_Time", 20480, nullptr, 1, &timeTask, 1);
+  Diagnostics::watchTask(tftTask);
+  Diagnostics::watchTask(controlTask);
+  Diagnostics::watchTask(timeTask);
 }
 
 void ClockApp::initPins()
@@ -247,9 +265,14 @@ void ClockApp::runTftTask()
 
 void ClockApp::runControlTask()
 {
+  unsigned long lastHeartbeat = millis();
   while (1) {
     handleEncoder();
     handlePowerState();
+    if (millis() - lastHeartbeat >= 1000UL) {
+      lastHeartbeat = millis();
+      Diagnostics::heartbeat();
+    }
     vTaskDelay(pdMS_TO_TICKS(10));
   }
 }
@@ -356,16 +379,23 @@ void ClockApp::handleEncoder()
   __atomic_store_n(&_lastActivityMillis, millis(), __ATOMIC_SEQ_CST);
 
   if (page_index == 0) {
+    int nextGif = -1;
+    int nextPos = -1;
     portENTER_CRITICAL(&_menuMux);
     if (_visibleCount > 0) {
       int curGif = __atomic_load_n(&_gifIndex, __ATOMIC_ACQUIRE);
       int curPos = rollerPositionForFace(curGif);
-      int nextPos = ((curPos + delta) % _visibleCount + _visibleCount) % _visibleCount;
-      int nextGif = _visibleFaces[nextPos];
+      nextPos = ((curPos + delta) % _visibleCount + _visibleCount) % _visibleCount;
+      nextGif = _visibleFaces[nextPos];
       __atomic_store_n(&_gifIndex, nextGif, __ATOMIC_RELEASE);
-      Serial.printf("enc delta=%d -> gif_num=%d (pos=%d)\n", delta, nextGif, nextPos);
     }
     portEXIT_CRITICAL(&_menuMux);
+    // Never call anything that can block (Serial, malloc, semaphores) inside
+    // portENTER_CRITICAL: interrupts are masked, so a wait can neither yield nor
+    // time out, and the interrupt watchdog resets the chip after 300 ms.
+    if (nextGif >= 0) {
+      Serial.printf("enc delta=%d -> gif_num=%d (pos=%d)\n", delta, nextGif, nextPos);
+    }
   } else if (page_index == 1) {
     int nextBrightness = constrain(_brightness + delta, 0, 100);
     _brightness = nextBrightness;

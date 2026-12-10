@@ -11,6 +11,8 @@ const char* ntpServer = "pool.ntp.org";
 
 static const unsigned long WIFI_CONNECT_TIMEOUT_MS = 15000UL;
 static const unsigned long RTC_RESYNC_INTERVAL_MS  = 30000UL;
+static const int           RTC_BEGIN_ATTEMPTS      = 4;
+static const time_t        MIN_VALID_EPOCH         = 1700000000L;
 
 char daysOfTheWeek[7][12] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
 
@@ -25,7 +27,7 @@ bool CWDateTime::updateRtcFromTm(const struct tm &timeinfo, const char *logMsg)
     timeinfo.tm_sec
   );
 
-  {
+  if (_rtcAvailable) {
     I2CBus::Guard guard(pdMS_TO_TICKS(1000));
     if (!guard.locked()) {
       Serial.println("I2C bus busy, RTC not updated");
@@ -81,7 +83,7 @@ bool CWDateTime::pollNtpSync()
   }
   time_t nowSec = time(nullptr);
   struct tm timeinfo;
-  if (nowSec < 1700000000L || !localtime_r(&nowSec, &timeinfo)) {
+  if (nowSec < MIN_VALID_EPOCH || !localtime_r(&nowSec, &timeinfo)) {
     return false;
   }
   return updateRtcFromTm(timeinfo, "RTC set from NTP");
@@ -90,7 +92,7 @@ bool CWDateTime::pollNtpSync()
 bool CWDateTime::applyTimeZone()
 {
   time_t nowSec = time(nullptr);
-  if (nowSec < 1700000000L) {
+  if (nowSec < MIN_VALID_EPOCH) {
     return false;
   }
 
@@ -105,20 +107,40 @@ bool CWDateTime::applyTimeZone()
   return updateRtcFromTm(timeinfo, "RTC updated for new time zone");
 }
 
+bool CWDateTime::beginRtc()
+{
+  for (int attempt = 1; attempt <= RTC_BEGIN_ATTEMPTS; ++attempt) {
+    // Clear a bus a slave may still be holding from before the reset, then
+    // (re)start Wire on our pins. Wire must be running before rtc.begin(): it
+    // calls Wire.begin() itself, which would otherwise claim the default
+    // pins 8/9, the matrix CLK/LAT lines.
+    if (attempt > 1) {
+      Wire.end();
+      delay(50);
+    }
+    I2CBus::recoverBus(TOUCH_SDA, TOUCH_SCL);
+    Wire.begin(TOUCH_SDA, TOUCH_SCL);
+
+    I2CBus::Guard guard;
+    if (rtc.begin()) {
+      return true;
+    }
+    Serial.printf("RTC not responding (attempt %d/%d)\n", attempt, RTC_BEGIN_ATTEMPTS);
+  }
+  return false;
+}
+
 void CWDateTime::begin()
 {
   delay(500);  // give RTC time to power up
   I2CBus::init();
-  Wire.begin(TOUCH_SDA, TOUCH_SCL);
 
-  {
-    I2CBus::Guard guard;
-    if (!rtc.begin()) {
-      Serial.println("Couldn't find RTC!");
-      while (1) {
-        delay(100);
-      }
-    }
+  // Never stop here on failure: halting in setup() leaves both displays dark
+  // until the power is cycled. Without the RTC the clock runs on the ESP32
+  // system clock instead (correct once NTP syncs below).
+  _rtcAvailable = beginRtc();
+  if (!_rtcAvailable) {
+    Serial.println("Couldn't find RTC! Using the system clock");
   }
 
   String ssid;
@@ -154,16 +176,32 @@ void CWDateTime::begin()
     Serial.println("No saved WiFi configured, using existing RTC time");
   }
 
-  {
+  // With neither the RTC nor NTP there is no real time; count up from 2000-01-01.
+  DateTime current(2000, 1, 1, 0, 0, 0);
+  if (_rtcAvailable) {
     I2CBus::Guard guard;
-    DateTime current = rtc.now();
-    portENTER_CRITICAL(&_cacheMux);
-    _cachedUnixTime = current.unixtime();
-    _lastSyncMillis = millis();
-    portEXIT_CRITICAL(&_cacheMux);
-    Serial.println("RTC ready");
-    Serial.println(current.timestamp());
+    current = rtc.now();
+  } else {
+    systemClockNow(current);
   }
+  portENTER_CRITICAL(&_cacheMux);
+  _cachedUnixTime = current.unixtime();
+  _lastSyncMillis = millis();
+  portEXIT_CRITICAL(&_cacheMux);
+  Serial.println(_rtcAvailable ? "RTC ready" : "Clock ready (no RTC)");
+  Serial.println(current.timestamp());
+}
+
+bool CWDateTime::systemClockNow(DateTime &out)
+{
+  time_t sys = time(nullptr);
+  struct tm timeinfo;
+  if (sys < MIN_VALID_EPOCH || !localtime_r(&sys, &timeinfo)) {
+    return false;
+  }
+  out = DateTime(timeinfo.tm_year + 1900, timeinfo.tm_mon + 1, timeinfo.tm_mday,
+                 timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
+  return true;
 }
 
 DateTime CWDateTime::now()
@@ -176,7 +214,12 @@ DateTime CWDateTime::now()
   portEXIT_CRITICAL(&_cacheMux);
 
   unsigned long elapsed = millis() - lastSync;
-  if (cachedUnix == 0 || elapsed >= RTC_RESYNC_INTERVAL_MS) {
+  if (!_rtcAvailable) {
+    DateTime sys;
+    if (systemClockNow(sys)) {
+      return sys;
+    }
+  } else if (cachedUnix == 0 || elapsed >= RTC_RESYNC_INTERVAL_MS) {
     I2CBus::Guard guard;
     if (guard.locked()) {
       DateTime hw = rtc.now();

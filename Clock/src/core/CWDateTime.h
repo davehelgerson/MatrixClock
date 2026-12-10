@@ -24,7 +24,12 @@ class CWDateTime
     portMUX_TYPE _cacheMux = portMUX_INITIALIZER_UNLOCKED;
     uint32_t _cachedUnixTime = 0;
     unsigned long _lastSyncMillis = 0;
+    // False if the RTC never answered at boot; time then comes from the ESP32
+    // system clock (set by NTP when WiFi is configured). Written only in begin().
+    bool _rtcAvailable = false;
 
+    bool beginRtc();
+    static bool systemClockNow(DateTime &out);
     DateTime now();
     bool updateRtcFromTm(const struct tm &timeinfo, const char *logMsg);
 

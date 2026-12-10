@@ -29,6 +29,7 @@ Built specifically for the **[Makerfabs MaTouch 1.28" Toolset with RGB LED Matri
   - **Time:** Choose time zone and DST (with live NTP sync).
   - **Messages:** Customize the custom message face's menu label, header/footer text, and rotating sayings list.
   - **Faces:** Show or hide individual clock faces from the rotary menu (`Settings` is always enabled).
+  - **Diagnostics:** `http://192.168.4.1/diag` returns JSON with uptime, why the clock last booted, heap usage (free / minimum ever / largest block), each task's minimum free stack, and details of the last crash, watchdog or brownout reset (reason plus the uptime and heap just before it). That record is kept in NVS, so it survives a power cycle.
 
 ---
 

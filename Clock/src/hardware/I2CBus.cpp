@@ -25,6 +25,39 @@ void unlock() {
   }
 }
 
+void recoverBus(int sdaPin, int sclPin) {
+  const uint32_t halfPeriodUs = 5;  // ~100 kHz
+  const uint8_t openDrain = OUTPUT_OPEN_DRAIN | PULLUP;
+
+  // Set the output level before switching direction so neither line glitches low.
+  digitalWrite(sclPin, HIGH);
+  pinMode(sclPin, openDrain);
+  pinMode(sdaPin, INPUT_PULLUP);
+  delayMicroseconds(halfPeriodUs);
+
+  // Up to 9 clocks lets a slave finish whatever byte (+ ACK) it was sending.
+  for (int i = 0; i < 9 && digitalRead(sdaPin) == LOW; ++i) {
+    digitalWrite(sclPin, LOW);
+    delayMicroseconds(halfPeriodUs);
+    digitalWrite(sclPin, HIGH);
+    delayMicroseconds(halfPeriodUs);
+  }
+
+  // STOP condition (SDA rising while SCL is high) resets every slave's state.
+  digitalWrite(sclPin, LOW);
+  delayMicroseconds(halfPeriodUs);
+  digitalWrite(sdaPin, LOW);
+  pinMode(sdaPin, openDrain);
+  delayMicroseconds(halfPeriodUs);
+  digitalWrite(sclPin, HIGH);
+  delayMicroseconds(halfPeriodUs);
+  digitalWrite(sdaPin, HIGH);
+  delayMicroseconds(halfPeriodUs);
+
+  pinMode(sdaPin, INPUT_PULLUP);
+  pinMode(sclPin, INPUT_PULLUP);
+}
+
 Guard::Guard(TickType_t timeoutTicks)
     : _locked(lock(timeoutTicks)) {}
 
