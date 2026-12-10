@@ -26,12 +26,14 @@ enum FaceIndex : int {
   FACE_HAUNTED_HOUSE = 13,
   FACE_CHRISTMAS     = 14,
   FACE_SNOOPY        = 15,
-  FACE_SETTINGS      = 16,
-  COUNT              = 17
+  FACE_DAYS_UNTIL    = 16,
+  FACE_SETTINGS      = 17,
+  COUNT              = 18
 };
 
 static constexpr int MESSAGES_INDEX   = FACE_MESSAGES;
 static constexpr int JOKE_INDEX       = FACE_JOKE;
+static constexpr int DAYS_UNTIL_INDEX = FACE_DAYS_UNTIL;
 static constexpr int SETTINGS_INDEX   = FACE_SETTINGS;
 static constexpr int SELECTABLE_COUNT = FACE_SETTINGS; // All faces except always-on Settings
 
@@ -62,6 +64,7 @@ inline const char *defaultLabel(int index)
     "Haunted House",
     "Christmas",
     "Snoopy",
+    "Days Until",
     "Settings"
   };
   return (index >= 0 && index < COUNT) ? LABELS[index] : "";

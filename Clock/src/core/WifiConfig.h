@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <vector>
 #include "ClockfaceRegistry.h"
+#include "Countdowns.h"
 
 /**
  * Persists and retrieves home WiFi credentials and device display settings
@@ -63,6 +64,11 @@ class WifiConfig
     static void loadDefaultMessages(std::vector<String> &out);
     static void loadMessages(std::vector<String> &out);
     static bool saveMessages(const std::vector<String> &sayings);
+
+    // Days Until events. Until the list is first saved this returns the
+    // default holidays, dated in `defaultYear`; a list saved empty stays empty.
+    static size_t loadCountdowns(Countdowns::Event *out, size_t maxEvents, int defaultYear);
+    static bool saveCountdowns(const Countdowns::Event *events, size_t count);
 
     static int loadSelectedFace(int faceCount, int settingsIndex);
     static bool saveSelectedFace(int index);

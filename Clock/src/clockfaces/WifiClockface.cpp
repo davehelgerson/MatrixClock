@@ -2,6 +2,7 @@
 #include "../core/WifiConfig.h"
 #include "../core/WifiRadio.h"
 #include "../core/Diagnostics.h"
+#include "../core/Countdowns.h"
 #include <WiFi.h>
 #include <vector>
 #include <algorithm>
@@ -125,6 +126,16 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   .ok{color:#4ade80}
   .warn{color:#fbbf24}
   a.link{color:#38bdf8;font-size:.85rem}
+  .day-list{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+  .day-card{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px}
+  .day-card.off{opacity:.6}
+  .day-opts{flex-wrap:wrap;margin-top:8px;column-gap:14px;row-gap:2px}
+  .day-opts input[type=date]{width:auto;flex:1 1 150px}
+  .day-opts .chk{margin-top:0}
+  .day-card input[type=number]{width:70px;padding:6px 8px}
+  .day-note{margin-top:6px;font-size:.85rem;color:#94a3b8}
+  .day-note.ok{color:#4ade80}
+  .day-note.warn{color:#fbbf24}
 </style>
 </head>
 <body>
@@ -134,6 +145,7 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   <button type="button" class="tab" data-tab="display" onclick="switchTab('display')">Display</button>
   <button type="button" class="tab" data-tab="time" onclick="switchTab('time')">Time</button>
   <button type="button" class="tab" data-tab="messages" onclick="switchTab('messages')">Messages</button>
+  <button type="button" class="tab" data-tab="days" onclick="switchTab('days')">Days Until</button>
   <button type="button" class="tab" data-tab="faces" onclick="switchTab('faces')">Faces</button>
   <button type="button" class="tab" data-tab="demo" onclick="switchTab('demo')">Demo Mode</button>
   <button type="button" class="tab" data-tab="diag" onclick="switchTab('diag')">Diagnostics</button>
@@ -230,6 +242,25 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   </form>
 </div>
 
+<div class="card panel" id="panel-days">
+  <h2>Days Until</h2>
+  <p class="sub">Count down to holidays, birthdays and other dates, soonest first. One-time events switch off the day after; give one a new date to use it again. Nothing changes until you press Save.</p>
+  __DAYS_STATUS__
+  <form method="POST" action="/days" onsubmit="return prepareDaysForm()">
+    <div id="dayList" class="day-list"></div>
+    <div class="row" style="margin-top:10px;justify-content:space-between">
+      <button type="button" class="btn btn-sec" id="dayAdd" onclick="addDay()">Add Event</button>
+      <span class="sub" style="margin:0" id="dayCount"></span>
+    </div>
+    <div class="status" id="daysMsg"></div>
+    <textarea id="daysHidden" name="events" style="display:none"></textarea>
+    <div class="row" style="margin-top:12px">
+      <button type="button" class="btn btn-sec" onclick="resetDaysDefaults()">Reset Defaults</button>
+      <button type="submit" class="btn" style="margin-top:0">Save Days Until</button>
+    </div>
+  </form>
+</div>
+
 <div class="card panel" id="panel-faces">
   <h2>Menu Faces</h2>
   <p class="sub">Choose which clock faces appear in the menu dial. Settings is always enabled.</p>
@@ -272,6 +303,146 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 <script>
 var msgSayings=__MSG_SAYINGS_JSON__;
 var msgDefaultSayings=__MSG_DEFAULT_SAYINGS_JSON__;
+var daysEvents=__DAYS_JSON__;
+var daysDefaults=__DAYS_DEFAULTS_JSON__;
+var daysToday='__DAYS_TODAY__';
+var DAYS_MAX=30;
+function dayIndex(y,m,d){var t=new Date(0);t.setUTCFullYear(y,m-1,d);return Math.round(t.getTime()/864e5);}
+function isLeapYear(y){return (y%4===0&&y%100!==0)||y%400===0;}
+// Same rule as the clock: days to the date, or for an every-year event to its
+// next occurrence (Feb 29 falls on Feb 28 in other years). null if unknown.
+function eventDays(ev){
+  if(!daysToday||!/^\d{4}-\d{2}-\d{2}$/.test(ev.date||'')){return null;}
+  var t=daysToday.split('-').map(Number),d=ev.date.split('-').map(Number);
+  var today=dayIndex(t[0],t[1],t[2]);
+  if(!ev.yearly){return dayIndex(d[0],d[1],d[2])-today;}
+  function on(y){return dayIndex(y,d[1],(d[1]===2&&d[2]===29&&!isLeapYear(y))?28:d[2]);}
+  var next=on(t[0]);
+  if(next<today){next=on(t[0]+1);}
+  return next-today;
+}
+function daysAway(n){return n===0?'today':n===1?'tomorrow':n+' days away';}
+function eventNote(ev){
+  if(!ev.date){return ['Pick a date.','warn'];}
+  var n=eventDays(ev);
+  if(n===null){return ['',''];}
+  if(n<0){return ev.active?['Past: it will be saved as inactive.','warn']:['Past. Give it a new date to use it again.',''];}
+  if(!ev.active){return ['Inactive: not shown ('+daysAway(n)+').',''];}
+  var b=parseInt(ev.before,10);
+  if(!isNaN(b)&&n>b){var w=n-b;return ['Starts showing in '+w+' day'+(w===1?'':'s')+' ('+daysAway(n)+').',''];}
+  return ['Showing now: '+(n===0?'Today!':n===1?'Tomorrow!':n+' days'),'ok'];
+}
+function dayCheck(text,checked){
+  var label=document.createElement('label');
+  label.className='chk';
+  var box=document.createElement('input');
+  box.type='checkbox';
+  box.checked=checked;
+  label.appendChild(box);
+  label.appendChild(document.createTextNode(text));
+  return {label:label,box:box};
+}
+function dayCard(ev,idx){
+  var card=document.createElement('div');
+  var top=document.createElement('div');
+  top.className='row';
+  var name=document.createElement('input');
+  name.type='text';
+  name.maxLength=32;
+  name.placeholder='Event name';
+  name.value=ev.name;
+  name.oninput=function(){ev.name=this.value;};
+  var del=document.createElement('button');
+  del.type='button';
+  del.className='btn-del';
+  del.textContent='Delete';
+  del.onclick=function(){daysEvents.splice(idx,1);renderDays();};
+  top.appendChild(name);
+  top.appendChild(del);
+  var opts=document.createElement('div');
+  opts.className='row day-opts';
+  var date=document.createElement('input');
+  date.type='date';
+  date.value=ev.date;
+  var yearly=dayCheck('Every year',ev.yearly);
+  var active=dayCheck('Active',ev.active);
+  opts.appendChild(date);
+  opts.appendChild(yearly.label);
+  opts.appendChild(active.label);
+  var win=document.createElement('label');
+  win.className='chk';
+  var before=document.createElement('input');
+  before.type='number';
+  before.min='0';
+  before.max='999';
+  before.value=ev.before;
+  win.appendChild(document.createTextNode('Show from'));
+  win.appendChild(before);
+  win.appendChild(document.createTextNode('days before (blank = always)'));
+  var note=document.createElement('div');
+  function refresh(){
+    active.box.checked=ev.active;
+    card.className='day-card'+(ev.active?'':' off');
+    var r=eventNote(ev);
+    note.textContent=r[0];
+    note.className='day-note'+(r[1]?' '+r[1]:'');
+  }
+  date.onchange=function(){
+    ev.date=this.value;
+    // Reusing a past one-time event, e.g. next year's last day of school.
+    var n=eventDays(ev);
+    if(!ev.yearly&&!ev.active&&n!==null&&n>=0){ev.active=true;}
+    refresh();
+  };
+  yearly.box.onchange=function(){ev.yearly=this.checked;refresh();};
+  active.box.onchange=function(){ev.active=this.checked;refresh();};
+  before.oninput=function(){ev.before=this.value;refresh();};
+  card.appendChild(top);
+  card.appendChild(opts);
+  card.appendChild(win);
+  card.appendChild(note);
+  refresh();
+  return card;
+}
+function renderDays(){
+  var list=document.getElementById('dayList');
+  list.innerHTML='';
+  daysEvents.forEach(function(ev,idx){list.appendChild(dayCard(ev,idx));});
+  document.getElementById('dayAdd').disabled=daysEvents.length>=DAYS_MAX;
+  document.getElementById('dayCount').textContent=daysEvents.length+' of '+DAYS_MAX+' events';
+}
+function setDaysMsg(text){document.getElementById('daysMsg').textContent=text;}
+function addDay(){
+  if(daysEvents.length>=DAYS_MAX){return;}
+  daysEvents.push({name:'',date:'',yearly:false,active:true,before:''});
+  renderDays();
+  var names=document.querySelectorAll('#dayList input[type="text"]');
+  if(names.length){names[names.length-1].focus();}
+}
+function resetDaysDefaults(){
+  daysEvents=daysDefaults.map(function(e){return {name:e.name,date:e.date,yearly:e.yearly,active:e.active,before:e.before};});
+  renderDays();
+  setDaysMsg('The list now holds just the default holidays. Press Save to keep it.');
+}
+function sortDays(){
+  // Showing and upcoming events first, soonest first; inactive and past ones after.
+  function key(ev){var n=eventDays(ev);if(n===null){return 0;}return (ev.active&&n>=0)?n:100000+Math.abs(n);}
+  daysEvents.sort(function(a,b){return key(a)-key(b);});
+}
+function prepareDaysForm(){
+  var lines=[];
+  for(var i=0;i<daysEvents.length;i++){
+    var ev=daysEvents[i];
+    var name=(ev.name||'').replace(/[\r\n]+/g,' ').replace(/\|/g,'/').trim();
+    if(!name&&!ev.date){continue;}
+    if(!name||!ev.date){setDaysMsg('Event '+(i+1)+' needs both a name and a date.');return false;}
+    var b=String(ev.before==null?'':ev.before).trim();
+    if(b!==''){b=parseInt(b,10);b=isNaN(b)?'':String(Math.max(0,Math.min(999,b)));}
+    lines.push(ev.date+'|'+(ev.yearly?1:0)+'|'+(ev.active?1:0)+'|'+b+'|'+name);
+  }
+  document.getElementById('daysHidden').value=lines.join('\n');
+  return true;
+}
 function switchTab(name){
   var tabs=document.querySelectorAll('.tab');
   var panels=document.querySelectorAll('.panel');
@@ -413,6 +584,8 @@ function pollClockTime(){
     });
 }
 renderSayings();
+sortDays();
+renderDays();
 var params=new URLSearchParams(window.location.search);
 var startTab=params.get('tab');
 if(startTab&&document.getElementById('panel-'+startTab)){switchTab(startTab);}
@@ -477,6 +650,7 @@ void WifiClockface::setup(CWDateTime *dateTime)
   _server->on("/messages", HTTP_POST, [this]() { handleMessages(); });
   _server->on("/faces", HTTP_POST, [this]() { handleFaces(); });
   _server->on("/demo", HTTP_POST, [this]() { handleDemo(); });
+  _server->on("/days", HTTP_POST, [this]() { handleDaysUntil(); });
   _server->on("/time", HTTP_GET, [this]() { handleTime(); });
   _server->on("/status", HTTP_GET, [this]() { handleStatus(); });
   _server->on("/diag", HTTP_GET, [this]() {
@@ -654,6 +828,9 @@ void WifiClockface::handleRoot()
     if (checked) faceCheckboxes += " checked";
     faceCheckboxes += "> ";
     faceCheckboxes += escapeHtml(label);
+    if (i == ClockfaceRegistry::DAYS_UNTIL_INDEX) {
+      faceCheckboxes += " <span style='color:#64748b'>(on days it has something to show)</span>";
+    }
     faceCheckboxes += "</label>";
   }
   html.replace("__FACE_CHECKBOXES__", faceCheckboxes);
@@ -662,6 +839,29 @@ void WifiClockface::handleRoot()
   html.replace("__DEMO_HH_CHECKED__", WifiConfig::loadDemoHauntedHouse() ? " checked" : "");
   html.replace("__DEMO_XMAS_CHECKED__", WifiConfig::loadDemoChristmas() ? " checked" : "");
   html.replace("__DEMO_SNOOPY_CHECKED__", WifiConfig::loadDemoSnoopy() ? " checked" : "");
+
+  // Days Until, last: the event names it inserts can't then be taken for
+  // placeholders by a later replace().
+  {
+    TimeSnapshot snap = _dateTime ? _dateTime->snapshot() : TimeSnapshot();
+    Countdowns::Date today = {snap.year, snap.month, snap.day};
+    char todayText[12] = "";
+    if (Countdowns::isKnownDate(today)) {
+      snprintf(todayText, sizeof(todayText), "%04d-%02d-%02d", today.year, today.month, today.day);
+    }
+    html.replace("__DAYS_TODAY__", todayText);
+
+    Countdowns::Event events[Countdowns::MAX_EVENTS];
+    size_t count = WifiConfig::loadCountdowns(events, Countdowns::MAX_EVENTS, today.year);
+    bool inMenu = false;
+    String status = daysUntilStatus(events, count, today, inMenu);
+    html.replace("__DAYS_STATUS__", String("<div class='saved ") + (inMenu ? "ok" : "warn") + "'>" +
+                                    escapeHtml(status) + "</div>");
+    String eventsJson = buildCountdownsJson(events, count);
+    size_t defaultCount = Countdowns::defaults(events, Countdowns::MAX_EVENTS, today.year);
+    html.replace("__DAYS_DEFAULTS_JSON__", buildCountdownsJson(events, defaultCount));
+    html.replace("__DAYS_JSON__", eventsJson);
+  }
 
   _server->send(200, "text/html", html);
 }
@@ -1053,6 +1253,129 @@ void WifiClockface::handleDiagReset()
       : String("<h2 style='color:#f87171;margin-top:0'>Could Not Clear History</h2>"
                "<p>Writing to the clock's storage failed. Please try again.</p>");
   _server->send(200, "text/html", buildCardPage("Diagnostics", body, "/?tab=diag", "Back to Diagnostics"));
+}
+
+void WifiClockface::handleDaysUntil()
+{
+  String raw = _server->hasArg("events") ? _server->arg("events") : "";
+  TimeSnapshot snap = _dateTime ? _dateTime->snapshot() : TimeSnapshot();
+  Countdowns::Date today = {snap.year, snap.month, snap.day};
+  const bool knownDate = Countdowns::isKnownDate(today);
+
+  // One event per line, in the saved format (see Countdowns::parse()).
+  Countdowns::Event events[Countdowns::MAX_EVENTS];
+  size_t count = 0;
+  size_t skipped = 0;
+  size_t madeInactive = 0;
+  int start = 0;
+  while (start < static_cast<int>(raw.length())) {
+    int nl = raw.indexOf('\n', start);
+    // Names arrive as UTF-8: convert phone smart quotes etc. like Messages.
+    String line = WifiConfig::toDisplayAscii((nl < 0) ? raw.substring(start) : raw.substring(start, nl));
+    line.trim();
+    if (line.length() > 0) {
+      if (count < Countdowns::MAX_EVENTS && Countdowns::parse(line.c_str(), &events[count], 1) == 1) {
+        Countdowns::Event &event = events[count++];
+        if (knownDate && event.active && Countdowns::isPast(event, today)) {
+          event.active = false;
+          ++madeInactive;
+        }
+      } else {
+        ++skipped;
+      }
+    }
+    if (nl < 0) break;
+    start = nl + 1;
+  }
+
+  bool ok = WifiConfig::saveCountdowns(events, count);
+  if (ok && _onMenuSettingsChanged) {
+    _onMenuSettingsChanged();
+  }
+
+  _statusLine = ok ? "SAVED" : "NOT SAVED";
+  _statusColor = ok ? COLOR_GREEN : COLOR_AMBER;
+  _dirtyDisplay = true;
+
+  auto events_ = [](size_t n) { return String(n) + (n == 1 ? " event" : " events"); };
+  String body;
+  if (ok) {
+    bool inMenu = false;
+    body = "<h2 style='color:#4ade80;margin-top:0'>Days Until Saved!</h2>"
+           "<p>Saved: <strong>" + events_(count) + "</strong></p>";
+    if (madeInactive > 0) {
+      body += "<p>" + events_(madeInactive) + " already past, so saved as inactive. "
+              "Give it a new date to use it again.</p>";
+    }
+    if (skipped > 0) {
+      body += "<p style='color:#fbbf24'>" + events_(skipped) + " couldn't be read and weren't saved.</p>";
+    }
+    body += "<p>" + escapeHtml(daysUntilStatus(events, count, today, inMenu)) + "</p>";
+  } else {
+    body = "<h2 style='color:#f87171;margin-top:0'>Could Not Save Days Until</h2>"
+           "<p>Writing to the clock's storage failed. Please try again.</p>";
+  }
+  _server->send(200, "text/html", buildCardPage("Days Until Saved", body, "/?tab=days", "Back to Days Until"));
+}
+
+String WifiClockface::buildCountdownsJson(const Countdowns::Event *events, size_t count)
+{
+  String json = "[";
+  char date[12];
+  for (size_t i = 0; i < count; ++i) {
+    const Countdowns::Event &e = events[i];
+    if (i > 0) json += ",";
+    snprintf(date, sizeof(date), "%04d-%02d-%02d", e.date.year, e.date.month, e.date.day);
+    json += "{\"name\":\"";
+    json += escapeJson(e.name);
+    json += "\",\"date\":\"";
+    json += date;
+    json += "\",\"yearly\":";
+    json += e.everyYear ? "true" : "false";
+    json += ",\"active\":";
+    json += e.active ? "true" : "false";
+    json += ",\"before\":";
+    if (e.showDaysBefore == Countdowns::SHOW_ALWAYS) {
+      json += "\"\"";
+    } else {
+      json += String(e.showDaysBefore);
+    }
+    json += "}";
+  }
+  json += "]";
+  return json;
+}
+
+String WifiClockface::daysUntilStatus(const Countdowns::Event *events, size_t count,
+                                      const Countdowns::Date &today, bool &inMenu)
+{
+  // Mirrors ClockApp::rebuildVisibleMenu(): enabled on the Faces tab, and
+  // Countdowns::anyShowing().
+  inMenu = false;
+  uint32_t mask = WifiConfig::loadEnabledFacesMask();
+  if (!WifiConfig::isFaceEnabled(mask, ClockfaceRegistry::DAYS_UNTIL_INDEX, WifiConfig::SETTINGS_FACE_INDEX)) {
+    return "Not in the dial menu: it's turned off on the Faces tab.";
+  }
+  size_t active = 0;
+  size_t showing = 0;
+  for (size_t i = 0; i < count; ++i) {
+    if (events[i].active) ++active;
+    if (Countdowns::isShowing(events[i], today)) ++showing;
+  }
+  if (!Countdowns::isKnownDate(today)) {
+    inMenu = active > 0;
+    return inMenu ? "In the dial menu, but the clock doesn't know today's date yet."
+                  : "Not in the dial menu: no active events.";
+  }
+  if (showing > 0) {
+    inMenu = true;
+    return String("In the dial menu: ") + String(showing) +
+           (showing == 1 ? " event showing today." : " events showing today.");
+  }
+  if (active == 0) {
+    return "Not in the dial menu: no active events.";
+  }
+  return "Not in the dial menu today: no active event is inside its show window yet.";
 }
 
 void WifiClockface::handleTimeZone()

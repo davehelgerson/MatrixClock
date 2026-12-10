@@ -25,6 +25,9 @@ class ClockApp {
     void setPowerTimeouts(uint16_t dimMinutes, uint16_t offMinutes);
     void refreshMenuLabels();
     void setBootStatus(const char *status);
+    // Task_Time: re-reads the Days Until events and decides whether the face
+    // belongs in the dial menu today (call refreshMenuLabels() to apply).
+    void refreshDaysUntilShowing();
 
   private:
     static const uint16_t TFT_WIDTH  = 240;
@@ -84,6 +87,13 @@ class ClockApp {
     // faded out; it takes no input and touches would reach the menu beneath.
     bool _touchEnabled = false;
 
+    // Days Until is in the dial menu only on days it has an event to show.
+    // Written on Task_Time (daily check, settings saves), read by
+    // rebuildVisibleMenu() on Task_TFT. True until the first check.
+    volatile bool _daysUntilShowing = true;
+    int32_t _lastDailyCheckDay = INT32_MIN;  // Task_Time only
+
+    void runDailyCheck();
     void initPins();
     void initTft();
     void initMatrix();

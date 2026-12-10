@@ -7,6 +7,7 @@
 #include <memory>
 #include "../core/IClockface.h"
 #include "../core/CWDateTime.h"
+#include "../core/Countdowns.h"
 
 /**
  * Clockface/mode for the Settings menu option.
@@ -79,6 +80,7 @@ class WifiClockface : public IClockface {
     void handleFaces();
     void handleDemo();
     void handleDiagReset();
+    void handleDaysUntil();
     void handleTime();
     void handleStatus();
     void handleNotFound();
@@ -96,6 +98,10 @@ class WifiClockface : public IClockface {
 
     static String escapeHtml(const String &src);
     static String escapeJson(const String &src);
+    static String buildCountdownsJson(const Countdowns::Event *events, size_t count);
+    // Whether Days Until is in the dial menu, and why, in a sentence.
+    static String daysUntilStatus(const Countdowns::Event *events, size_t count,
+                                  const Countdowns::Date &today, bool &inMenu);
     static String buildScanJson();
     static String buildCardPage(const char *title, const String &bodyHtml,
                                 const char *backHref, const char *backLabel,

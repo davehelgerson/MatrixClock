@@ -10,6 +10,8 @@ namespace {
 const char *PREF_NAMESPACE = "wifi";
 const char *MSG_NAMESPACE  = "dad"; // Kept as "dad" for NVS backward compatibility
 const char *KEY_MSG_MENU   = "menu";
+const char *DAYS_NAMESPACE  = "days";
+const char *KEY_DAYS_EVENTS = "events";
 const char *KEY_MSG_TOP    = "top";
 const char *KEY_MSG_BOT    = "bot";
 const char *KEY_MSG_SAY    = "sayings";
@@ -505,6 +507,43 @@ bool WifiConfig::saveMessages(const std::vector<String> &sayings)
   }
   prefs.end();
   return true;
+}
+
+size_t WifiConfig::loadCountdowns(Countdowns::Event *out, size_t maxEvents, int defaultYear)
+{
+  Preferences prefs;
+  // Opened read-write: a read-only open of a namespace that doesn't exist yet
+  // logs an nvs_open error every time, and this runs daily and on every visit.
+  if (!prefs.begin(DAYS_NAMESPACE, false)) {
+    return Countdowns::defaults(out, maxEvents, defaultYear);
+  }
+  if (!prefs.isKey(KEY_DAYS_EVENTS)) {
+    prefs.end();
+    return Countdowns::defaults(out, maxEvents, defaultYear);
+  }
+  String raw = prefs.getString(KEY_DAYS_EVENTS, "");
+  prefs.end();
+  return Countdowns::parse(raw.c_str(), out, maxEvents);
+}
+
+bool WifiConfig::saveCountdowns(const Countdowns::Event *events, size_t count)
+{
+  // About 1.5 KB: the callers run on Task_Time, which has a 20 KB stack.
+  char text[Countdowns::MAX_SERIALIZED_LEN];
+  if (!Countdowns::serialize(events, count, text, sizeof(text))) {
+    return false;
+  }
+  Preferences prefs;
+  if (!prefs.begin(DAYS_NAMESPACE, false)) {
+    return false;
+  }
+  // An empty list is saved too (as ""), so deleting every event sticks
+  // instead of bringing the defaults back.
+  prefs.putString(KEY_DAYS_EVENTS, text);
+  // putString() returns 0 for an empty string even when it worked: read back.
+  bool ok = prefs.isKey(KEY_DAYS_EVENTS) && prefs.getString(KEY_DAYS_EVENTS, "") == text;
+  prefs.end();
+  return ok;
 }
 
 int WifiConfig::loadSelectedFace(int faceCount, int settingsIndex)

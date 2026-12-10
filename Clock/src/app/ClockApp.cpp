@@ -71,6 +71,7 @@ namespace {
   }
 
   void onMenuSettingsChanged() {
+    clockApp.refreshDaysUntilShowing();
     clockApp.refreshMenuLabels();
   }
 
@@ -267,6 +268,7 @@ void ClockApp::initClockfaces()
   _clockfaces[FACE_HAUNTED_HOUSE] = new HauntedHouseClockface(_dmaDisplay);
   _clockfaces[FACE_CHRISTMAS]     = new ChristmasClockface(_dmaDisplay);
   _clockfaces[FACE_SNOOPY]        = new SnoopyClockface(_dmaDisplay);
+  _clockfaces[FACE_DAYS_UNTIL]    = new DaysUntilClockface(_dmaDisplay);
   _clockfaces[FACE_SETTINGS]      = new WifiClockface(_dmaDisplay,
                                                   onRotationSettingChanged,
                                                   onPowerTimeoutsChanged,
@@ -343,6 +345,7 @@ void ClockApp::runTimeTask()
   if (activeIndex < 0 || activeIndex >= CLOCKFACE_COUNT) {
     activeIndex = 0;
   }
+  unsigned long lastDailyCheck = millis() - 1000UL;  // first check right away
   while (1) {
     int targetIndex = __atomic_load_n(&_gifIndex, __ATOMIC_ACQUIRE);
     if (targetIndex < 0 || targetIndex >= CLOCKFACE_COUNT) {
@@ -362,13 +365,23 @@ void ClockApp::runTimeTask()
       }
 
       if (targetIndex != activeIndex) {
+        const bool leavingDaysUntil = (activeIndex == ClockfaceRegistry::DAYS_UNTIL_INDEX);
         _clockfaces[activeIndex]->teardown();
         activeIndex = targetIndex;
         _clockfaces[activeIndex]->setup(&_dateTime);
         if (activeIndex != SETTINGS_FACE_INDEX) {
           WifiConfig::saveSelectedFace(activeIndex);
         }
+        // With nothing to show it stayed in the menu only while on screen.
+        if (leavingDaysUntil && !__atomic_load_n(&_daysUntilShowing, __ATOMIC_ACQUIRE)) {
+          refreshMenuLabels();
+        }
       }
+    }
+
+    if (millis() - lastDailyCheck >= 1000UL) {
+      lastDailyCheck = millis();
+      runDailyCheck();
     }
 
     // setBrightness rewrites OE bits across the DMA buffers, so it must not
@@ -575,6 +588,41 @@ void ClockApp::refreshMenuLabels()
   __atomic_store_n(&_rollerOptionsDirty, true, __ATOMIC_RELEASE);
 }
 
+void ClockApp::refreshDaysUntilShowing()
+{
+  TimeSnapshot snap = _dateTime.snapshot();
+  Countdowns::Date today = {snap.year, snap.month, snap.day};
+  Countdowns::Event events[Countdowns::MAX_EVENTS];
+  size_t count = WifiConfig::loadCountdowns(events, Countdowns::MAX_EVENTS, today.year);
+  __atomic_store_n(&_daysUntilShowing, Countdowns::anyShowing(events, count, today), __ATOMIC_RELEASE);
+}
+
+void ClockApp::runDailyCheck()
+{
+  TimeSnapshot snap = _dateTime.snapshot();
+  Countdowns::Date today = {snap.year, snap.month, snap.day};
+  if (!Countdowns::isKnownDate(today)) {
+    return;
+  }
+  const int32_t day = Countdowns::dayNumber(today);
+  if (day == _lastDailyCheckDay) {
+    return;
+  }
+  _lastDailyCheckDay = day;
+
+  Countdowns::Event events[Countdowns::MAX_EVENTS];
+  size_t count = WifiConfig::loadCountdowns(events, Countdowns::MAX_EVENTS, today.year);
+  // One-time events switch themselves off the day after they happen; the
+  // Settings tab shows them unchecked, ready to be given a new date.
+  if (Countdowns::deactivatePast(events, count, today)) {
+    WifiConfig::saveCountdowns(events, count);
+  }
+  const bool showing = Countdowns::anyShowing(events, count, today);
+  if (__atomic_exchange_n(&_daysUntilShowing, showing, __ATOMIC_ACQ_REL) != showing) {
+    refreshMenuLabels();
+  }
+}
+
 int ClockApp::rollerPositionForFace(int faceIndex) const
 {
   for (int i = 0; i < _visibleCount; ++i) {
@@ -595,8 +643,19 @@ void ClockApp::rebuildVisibleMenu(bool animateOff)
   int nextFaces[CLOCKFACE_COUNT] = {0};
   int nextCount = 0;
 
+  // Days Until leaves the menu on days it has nothing to show, but not while
+  // it is the face on screen: it says so there until the dial moves away.
+  const bool daysUntilShowing = __atomic_load_n(&_daysUntilShowing, __ATOMIC_ACQUIRE);
+  const int shownFace = __atomic_load_n(&_gifIndex, __ATOMIC_ACQUIRE);
+  auto inMenu = [&](int i) {
+    if (!WifiConfig::isFaceEnabled(mask, i, SETTINGS_FACE_INDEX)) {
+      return false;
+    }
+    return i != ClockfaceRegistry::DAYS_UNTIL_INDEX || daysUntilShowing || i == shownFace;
+  };
+
   for (int i = 0; i < CLOCKFACE_COUNT; ++i) {
-    if (WifiConfig::isFaceEnabled(mask, i, SETTINGS_FACE_INDEX)) {
+    if (inMenu(i)) {
       if (nextCount > 0) rollerOpts += "\n";
       const char *label = (i == ClockfaceRegistry::MESSAGES_INDEX)
                           ? messagesName.c_str()
@@ -618,7 +677,7 @@ void ClockApp::rebuildVisibleMenu(bool animateOff)
   }
   _visibleCount = nextCount;
   int curGif = __atomic_load_n(&_gifIndex, __ATOMIC_ACQUIRE);
-  if (!WifiConfig::isFaceEnabled(mask, curGif, SETTINGS_FACE_INDEX)) {
+  if (!inMenu(curGif)) {
     curGif = _visibleFaces[0];
     __atomic_store_n(&_gifIndex, curGif, __ATOMIC_RELEASE);
   }
