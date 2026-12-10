@@ -78,6 +78,7 @@ class WifiClockface : public IClockface {
     void handleMessages();
     void handleFaces();
     void handleDemo();
+    void handleDiagReset();
     void handleTime();
     void handleStatus();
     void handleNotFound();

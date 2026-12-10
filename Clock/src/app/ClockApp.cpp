@@ -138,6 +138,13 @@ void ClockApp::begin()
   _dimMinutes = WifiConfig::loadDimMinutes();
   _offMinutes = WifiConfig::loadOffMinutes();
   _dateTime.begin(bootStatusThunk);
+  // After a crash or watchdog restart, note when it happened now that the
+  // clock has the time again. Without RTC or WiFi it reads 2000: skip that.
+  if (Diagnostics::restartedUnexpectedly() && _dateTime.getYear() >= 2024) {
+    char when[40];
+    _dateTime.formatDateTime(when, sizeof(when));
+    Diagnostics::stampUnexpectedRestart(when);
+  }
   initClockfaces();
 
   // The dial is polled from initPins() on, but the menu wasn't on screen:
@@ -275,7 +282,14 @@ void ClockApp::runTftTask()
   bool bootScreenUp = true;
   const char *shownStatus = nullptr;
   unsigned long fadeStartMillis = 0;
+  unsigned long lastHeartbeat = millis();
   while (1) {
+    // Here rather than in Task_Control: this task runs from early in startup,
+    // so a crash during startup still records how long the clock had run.
+    if (millis() - lastHeartbeat >= 1000UL) {
+      lastHeartbeat = millis();
+      Diagnostics::heartbeat();
+    }
     if (bootScreenUp) {
       const char *status = __atomic_load_n(&_bootStatus, __ATOMIC_ACQUIRE);
       if (status != shownStatus) {
@@ -316,14 +330,9 @@ void ClockApp::runTftTask()
 
 void ClockApp::runControlTask()
 {
-  unsigned long lastHeartbeat = millis();
   while (1) {
     handleEncoder();
     handlePowerState();
-    if (millis() - lastHeartbeat >= 1000UL) {
-      lastHeartbeat = millis();
-      Diagnostics::heartbeat();
-    }
     vTaskDelay(pdMS_TO_TICKS(10));
   }
 }

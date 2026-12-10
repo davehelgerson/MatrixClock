@@ -1,6 +1,7 @@
 #include "Diagnostics.h"
 #include <Preferences.h>
 #include <esp_attr.h>
+#include <esp_rom_sys.h>
 #include <esp_heap_caps.h>
 #include <esp_system.h>
 #include <esp_timer.h>
@@ -13,6 +14,7 @@ const char *KEY_UPTIME     = "uptime";
 const char *KEY_FREE       = "free";
 const char *KEY_MIN_FREE   = "minFree";
 const char *KEY_BLOCK      = "block";
+const char *KEY_WHEN       = "when";
 
 const uint32_t SNAPSHOT_MAGIC = 0x4D434447UL;
 const uint8_t  MAX_TASKS = 4;
@@ -30,6 +32,9 @@ struct Snapshot {
 RTC_NOINIT_ATTR Snapshot s_snapshot;
 
 esp_reset_reason_t s_bootReason = ESP_RST_UNKNOWN;
+// IDF 4.4 reports a reset sent over USB (uploading, or a serial monitor
+// opening) as ESP_RST_UNKNOWN; the ROM's own reason tells it apart.
+bool s_bootFromUsb = false;
 TaskHandle_t s_tasks[MAX_TASKS] = {nullptr};
 uint8_t s_taskCount = 0;
 
@@ -63,12 +68,25 @@ bool isAbnormal(esp_reset_reason_t reason)
       return false;
   }
 }
+
+// Preferences logs an error when removing a key that isn't there.
+void removeKey(Preferences &prefs, const char *key)
+{
+  if (prefs.isKey(key)) {
+    prefs.remove(key);
+  }
+}
 }  // namespace
 
 void Diagnostics::recordBoot()
 {
   s_bootReason = esp_reset_reason();
-  Serial.printf("Reset reason: %s\n", reasonName(s_bootReason));
+  if (s_bootReason == ESP_RST_UNKNOWN) {
+    soc_reset_reason_t rom = esp_rom_get_reset_reason(0);
+    s_bootFromUsb = (rom == RESET_REASON_CORE_USB_UART || rom == RESET_REASON_CORE_USB_JTAG);
+  }
+  Serial.printf("Reset reason: %s\n",
+                s_bootFromUsb ? "reset over USB" : reasonName(s_bootReason));
 
   if (isAbnormal(s_bootReason)) {
     const bool haveSnapshot = (s_snapshot.magic == SNAPSHOT_MAGIC);
@@ -77,10 +95,22 @@ void Diagnostics::recordBoot()
     if (prefs.begin(PREF_NAMESPACE, false)) {
       prefs.putUInt(KEY_COUNT, prefs.getUInt(KEY_COUNT, 0) + 1);
       prefs.putUChar(KEY_REASON, static_cast<uint8_t>(s_bootReason));
-      prefs.putUInt(KEY_UPTIME, last.uptimeSec);
-      prefs.putUInt(KEY_FREE, last.freeHeap);
-      prefs.putUInt(KEY_MIN_FREE, last.minFreeHeap);
-      prefs.putUInt(KEY_BLOCK, last.largestBlock);
+      if (haveSnapshot) {
+        prefs.putUInt(KEY_UPTIME, last.uptimeSec);
+        prefs.putUInt(KEY_FREE, last.freeHeap);
+        prefs.putUInt(KEY_MIN_FREE, last.minFreeHeap);
+        prefs.putUInt(KEY_BLOCK, last.largestBlock);
+      } else {
+        // RTC memory didn't survive (e.g. a deep brownout): report "unknown"
+        // rather than the previous restart's figures or zeros.
+        removeKey(prefs, KEY_UPTIME);
+        removeKey(prefs, KEY_FREE);
+        removeKey(prefs, KEY_MIN_FREE);
+        removeKey(prefs, KEY_BLOCK);
+      }
+      // Set by stampUnexpectedRestart() once the time is known; until then
+      // (or if this run crashes first) the time of an older restart is wrong.
+      removeKey(prefs, KEY_WHEN);
       prefs.end();
     }
     if (haveSnapshot) {
@@ -103,6 +133,34 @@ void Diagnostics::heartbeat()
   s_snapshot.largestBlock = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
 }
 
+bool Diagnostics::restartedUnexpectedly()
+{
+  return isAbnormal(s_bootReason);
+}
+
+void Diagnostics::stampUnexpectedRestart(const char *localTime)
+{
+  if (!isAbnormal(s_bootReason) || !localTime || !localTime[0]) {
+    return;
+  }
+  Preferences prefs;
+  if (prefs.begin(PREF_NAMESPACE, false)) {
+    prefs.putString(KEY_WHEN, localTime);
+    prefs.end();
+  }
+}
+
+bool Diagnostics::clearHistory()
+{
+  Preferences prefs;
+  if (!prefs.begin(PREF_NAMESPACE, false)) {
+    return false;
+  }
+  bool ok = prefs.clear();
+  prefs.end();
+  return ok;
+}
+
 void Diagnostics::watchTask(TaskHandle_t handle)
 {
   if (handle && s_taskCount < MAX_TASKS) {
@@ -119,7 +177,7 @@ String Diagnostics::toJson()
   json += "{\"uptimeSec\":";
   json += (unsigned long)s_snapshot.uptimeSec;
   json += ",\"bootReason\":\"";
-  json += reasonName(s_bootReason);
+  json += s_bootFromUsb ? "reset over USB" : reasonName(s_bootReason);
   json += "\",\"heap\":{\"free\":";
   json += (unsigned long)s_snapshot.freeHeap;
   json += ",\"minFree\":";
@@ -145,14 +203,24 @@ String Diagnostics::toJson()
     if (count > 0) {
       json += ",\"lastAbnormalReset\":{\"reason\":\"";
       json += reasonName(static_cast<esp_reset_reason_t>(prefs.getUChar(KEY_REASON, 0)));
-      json += "\",\"uptimeSec\":";
-      json += (unsigned long)prefs.getUInt(KEY_UPTIME, 0);
-      json += ",\"heapFree\":";
-      json += (unsigned long)prefs.getUInt(KEY_FREE, 0);
-      json += ",\"heapMinFree\":";
-      json += (unsigned long)prefs.getUInt(KEY_MIN_FREE, 0);
-      json += ",\"heapLargestBlock\":";
-      json += (unsigned long)prefs.getUInt(KEY_BLOCK, 0);
+      json += "\"";
+      if (prefs.isKey(KEY_WHEN)) {
+        // Written only by stampUnexpectedRestart() from formatDateTime():
+        // letters, digits and punctuation that need no JSON escaping.
+        json += ",\"when\":\"";
+        json += prefs.getString(KEY_WHEN);
+        json += "\"";
+      }
+      if (prefs.isKey(KEY_UPTIME)) {
+        json += ",\"uptimeSec\":";
+        json += (unsigned long)prefs.getUInt(KEY_UPTIME, 0);
+        json += ",\"heapFree\":";
+        json += (unsigned long)prefs.getUInt(KEY_FREE, 0);
+        json += ",\"heapMinFree\":";
+        json += (unsigned long)prefs.getUInt(KEY_MIN_FREE, 0);
+        json += ",\"heapLargestBlock\":";
+        json += (unsigned long)prefs.getUInt(KEY_BLOCK, 0);
+      }
       json += "}";
     }
     prefs.end();

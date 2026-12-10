@@ -118,6 +118,13 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   .chk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.85rem;color:#94a3b8}
   .chk input{width:auto}
   .status{margin-top:10px;font-size:.85rem;color:#38bdf8;min-height:1.2em}
+  h3{margin:18px 0 4px;font-size:.95rem;color:#cbd5e1}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #334155;font-size:.9rem}
+  .kv span{color:#94a3b8}
+  .kv strong{text-align:right}
+  .ok{color:#4ade80}
+  .warn{color:#fbbf24}
+  a.link{color:#38bdf8;font-size:.85rem}
 </style>
 </head>
 <body>
@@ -129,6 +136,7 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   <button type="button" class="tab" data-tab="messages" onclick="switchTab('messages')">Messages</button>
   <button type="button" class="tab" data-tab="faces" onclick="switchTab('faces')">Faces</button>
   <button type="button" class="tab" data-tab="demo" onclick="switchTab('demo')">Demo Mode</button>
+  <button type="button" class="tab" data-tab="diag" onclick="switchTab('diag')">Diagnostics</button>
 </div>
 
 <div class="card panel active" id="panel-wifi">
@@ -247,6 +255,19 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
     <button type="submit" class="btn">Save Demo Mode</button>
   </form>
 </div>
+
+<div class="card panel" id="panel-diag">
+  <h2>Diagnostics</h2>
+  <p class="sub">Shows whether the clock has restarted on its own (a crash, a watchdog reset or a power dip). The history is kept when the clock is unplugged.</p>
+  <div id="diagBody"><p class="sub">Loading...</p></div>
+  <div class="row" style="margin-top:16px">
+    <button type="button" class="btn btn-sec" onclick="loadDiag()">Refresh</button>
+    <form method="POST" action="/diag/reset" style="margin:0">
+      <button type="submit" class="btn btn-sec">Clear History</button>
+    </form>
+  </div>
+  <p style="margin:14px 0 0"><a class="link" href="/diag">Raw data (JSON)</a></p>
+</div>
 </div>
 <script>
 var msgSayings=__MSG_SAYINGS_JSON__;
@@ -256,6 +277,49 @@ function switchTab(name){
   var panels=document.querySelectorAll('.panel');
   tabs.forEach(function(t){t.classList.toggle('active',t.getAttribute('data-tab')===name);});
   panels.forEach(function(p){p.classList.toggle('active',p.id==='panel-'+name);});
+  if(name==='diag'){loadDiag();}
+}
+function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
+function fmtDur(s){
+  s=Math.floor(s||0);
+  var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);
+  if(d>0){return d+'d '+h+'h '+m+'m';}
+  if(h>0){return h+'h '+m+'m';}
+  if(m>0){return m+'m '+(s%60)+'s';}
+  return s+'s';
+}
+function fmtKb(b){return Math.round((b||0)/1024)+' KB';}
+function kv(label,value){return "<div class='kv'><span>"+label+"</span><strong>"+value+"</strong></div>";}
+function loadDiag(){
+  var el=document.getElementById('diagBody');
+  fetch('/diag').then(function(r){return r.json();}).then(function(d){
+    var n=d.abnormalResets||0;
+    var h=n===0
+      ?"<div class='saved ok'>No unexpected restarts recorded.</div>"
+      :"<div class='saved warn'>"+n+" unexpected restart"+(n===1?'':'s')+" recorded.</div>";
+    h+=kv('Running for',fmtDur(d.uptimeSec));
+    h+=kv('Last started by',esc(d.bootReason));
+    var l=d.lastAbnormalReset;
+    if(l){
+      h+="<h3>Last unexpected restart</h3>";
+      h+=kv('Cause',esc(l.reason));
+      h+=kv('When (about)',l.when?esc(l.when):'Not recorded');
+      if(l.uptimeSec!=null){
+        h+=kv('Had been running',fmtDur(l.uptimeSec));
+        h+=kv('Free memory then',fmtKb(l.heapFree));
+        h+=kv('Lowest free memory',fmtKb(l.heapMinFree));
+      }else{
+        h+=kv('Had been running','Unknown');
+      }
+    }
+    h+="<h3>Memory now</h3>";
+    h+=kv('Free',fmtKb(d.heap.free));
+    h+=kv('Lowest since start',fmtKb(d.heap.minFree));
+    h+=kv('Largest free block',fmtKb(d.heap.largestBlock));
+    el.innerHTML=h;
+  }).catch(function(){
+    el.innerHTML="<p class='sub'>Could not load diagnostics. Tap Refresh to try again.</p>";
+  });
 }
 function renderSayings(){
   var list=document.getElementById('sayingList');
@@ -418,6 +482,7 @@ void WifiClockface::setup(CWDateTime *dateTime)
   _server->on("/diag", HTTP_GET, [this]() {
     _server->send(200, "application/json", Diagnostics::toJson());
   });
+  _server->on("/diag/reset", HTTP_POST, [this]() { handleDiagReset(); });
   _server->onNotFound([this]() { handleNotFound(); });
   _server->begin();
 
@@ -972,6 +1037,22 @@ void WifiClockface::handleDemo()
           "<p style='color:#94a3b8;font-size:.9rem'>Takes effect the next time that face is shown.</p>";
 
   _server->send(200, "text/html", buildCardPage("Demo Mode Saved", body, "/?tab=demo", "Back to Demo Mode"));
+}
+
+void WifiClockface::handleDiagReset()
+{
+  bool ok = Diagnostics::clearHistory();
+
+  _statusLine = ok ? "CLEARED" : "NOT SAVED";
+  _statusColor = ok ? COLOR_GREEN : COLOR_AMBER;
+  _dirtyDisplay = true;
+
+  String body = ok
+      ? String("<h2 style='color:#4ade80;margin-top:0'>Restart History Cleared</h2>"
+               "<p>The unexpected restart count is back to 0.</p>")
+      : String("<h2 style='color:#f87171;margin-top:0'>Could Not Clear History</h2>"
+               "<p>Writing to the clock's storage failed. Please try again.</p>");
+  _server->send(200, "text/html", buildCardPage("Diagnostics", body, "/?tab=diag", "Back to Diagnostics"));
 }
 
 void WifiClockface::handleTimeZone()
