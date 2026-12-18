@@ -517,6 +517,9 @@ void DandysWorldClockface::updateAnimation(float dt, const TimeSnapshot &snap)
   _isBirthday   = (snap.month == 10 && snap.day == 29);
 
   _animTime += dt;
+  if (_animTime >= 3600.0f) {
+    _animTime -= 3600.0f; // Keep float trig precision crisp over multi-day uptime
+  }
   if (_dingFlash > 0.0f) {
     _dingFlash -= dt * 1.8f;
     if (_dingFlash < 0.0f) _dingFlash = 0.0f;
@@ -1091,111 +1094,213 @@ void DandysWorldClockface::drawEmoteBubble(int16_t cx, int16_t topY, EmoteKind k
   }
 }
 
-void DandysWorldClockface::drawMiniBuddy(uint8_t buddyToon, int16_t cx, int16_t groundY, bool happy)
+void DandysWorldClockface::drawMiniBuddy(uint8_t buddyToon, int16_t cx, int16_t groundY, bool happy, float act)
 {
-  // Cute ~12x15px outlined chibi buddy visiting the elevator!
-  int16_t hop = happy ? static_cast<int16_t>(roundf(-fabsf(sinf(_animTime * 9.0f)) * 2.5f)) : 0;
-  int16_t gy = groundY + hop;
-  int16_t hy = gy - 10;
+  // Crisp, faithfully-shaped ~13x17px chibi buddy with walk-in steps, lean-in & goodbye wave!
+  bool walking = (act > 0.0f && act < 0.18f) || (act > 0.82f && act < 1.0f);
+  bool leaning = (act >= 0.22f && act <= 0.76f);
+  bool waving  = (act >= 0.78f && act <= 0.94f);
+
+  int16_t walkHop = walking ? static_cast<int16_t>(roundf(-fabsf(sinf(_animTime * 15.0f)) * 1.5f)) : 0;
+  int16_t happyHop = happy ? static_cast<int16_t>(roundf(-fabsf(sinf(_animTime * 9.0f)) * 2.5f)) : 0;
+  int16_t stepX = walking ? static_cast<int16_t>(roundf(sinf(_animTime * 15.0f))) : 0;
+  int16_t leanX = leaning ? -1 : 0; // Subtly leans left toward the spotlight Toon!
+
+  int16_t gy = groundY + (happy ? happyHop : walkHop);
+  int16_t hy = gy - 11;
 
   // Ground shadow
   fillEllipseFb(cx, groundY + 1, 5, 1, COLOR_BLACK);
 
-  switch (buddyToon) {
-    case TOON_PEBBLE:
-      fillEllipseFb(cx, gy - 5, 5, 3, 0xAD55);
-      fillRectFb(cx - 4, gy - 2, 2, 2, 0xE71C);
-      fillRectFb(cx + 2, gy - 2, 2, 2, 0xE71C);
-      fillRectFb(cx - 3, gy - 6, 2, 2, COLOR_WHITE);
-      fillRectFb(cx + 1, gy - 6, 2, 2, COLOR_WHITE);
-      setPx(cx - 3, gy - 6, COLOR_BLACK);
-      setPx(cx + 1, gy - 6, COLOR_BLACK);
-      setPx(cx - 1, gy - 4, COLOR_BLACK);
-      fillRectFb(cx + 5, gy - 7 + (happy ? -1 : 0), 2, 2, 0xE71C);
-      break;
+  // Quick goodbye wave arm on left side as buddy heads out!
+  if (waving && buddyToon != TOON_PEBBLE) {
+    int16_t waveY = static_cast<int16_t>(roundf(sinf(_animTime * 18.0f) * 1.5f));
+    drawLineFb(cx - 3, gy - 6, cx - 6, gy - 9 + waveY, COLOR_WHITE);
+  }
 
-    case TOON_DANDY: {
-      static const uint16_t P[6] = { 0xF800, 0xFC00, 0xFFE0, 0x07E0, 0x04BF, 0xA01F };
-      fillRectFb(cx - 2, gy - 4, 5, 4, 0xCF7A);
-      for (int i = 0; i < 6; ++i) {
-        float a = i * (PI_F / 3.0f);
-        fillCircleFb(cx + static_cast<int16_t>(roundf(cosf(a) * 4.5f)),
-                     hy + static_cast<int16_t>(roundf(sinf(a) * 4.5f)), 2, P[i]);
-      }
-      fillCircleFb(cx, hy, 3, COLOR_WHITE);
-      setPx(cx - 1, hy - 1, COLOR_BLACK);
-      setPx(cx + 1, hy - 1, COLOR_BLACK);
-      setPx(cx, hy + 1, COLOR_BLACK);
+  switch (buddyToon) {
+    case TOON_PEBBLE: {
+      // Chamfered pet-rock dog with 4 stepping stubby legs & wagging hexagonal tail
+      int16_t by = gy - 5;
+      fillRectFb(cx + 5, by - 2 + ((happy || waving) ? -1 : 0), 2, 2, 0xE71C);
+      fillRectFb(cx - 5 + stepX, by + 2, 2, 3, 0xE71C);
+      fillRectFb(cx - 2 - stepX, by + 2, 2, 3, 0xC618);
+      fillRectFb(cx + 1 + stepX, by + 2, 2, 3, 0xC618);
+      fillRectFb(cx + 4 - stepX, by + 2, 2, 3, 0xE71C);
+      drawHLineFb(cx - 4 + leanX, by - 3, 9,  0xC618);
+      fillRectFb(cx - 5 + leanX,  by - 2, 11, 4, 0x94B2);
+      drawHLineFb(cx - 4 + leanX, by + 2, 9,  0x632C);
+      drawHLineFb(cx - 3 + leanX, by - 2, 5,  0xE71C);
+      fillRectFb(cx - 3 + leanX, by - 1, 2, 2, COLOR_WHITE);
+      fillRectFb(cx + 2 + leanX, by - 1, 2, 2, COLOR_WHITE);
+      setPx(cx - 3 + leanX, by - 1, COLOR_BLACK);
+      setPx(cx + 2 + leanX, by - 1, COLOR_BLACK);
+      setPx(cx + leanX,     by + 1, COLOR_BLACK);
       break;
     }
 
-    case TOON_ASTRO:
-      fillRectFb(cx - 3, gy - 6, 7, 6, 0x4C5F);
-      fillCircleFb(cx - 1, hy, 3, 0x87FF);
-      fillCircleFb(cx + 1, hy, 3, 0x10A6);
-      setPx(cx + 2, hy, COLOR_WHITE);
+    case TOON_DANDY: {
+      static const uint16_t P[6] = { 0xF800, 0xFC00, 0xFFE0, 0x07E0, 0x04BF, 0xA01F };
+      fillRectFb(cx - 2 + stepX, gy - 2, 1, 2, 0x8E93);
+      fillRectFb(cx + 2 - stepX, gy - 2, 1, 2, 0x8E93);
+      fillRectFb(cx - 2, gy - 6, 5, 4, 0xCF7A);
+      for (int i = 0; i < 6; ++i) {
+        float a = i * (PI_F / 3.0f) - PI_F / 2.0f;
+        fillCircleFb(cx + leanX + static_cast<int16_t>(roundf(cosf(a) * 3.6f)),
+                     hy + static_cast<int16_t>(roundf(sinf(a) * 3.6f)), 2, P[i]);
+      }
+      fillCircleFb(cx + leanX, hy, 3, COLOR_WHITE);
+      setPx(cx - 2 + leanX, hy + 1, 0x67EC);
+      setPx(cx + 2 + leanX, hy + 1, 0x67EC);
+      setPx(cx - 1 + leanX, hy - 1, COLOR_BLACK);
+      setPx(cx + 1 + leanX, hy - 1, COLOR_BLACK);
+      setPx(cx + leanX,     hy + 1, COLOR_BLACK);
       break;
+    }
 
-    case TOON_SHELLY:
-      fillRectFb(cx - 2, gy - 5, 5, 5, 0x8B25);
-      fillCircleFb(cx, hy, 4, 0xF717);
-      fillRectFb(cx - 4, hy - 1, 2, 3, 0x2945);
-      setPx(cx - 1, hy - 1, COLOR_BLACK);
-      setPx(cx + 2, hy - 1, COLOR_BLACK);
-      setPx(cx + 3, hy + 1, 0xFC60);
+    case TOON_ASTRO: {
+      fillRectFb(cx - 2 + stepX, gy - 2, 2, 2, 0x7CF9);
+      fillRectFb(cx + 1 - stepX, gy - 2, 2, 2, 0x7CF9);
+      for (int16_t dy = 0; dy < 6; ++dy) {
+        int16_t hw = 2 + (dy >= 2 ? 1 : 0) + (dy >= 5 ? 1 : 0);
+        drawHLineFb(cx - hw, gy - 7 + dy, hw * 2 + 1, 0x4C5F);
+      }
+      drawHLineFb(cx - 2, gy - 7, 5, 0x8E5F);
+      fillCircleFb(cx + leanX, hy, 4, COLOR_BLACK);
+      fillCircleFb(cx - 1 + leanX, hy, 3, 0x87FF);
+      fillCircleFb(cx + 2 + leanX, hy, 3, COLOR_BLACK);
+      drawHLineFb(cx - 2 + leanX, hy - 4, 6, 0x337D);
+      drawHLineFb(cx + 1 + leanX, hy - 5, 4, 0x337D);
+      setPx(cx + 5 + leanX, hy - 4, 0x337D);
+      setPx(cx + 5 + leanX, hy - 3, 0x87FF);
+      setPx(cx - 2 + leanX, hy, COLOR_BLACK);
+      setPx(cx + 2 + leanX, hy, COLOR_WHITE);
       break;
+    }
 
-    case TOON_SPROUT:
-      fillRectFb(cx - 2, gy - 4, 5, 4, 0xF0A4);
-      fillRectFb(cx - 3, gy - 6, 7, 2, COLOR_WHITE);
-      drawHLineFb(cx - 3, gy - 5, 7, 0xF9CE);
-      fillCircleFb(cx, hy, 4, 0xF0A4);
-      fillRectFb(cx - 3, hy - 4, 7, 2, 0x57F2); // Mint leafy crown
-      setPx(cx - 1, hy - 1, COLOR_BLACK);
-      setPx(cx + 2, hy - 1, COLOR_BLACK);
+    case TOON_SHELLY: {
+      fillRectFb(cx - 2 + stepX, gy - 2, 1, 2, 0xF717);
+      fillRectFb(cx + 2 - stepX, gy - 2, 1, 2, 0xF717);
+      fillRectFb(cx - 2, gy - 7, 5, 3, 0xDDF3);
+      drawHLineFb(cx - 3, gy - 4, 7, 0x72A4);
+      drawHLineFb(cx - 3, gy - 3, 7, 0x72A4);
+      drawHLineFb(cx - 4, gy - 2, 9, 0x72A4);
+      drawVLineFb(cx - 2, gy - 7, 3, 0x72A4);
+      drawVLineFb(cx + 2, gy - 7, 3, 0x72A4);
+      fillCircleFb(cx + leanX, hy, 4, 0xF717);
+      drawHLineFb(cx - 2 + leanX, hy - 4, 4, 0xFFBC);
+      drawVLineFb(cx - 4 + leanX, hy - 1, 3, 0x18C3);
+      setPx(cx - 3 + leanX, hy - 2, 0x18C3);
+      setPx(cx - 3 + leanX, hy + 2, 0x18C3);
+      setPx(cx - 1 + leanX, hy - 1, COLOR_BLACK);
+      setPx(cx + 2 + leanX, hy - 1, COLOR_BLACK);
+      setPx(cx + 3 + leanX, hy + 1, 0xFC60);
       break;
+    }
 
-    case TOON_VEE:
-      fillRectFb(cx - 2, gy - 5, 5, 5, 0x8F0E);
-      drawLineFb(cx - 2, hy - 4, cx - 4, hy - 7, 0xC618);
-      drawLineFb(cx + 2, hy - 4, cx + 3, hy - 7, 0xC618);
-      fillRectFb(cx - 4, hy - 3, 9, 6, 0x8F0E);
-      fillRectFb(cx - 3, hy - 2, 7, 4, COLOR_BLACK);
-      setPx(cx - 2, hy - 1, 0x5FE0);
-      setPx(cx + 2, hy - 1, 0x5FE0);
-      drawHLineFb(cx - 1, hy + 1, 3, happy ? 0xD7F0 : 0x5FE0);
+    case TOON_SPROUT: {
+      fillRectFb(cx - 2 + stepX, gy - 2, 1, 2, 0x9822);
+      fillRectFb(cx + 2 - stepX, gy - 2, 1, 2, 0x9822);
+      fillRectFb(cx - 2, gy - 5, 5, 3, 0xF0A4);
+      drawHLineFb(cx - 4 + leanX, hy - 2, 9, 0xF0A4);
+      drawHLineFb(cx - 4 + leanX, hy - 1, 9, 0xF0A4);
+      drawHLineFb(cx - 3 + leanX, hy,     7, 0xF0A4);
+      drawHLineFb(cx - 3 + leanX, hy + 1, 7, 0xF0A4);
+      drawHLineFb(cx - 2 + leanX, hy + 2, 5, 0xF0A4);
+      drawHLineFb(cx - 1 + leanX, hy + 3, 3, 0xF0A4);
+      drawHLineFb(cx - 4 + leanX, hy - 3, 9, 0x57F2);
+      drawHLineFb(cx - 2 + leanX, hy - 4, 5, 0x57F2);
+      setPx(cx - 1 + leanX, hy - 5, 0x57F2);
+      setPx(cx + 1 + leanX, hy - 5, 0x57F2);
+      setPx(cx - 2 + leanX, hy - 1, COLOR_BLACK);
+      setPx(cx + 2 + leanX, hy - 1, COLOR_BLACK);
+      fillRectFb(cx - 3, gy - 7, 7, 2, COLOR_WHITE);
+      drawHLineFb(cx - 3, gy - 6, 7, 0xF9CE);
+      drawVLineFb(cx + 3, gy - 6, 3, COLOR_WHITE);
       break;
+    }
 
-    case TOON_GOURDY:
-      fillRectFb(cx - 2, gy - 4, 5, 4, 0xFB20);
-      setPx(cx, hy - 5, 0x8AA3);
-      setPx(cx + 1, hy - 5, 0x77AC);
-      fillEllipseFb(cx, hy, 4, 3, 0xFB20);
-      setPx(cx - 2, hy - 1, COLOR_WHITE);
-      setPx(cx + 2, hy - 1, COLOR_WHITE);
-      drawHLineFb(cx - 2, hy + 1, 5, happy ? 0xFFE0 : COLOR_BLACK);
+    case TOON_VEE: {
+      drawLineFb(cx + 2, gy - 4, cx + 6, gy - 6, 0x6B4D);
+      setPx(cx + 6, gy - 7, 0xDEFB);
+      fillRectFb(cx - 2 + stepX, gy - 2, 1, 2, 0x6B4D);
+      fillRectFb(cx + 2 - stepX, gy - 2, 1, 2, 0x6B4D);
+      fillRectFb(cx - 2, gy - 6, 5, 4, 0x8F0E);
+      drawHLineFb(cx - 2, gy - 6, 5, 0x5FE0);
+      setPx(cx - 2 + leanX, hy - 4, 0x6B4D);
+      setPx(cx - 3 + leanX, hy - 5, 0x6B4D);
+      setPx(cx - 2 + leanX, hy - 6, 0x6B4D);
+      setPx(cx - 3 + leanX, hy - 7, 0xDEFB);
+      drawLineFb(cx + 2 + leanX, hy - 4, cx + 3 + leanX, hy - 7, 0x6B4D);
+      setPx(cx + 3 + leanX, hy - 7, 0xDEFB);
+      fillRectFb(cx - 4 + leanX, hy - 3, 9, 6, 0x8F0E);
+      fillRectFb(cx - 3 + leanX, hy - 2, 7, 4, COLOR_BLACK);
+      setPx(cx - 2 + leanX, hy - 1, 0x5FE0);
+      setPx(cx + 2 + leanX, hy - 1, 0x5FE0);
+      drawHLineFb(cx - 1 + leanX, hy + 1, 3, happy ? 0xD7F0 : 0x5FE0);
       break;
+    }
 
-    case TOON_BASSIE:
-      fillRectFb(cx - 3, gy - 5, 7, 2, 0x99FF);
-      fillRectFb(cx - 3, gy - 3, 7, 3, 0xFC53);
-      fillCircleFb(cx, hy, 4, 0xDF10);
-      setPx(cx - 2, hy - 4, 0xFC53);
-      setPx(cx + 1, hy - 4, 0xFFE0);
-      setPx(cx - 1, hy - 1, COLOR_BLACK);
-      setPx(cx + 2, hy - 1, COLOR_BLACK);
+    case TOON_GOURDY: {
+      drawLineFb(cx + 3, gy - 4, cx + 6, gy - 6, 0x3666);
+      setPx(cx + 6, gy - 7, 0x77AC);
+      fillRectFb(cx - 2 + stepX, gy - 2, 1, 2, 0xFB20);
+      fillRectFb(cx + 2 - stepX, gy - 2, 1, 2, 0xFB20);
+      fillRectFb(cx - 2, gy - 6, 5, 4, 0xFB20);
+      setPx(cx - 3, gy - 5, 0x77AC);
+      setPx(cx - 4, gy - 5, 0xFB20);
+      setPx(cx + 3, gy - 5, 0x77AC);
+      setPx(cx + 4, gy - 5, 0xFB20);
+      setPx(cx + leanX,     hy - 4, 0x8AA3);
+      drawHLineFb(cx + 1 + leanX, hy - 4, 2, 0x77AC);
+      fillRectFb(cx - 4 + leanX, hy - 2, 9, 5, 0xFB20);
+      drawHLineFb(cx - 3 + leanX, hy - 3, 7, 0xFB20);
+      drawVLineFb(cx - 2 + leanX, hy - 2, 5, 0xB200);
+      drawVLineFb(cx + 2 + leanX, hy - 2, 5, 0xB200);
+      setPx(cx - 2 + leanX, hy - 1, COLOR_WHITE);
+      setPx(cx + 2 + leanX, hy - 1, COLOR_WHITE);
+      drawHLineFb(cx - 2 + leanX, hy + 1, 5, happy ? 0xFFE0 : COLOR_BLACK);
       break;
+    }
+
+    case TOON_BASSIE: {
+      fillRectFb(cx - 2 + stepX, gy - 2, 1, 2, 0x3E87);
+      fillRectFb(cx + 2 - stepX, gy - 2, 1, 2, 0x97F2);
+      fillRectFb(cx - 2, gy - 7, 5, 3, 0x99FF);
+      drawHLineFb(cx - 3, gy - 4, 7, 0xFC53);
+      drawHLineFb(cx - 4, gy - 3, 9, 0xFC53);
+      drawHLineFb(cx - 4, gy - 2, 9, 0xF8B8);
+      setPx(cx - 2 + leanX, hy - 4, 0xFC53);
+      setPx(cx + leanX,     hy - 4, 0xFFE0);
+      setPx(cx + 2 + leanX, hy - 4, 0xC5DF);
+      drawHLineFb(cx - 4 + leanX, hy - 3, 9, 0xF797);
+      drawHLineFb(cx - 4 + leanX, hy - 2, 9, 0xDF10);
+      drawHLineFb(cx - 3 + leanX, hy - 1, 7, 0xDF10);
+      drawHLineFb(cx - 3 + leanX, hy,     7, 0xDF10);
+      drawHLineFb(cx - 2 + leanX, hy + 1, 5, 0xA488);
+      drawVLineFb(cx - 5 + leanX, hy - 2, 2, 0x7AA5);
+      drawVLineFb(cx + 5 + leanX, hy - 2, 2, 0x7AA5);
+      setPx(cx - 2 + leanX, hy - 1, COLOR_BLACK);
+      setPx(cx + 2 + leanX, hy - 1, COLOR_BLACK);
+      break;
+    }
 
     case TOON_BOBETTE:
-    default:
-      fillRectFb(cx - 3, gy - 5, 7, 5, 0x2668);
-      drawHLineFb(cx - 3, gy - 1, 7, COLOR_WHITE);
-      fillRectFb(cx - 1, hy - 6, 3, 2, 0xDEFB);
-      fillCircleFb(cx, hy, 4, 0xF884);
-      setPx(cx - 2, hy - 2, COLOR_WHITE);
-      setPx(cx - 1, hy, COLOR_BLACK);
-      setPx(cx + 2, hy, COLOR_BLACK);
+    default: {
+      fillRectFb(cx - 2 + stepX, gy - 2, 1, 2, 0xF884);
+      fillRectFb(cx + 2 - stepX, gy - 2, 1, 2, 0xF884);
+      fillEllipseFb(cx, gy - 4, 4, 3, 0x2668);
+      drawHLineFb(cx - 3, gy - 7, 7, COLOR_WHITE);
+      drawHLineFb(cx - 3, gy - 2, 7, COLOR_WHITE);
+      setPx(cx, gy - 4, COLOR_WHITE);
+      setPx(cx + leanX, hy - 6, 0xDEFB);
+      drawHLineFb(cx - 1 + leanX, hy - 5, 3, 0xDEFB);
+      fillCircleFb(cx + leanX, hy, 4, 0xF884);
+      setPx(cx - 2 + leanX, hy - 2, COLOR_WHITE);
+      setPx(cx - 1 + leanX, hy, COLOR_BLACK);
+      setPx(cx + 2 + leanX, hy, COLOR_BLACK);
       break;
+    }
   }
 }
 
@@ -1231,14 +1336,15 @@ void DandysWorldClockface::drawSceneAndInteraction()
     case TOON_PEBBLE: {
       if (act > 0.0f) {
         if (var == 2) {
-          // Var 2: Zoomies Distractor Run — zips fast back and forth across the cab!
+          // Var 2: Zoomies Distractor Run — smooth continuous entry/exit via env!
           float zoom = sinf(act * 4.0f * PI_F);
-          mainX = 25 + static_cast<int16_t>(roundf(zoom * 11.0f));
+          mainX = STAGE_CENTER_X - static_cast<int16_t>(roundf(env * 7.0f))
+                  + static_cast<int16_t>(roundf(env * zoom * 10.0f));
         } else if (act < 0.28f) {
           float t = smoothStep(act / 0.28f);
           mainX = STAGE_CENTER_X - static_cast<int16_t>(roundf(t * 11.0f));
         } else if (act < 0.52f) {
-          mainX = STAGE_CENTER_X - 11; // Plants paws to Speak! (var 0) or dig up Pop (var 1)
+          mainX = STAGE_CENTER_X - 11;
         } else if (act < 0.78f) {
           float t = smoothStep((act - 0.52f) / 0.26f);
           mainX = (STAGE_CENTER_X - 11) + static_cast<int16_t>(roundf(t * 15.0f));
@@ -1257,10 +1363,11 @@ void DandysWorldClockface::drawSceneAndInteraction()
       break;
 
     case TOON_SPROUT:
-      // Var 1 (Overprotective): Sprout rushes closer to Shelly to hand her a Bandage!
+      // Var 1 (Overprotective): Smoothly shifts left via env, then rushes toward Shelly!
       if (act > 0.0f && var == 1) {
-        float rush = presenceEnvelope((act - 0.10f) / 0.75f);
-        mainX = (STAGE_CENTER_X - 10) + static_cast<int16_t>(roundf(rush * 12.0f));
+        float rush = presenceEnvelope((act - 0.14f) / 0.68f);
+        mainX = STAGE_CENTER_X - static_cast<int16_t>(roundf(env * 10.0f))
+                + static_cast<int16_t>(roundf(rush * 12.0f));
       } else {
         mainX = STAGE_CENTER_X - static_cast<int16_t>(roundf(env * 10.0f));
       }
@@ -1276,28 +1383,19 @@ void DandysWorldClockface::drawSceneAndInteraction()
       break;
 
     case TOON_BASSIE: {
-      if (act > 0.0f && var == 2) {
-        // Var 2: Spring Petal Twirl — dances gracefully side to side
-        mainX = (STAGE_CENTER_X - 9) + static_cast<int16_t>(roundf(sinf(act * 3.0f * PI_F) * 4.0f));
-      } else if (act > 0.0f && act < 0.45f) {
-        float t = smoothStep(act / 0.45f);
-        mainX = STAGE_CENTER_X - static_cast<int16_t>(roundf(t * 9.0f));
-      } else if (act >= 0.45f && act < 0.80f) {
-        mainX = STAGE_CENTER_X - 9;
-      } else {
-        mainX = STAGE_CENTER_X - static_cast<int16_t>(roundf(env * 9.0f));
-      }
+      // Smooth continuous motion for all 3 variants (zero teleport when buddy leaves!)
+      float baseShift = env * 9.0f;
+      float twirl = (var == 2) ? (env * sinf(act * 3.0f * PI_F) * 4.0f) : 0.0f;
+      mainX = STAGE_CENTER_X - static_cast<int16_t>(roundf(baseShift - twirl));
       break;
     }
 
     case TOON_BOBETTE: {
-      if (act > 0.0f && var == 0 && act < 0.38f) {
-        // Var 0: Waddles carrying the Gift Box to center
-        float t = smoothStep(act / 0.38f);
-        mainX = (STAGE_CENTER_X - 10) + static_cast<int16_t>(roundf(t * 8.0f));
-      } else if (act >= 0.38f && var == 0 && act < 0.85f) {
-        float t = smoothStep((act - 0.38f) / 0.22f);
-        mainX = (STAGE_CENTER_X - 2) - static_cast<int16_t>(roundf(t * 9.0f));
+      // Smooth continuous carry-and-step-back motion (zero jump at act=0 or act=0.85!)
+      if (act > 0.0f && var == 0) {
+        float carry = presenceEnvelope(act / 0.48f); // Smoothly steps slightly right to place gift
+        mainX = STAGE_CENTER_X - static_cast<int16_t>(roundf(env * 10.0f))
+                + static_cast<int16_t>(roundf(carry * 8.0f));
       } else {
         mainX = STAGE_CENTER_X - static_cast<int16_t>(roundf(env * 9.0f));
       }
@@ -1397,7 +1495,7 @@ void DandysWorldClockface::drawSceneAndInteraction()
   if (env > 0.05f) {
     uint8_t buddy = TOON_THEMES[_currentToon].buddies[var % 3];
     bool buddyHappy = (act >= 0.55f && act <= 0.88f);
-    drawMiniBuddy(buddy, buddyX, STAGE_GROUND_Y, buddyHappy);
+    drawMiniBuddy(buddy, buddyX, STAGE_GROUND_Y, buddyHappy, act);
 
     switch (_currentToon) {
       case TOON_DANDY:
@@ -1609,58 +1707,70 @@ void DandysWorldClockface::drawSceneAndInteraction()
 }
 
 // -----------------------------------------------------------------------------
-// 0. DANDY — Shopkeeper leaning & presenting wares behind his Shop Counter
+// 0. DANDY — 6 lush overlapping rainbow petals + tapered cartoon torso
 // -----------------------------------------------------------------------------
 void DandysWorldClockface::drawDandy(int16_t cx, int16_t groundY, bool blinking, float interact, uint8_t variant)
 {
   const uint16_t PETALS[6] = {
     0xF800, 0xFC00, 0xFFE0, 0x07E0, 0x04BF, 0xA01F
   };
-  const uint16_t BODY_MINT = 0xCF7A;
-  const uint16_t CHEEK_GRN = 0x67EC;
+  const uint16_t BODY_MINT  = 0xCF7A;
+  const uint16_t BODY_SHADE = 0x8E93;
+  const uint16_t CHEEK_GRN  = 0x67EC;
 
-  // Gentle merchant nod/lean while presenting his shop items
   int16_t nod = (interact > 0.15f && interact < 0.85f)
                 ? static_cast<int16_t>(roundf(sinf(_animTime * 5.0f)))
                 : 0;
-  int16_t headY = groundY - 21 + nod;
+  int16_t headY = groundY - 22 + nod;
 
-  // Legs & torso
-  fillRectFb(cx - 4, groundY - 5, 3, 5, BODY_MINT);
-  fillRectFb(cx + 2, groundY - 5, 3, 5, BODY_MINT);
-  fillEllipseFb(cx, groundY - 9, 5, 5, BODY_MINT);
+  // Slim cartoon legs & rounded feet
+  fillRectFb(cx - 3, groundY - 5, 2, 5, BODY_SHADE);
+  fillRectFb(cx + 2, groundY - 5, 2, 5, BODY_SHADE);
+  drawHLineFb(cx - 4, groundY, 3, BODY_MINT);
+  drawHLineFb(cx + 2, groundY, 3, BODY_MINT);
+
+  // Tapered cartoon torso (narrower shoulders, slightly fuller hips)
+  for (int16_t dy = 0; dy < 9; ++dy) {
+    int16_t hw = 3 + (dy >= 4 ? 1 : 0);
+    drawHLineFb(cx - hw, groundY - 13 + dy, hw * 2 + 1, BODY_MINT);
+  }
+  drawHLineFb(cx - 2, groundY - 14, 5, BODY_SHADE); // Neck shadow
 
   // Expressive merchant arms
   if (interact > 0.15f && interact < 0.85f) {
     int16_t gesture = static_cast<int16_t>(roundf(sinf(_animTime * 6.0f) * 2.0f));
-    drawLineFb(cx - 5, groundY - 10, cx - 10, groundY - 13 + gesture, BODY_MINT);
-    drawLineFb(cx + 5, groundY - 10, cx + 10, groundY - 13 - gesture, BODY_MINT);
-    fillCircleFb(cx - 10, groundY - 13 + gesture, 1, COLOR_WHITE);
-    fillCircleFb(cx + 10, groundY - 13 - gesture, 1, COLOR_WHITE);
+    drawLineFb(cx - 4, groundY - 11, cx - 9, groundY - 14 + gesture, BODY_MINT);
+    drawLineFb(cx + 4, groundY - 11, cx + 9, groundY - 14 - gesture, BODY_MINT);
+    fillCircleFb(cx - 9, groundY - 14 + gesture, 1, COLOR_WHITE);
+    fillCircleFb(cx + 9, groundY - 14 - gesture, 1, COLOR_WHITE);
   } else {
     int16_t sway = static_cast<int16_t>(roundf(sinf(_animTime * 2.5f)));
-    drawLineFb(cx - 5, groundY - 10, cx - 8, groundY - 9 + sway, BODY_MINT);
-    drawLineFb(cx + 5, groundY - 10, cx + 8, groundY - 9 - sway, BODY_MINT);
-    fillCircleFb(cx - 8, groundY - 9 + sway, 1, COLOR_WHITE);
-    fillCircleFb(cx + 8, groundY - 9 - sway, 1, COLOR_WHITE);
+    drawLineFb(cx - 4, groundY - 11, cx - 8, groundY - 8 + sway, BODY_MINT);
+    drawLineFb(cx + 4, groundY - 11, cx + 8, groundY - 8 - sway, BODY_MINT);
+    fillCircleFb(cx - 8, groundY - 8 + sway, 1, COLOR_WHITE);
+    fillCircleFb(cx + 8, groundY - 8 - sway, 1, COLOR_WHITE);
   }
 
-  // 6 vibrant rainbow petals (fast rainbow spin during Act 2!)
+  // 6 lush, overlapping rainbow flower petals with idle clockwise rainbow shimmer glint!
   float spinMult = (variant == 2 && interact > 0.0f) ? 4.0f : 2.0f;
-  float petalAngle = sinf(_animTime * 1.4f) * 0.18f + interact * spinMult * PI_F;
+  float petalAngle = sinf(_animTime * 1.4f) * 0.16f + interact * spinMult * PI_F;
+  int glintPetal = static_cast<int>(_animTime * 3.5f) % 6;
   for (int i = 0; i < 6; ++i) {
     float a = petalAngle + i * (PI_F / 3.0f) - PI_F / 2.0f;
-    int16_t px = cx + static_cast<int16_t>(roundf(cosf(a) * 8.2f));
-    int16_t py = headY + static_cast<int16_t>(roundf(sinf(a) * 8.2f));
-    fillCircleFb(px, py, 3, PETALS[i]);
+    int16_t px = cx + static_cast<int16_t>(roundf(cosf(a) * 6.8f));
+    int16_t py = headY + static_cast<int16_t>(roundf(sinf(a) * 6.8f));
+    fillCircleFb(px, py, 4, PETALS[i]);
+    if (i == glintPetal) {
+      setPx(px, py, COLOR_WHITE); // Subtle sequential petal sparkle!
+    }
   }
 
-  fillCircleFb(cx, headY, 5, COLOR_WHITE);
+  // Round white cartoon flower face
+  fillCircleFb(cx, headY, 6, COLOR_WHITE);
   fillRectFb(cx - 4, headY + 1, 2, 1, CHEEK_GRN);
   fillRectFb(cx + 3, headY + 1, 2, 1, CHEEK_GRN);
 
   if (interact > 0.25f && interact < 0.78f) {
-    // Cheerful welcoming ^ ^ eyes
     setPx(cx - 3, headY - 1, COLOR_BLACK);
     setPx(cx - 2, headY - 2, COLOR_BLACK);
     setPx(cx - 1, headY - 1, COLOR_BLACK);
@@ -1682,7 +1792,7 @@ void DandysWorldClockface::drawDandy(int16_t cx, int16_t groundY, bool blinking,
 }
 
 // -----------------------------------------------------------------------------
-// 1. ASTRO — Levitating sleepy caster channeling Nap Time
+// 1. ASTRO — Crisp crescent moon face, draped pointed sleep-cap & cozy cloak
 // -----------------------------------------------------------------------------
 void DandysWorldClockface::drawAstro(int16_t cx, int16_t groundY, bool blinking, float interact, uint8_t variant)
 {
@@ -1693,71 +1803,106 @@ void DandysWorldClockface::drawAstro(int16_t cx, int16_t groundY, bool blinking,
   const uint16_t BLANKET_HI   = 0x8E5F;
   const uint16_t BLANKET_SHAD = 0x2254;
   const uint16_t CAP_BLUE     = 0x337D;
+  const uint16_t CAP_HI       = 0x6D1F;
 
   int16_t headY = groundY - 21;
   bool channeling = (interact > 0.20f && interact < 0.85f);
 
-  // Flowing nightcap tail swaying softly in zero-G hover
-  int16_t capSway = static_cast<int16_t>(roundf(sinf(_animTime * 2.5f) * 1.5f));
-  fillEllipseFb(cx + 6, headY - 4 + capSway, 4, 3, CAP_BLUE);
-  fillCircleFb(cx + 10, headY - 2 + capSway, 2, MOON_AQUA);
+  // Cute dangling legs & rounded feet peeking out beneath Astro's cozy blanket!
+  const uint16_t FOOT_BLUE = 0x7CF9; // Soft periwinkle-blue so feet contrast cleanly against dark plum floor
+  int16_t footSway = static_cast<int16_t>(roundf(sinf(_animTime * 2.8f)));
+  fillRectFb(cx - 4, groundY - 4, 2, 4, 0x2254);
+  fillRectFb(cx + 3, groundY - 4, 2, 4, 0x2254);
+  drawHLineFb(cx - 5, groundY + (footSway > 0 ? -1 : 0), 3, FOOT_BLUE);
+  drawHLineFb(cx + 3, groundY + (footSway < 0 ? -1 : 0), 3, FOOT_BLUE);
 
-  // Cozy cornflower-blue blanket gently billowing while levitating
-  for (int16_t dy = 0; dy <= 15; ++dy) {
-    int16_t billow = static_cast<int16_t>(roundf(sinf(_animTime * 3.0f + dy * 0.25f) * (dy / 10.0f)));
-    int16_t halfW = 6 + (dy * 3) / 15;
-    int16_t y = groundY - 15 + dy;
+  // Cozy cornflower-blue draped blanket cloak gently billowing above his feet
+  for (int16_t dy = 0; dy <= 11; ++dy) {
+    int16_t billow = static_cast<int16_t>(roundf(sinf(_animTime * 3.0f + dy * 0.25f) * (dy / 11.0f)));
+    int16_t halfW = 5 + (dy * 4) / 11;
+    int16_t y = groundY - 14 + dy;
     drawHLineFb(cx - halfW + billow, y, halfW * 2 + 1, BLANKET_MAIN);
     setPx(cx - halfW + 1 + billow, y, BLANKET_HI);
     setPx(cx - 2 + billow, y, BLANKET_SHAD);
     setPx(cx + 3 + billow, y, BLANKET_SHAD);
   }
-  drawHLineFb(cx - 6, groundY - 15, 13, BLANKET_HI);
-  drawHLineFb(cx - 5, groundY - 14, 11, BLANKET_SHAD);
+  drawHLineFb(cx - 6, groundY - 14, 13, BLANKET_HI);
+  drawHLineFb(cx - 5, groundY - 13, 11, BLANKET_SHAD);
 
-  // Deep midnight-blue circular head
-  fillCircleFb(cx, headY, 8, 0x10A6);
+  // Pitch-dark circular head (contrasts strongly with bright white star eye & aqua crescent!)
+  fillCircleFb(cx, headY, 8, COLOR_BLACK);
 
-  // Glowing pale-aqua waning crescent moon on the left side
+  // Lush light-aqua waning crescent moon on the left (wide enough for his sleepy left eye!)
   for (int16_t dy = -7; dy <= 7; ++dy) {
-    for (int16_t dx = -7; dx <= 2; ++dx) {
+    for (int16_t dx = -7; dx <= 5; ++dx) {
       int32_t dMain = dx * dx + dy * dy;
-      int32_t dCut  = (dx - 3) * (dx - 3) + dy * dy;
-      if (dMain <= 49 && dCut >= 34) {
-        uint16_t c = (dx <= -4) ? MOON_LIGHT : MOON_AQUA;
+      int32_t dCut  = (dx - 6) * (dx - 6) + dy * dy;
+      if (dMain <= 54 && dCut >= 34) {
+        uint16_t c = (dx <= -5) ? MOON_LIGHT : MOON_AQUA;
         setPx(cx + dx, headY + dy, c);
       }
     }
   }
 
-  // Single bright white star/cross eye (blinks peacefully or glows brightly when casting Nap Time!)
-  int16_t ex = cx + 3;
+  // Draped pointed sleep-cap sitting naturally on top of head, curving down to right
+  int16_t capSway = static_cast<int16_t>(roundf(sinf(_animTime * 2.4f)));
+  drawHLineFb(cx - 5, headY - 7, 11, CAP_HI);
+  drawHLineFb(cx - 4, headY - 8, 10, CAP_BLUE);
+  drawHLineFb(cx - 2, headY - 9, 9,  CAP_BLUE);
+  drawHLineFb(cx + 1, headY - 10, 7, CAP_BLUE);
+  drawHLineFb(cx + 6, headY - 9, 4, CAP_BLUE);
+  drawHLineFb(cx + 8, headY - 8, 3, CAP_BLUE);
+  drawHLineFb(cx + 9, headY - 7 + capSway, 2, CAP_BLUE);
+  fillCircleFb(cx + 10, headY - 5 + capSway, 1, MOON_AQUA);
+
+  // BOTH iconic eyes at matching eye-line (headY):
+  // 1) Left eye (on light-aqua crescent): sleepy half-lidded dark cartoon eye
+  // 2) Right eye (on pitch-black shadow side): glowing white 4-point star/cross eye
+  int16_t lx = cx - 4;
+  int16_t rx = cx + 3;
   int16_t ey = headY;
-  if (channeling) {
-    // Glowing magical star-cross pulse!
-    setPx(ex, ey, COLOR_WHITE);
-    drawHLineFb(ex - 2, ey, 5, MOON_AQUA);
-    drawVLineFb(ex, ey - 2, 5, MOON_AQUA);
-    setPx(ex - 1, ey, COLOR_WHITE);
-    setPx(ex + 1, ey, COLOR_WHITE);
-    setPx(ex, ey - 1, COLOR_WHITE);
-    setPx(ex, ey + 1, COLOR_WHITE);
-  } else if (!blinking) {
-    setPx(ex, ey, COLOR_WHITE);
-    setPx(ex - 1, ey, COLOR_WHITE);
-    setPx(ex + 1, ey, COLOR_WHITE);
-    setPx(ex, ey - 1, COLOR_WHITE);
-    setPx(ex, ey + 1, COLOR_WHITE);
+  if (blinking) {
+    drawHLineFb(lx - 1, ey, 3, COLOR_BLACK);
+    drawHLineFb(rx - 1, ey, 3, MOON_AQUA);
   } else {
-    drawHLineFb(ex - 1, ey, 3, MOON_AQUA);
+    // Sleepy half-lidded left eye on aqua crescent
+    fillRectFb(lx, ey - 1, 2, 3, COLOR_BLACK);
+    drawHLineFb(lx - 1, ey - 2, 4, 0x337D); // Cozy droopy upper eyelid
+    setPx(lx, ey - 1, COLOR_WHITE);         // Tiny eye shine
+
+    // Bright white 4-pointed star eye on black right side
+    setPx(rx, ey, COLOR_WHITE);
+    setPx(rx - 1, ey, COLOR_WHITE);
+    setPx(rx + 1, ey, COLOR_WHITE);
+    setPx(rx, ey - 1, COLOR_WHITE);
+    setPx(rx, ey + 1, COLOR_WHITE);
+    if (channeling) {
+      setPx(rx - 2, ey, MOON_AQUA);
+      setPx(rx + 2, ey, MOON_AQUA);
+      setPx(rx, ey - 2, MOON_AQUA);
+      setPx(rx, ey + 2, MOON_AQUA);
+    }
   }
-  setPx(cx - 2, headY + 3, COLOR_BLACK);
-  setPx(cx - 1, headY + 4, COLOR_BLACK);
-  setPx(cx,     headY + 3, COLOR_BLACK);
+  // Gentle sleepy smile on the lower crescent
+  setPx(cx - 3, headY + 4, COLOR_BLACK);
+  drawHLineFb(cx - 2, headY + 5, 2, COLOR_BLACK);
+  setPx(cx,     headY + 4, COLOR_BLACK);
+
+  // Idle micro-animation: tiny sleepy aqua 'z' puff drifting up beside Astro!
+  if (interact <= 0.0f) {
+    float zPhase = fmodf(_animTime * 0.45f, 1.0f);
+    if (zPhase < 0.7f) {
+      int16_t zx = cx + 10 + static_cast<int16_t>(sinf(zPhase * 6.0f));
+      int16_t zy = headY - 4 - static_cast<int16_t>(zPhase * 8.0f);
+      drawHLineFb(zx, zy, 3, MOON_AQUA);
+      setPx(zx + 1, zy + 1, MOON_AQUA);
+      drawHLineFb(zx, zy + 2, 3, MOON_AQUA);
+    }
+  }
 }
 
 // -----------------------------------------------------------------------------
-// 2. PEBBLE — Trotting, sniffing low, rearing up to Speak! (bark), dashing fetch
+// 2. PEBBLE — Compact 3/4-view faceted pet-rock dog with 4 stubby legs!
 // -----------------------------------------------------------------------------
 void DandysWorldClockface::drawPebble(int16_t cx, int16_t groundY, bool blinking, float interact, uint8_t variant)
 {
@@ -1773,37 +1918,48 @@ void DandysWorldClockface::drawPebble(int16_t cx, int16_t groundY, bool blinking
   bool barking  = (interact >= 0.28f && interact <= 0.54f && variant == 0);
   bool dashing  = zoomies || (interact > 0.54f && interact < 0.85f);
 
-  // Sniffing lowers body toward floor; barking rears body up slightly
   int16_t postureY = sniffing ? 2 : (barking ? -2 : 0);
-  int16_t bodyY = groundY - 11 + postureY;
+  int16_t bodyY = groundY - 10 + postureY;
 
-  // Wagging hexagonal rock tail firmly attached to Pebble's rear
+  // Chunky hexagonal rock tail tucked behind his left-rear hip
   float wagSpeed = (barking || dashing) ? 22.0f : 8.0f;
   int16_t wag = static_cast<int16_t>(roundf(sinf(_animTime * wagSpeed) * 1.5f));
-  fillCircleFb(cx - 10, bodyY - 1 + wag, 2, ROCK_PALE);
+  fillRectFb(cx - 11, bodyY - 2 + wag, 3, 3, ROCK_PALE);
+  drawHLineFb(cx - 10, bodyY - 3 + wag, 2, ROCK_LIGHT);
+  drawHLineFb(cx - 10, bodyY + 1 + wag, 2, ROCK_DARK);
 
-  // Legs always anchored solidly inside Pebble's rock body (top at bodyY + 3) down to groundY
+  // 4 symmetrical stubby rock-dog legs (2 back shaded, 2 front pale) solidly inside bodyY + 2
   float trotSpeed = dashing ? 16.0f : 6.0f;
   int16_t stride = barking ? 0 : static_cast<int16_t>(roundf(sinf(_animTime * trotSpeed)));
-  int16_t legTop = bodyY + 3;
-  int16_t backH  = (groundY - legTop > 2) ? (groundY - legTop + 1) : 3;
-  int16_t midH   = (groundY - legTop > 2) ? (groundY - legTop)     : 3;
-  int16_t frontH = barking ? ((backH > 3) ? (backH - 2) : 2) : backH;
-  fillRectFb(cx - 7 + stride, legTop, 4, backH,  ROCK_PALE);
-  fillRectFb(cx - 1 - stride, legTop, 3, midH,   ROCK_LIGHT);
-  fillRectFb(cx + 4 + stride, legTop, 4, frontH, ROCK_PALE);
+  int16_t legTop = bodyY + 2;
+  int16_t legH   = (groundY - legTop > 2) ? (groundY - legTop + 1) : 3;
+  int16_t frontH = barking ? ((legH > 3) ? (legH - 2) : 2) : legH;
+  // Back pair (slightly recessed & medium-light gray)
+  fillRectFb(cx - 7 - stride, legTop, 3, legH - 1, ROCK_LIGHT);
+  fillRectFb(cx + 1 + stride, legTop, 3, legH - 1, ROCK_LIGHT);
+  // Front pair (pale gray, squarely planted under shoulders/hips)
+  fillRectFb(cx - 5 + stride, legTop, 3, legH,   ROCK_PALE);
+  fillRectFb(cx + 4 - stride, legTop, 3, frontH, ROCK_PALE);
 
-  // Faceted geometric rock body
-  fillEllipseFb(cx, bodyY, 11, 8, ROCK_DARK);
-  fillEllipseFb(cx, bodyY, 10, 7, ROCK_MID);
-  for (int16_t dy = -6; dy <= -2; ++dy) {
-    int16_t w = 7 - abs(dy + 4);
-    drawHLineFb(cx - w, bodyY + dy, w * 2 + 1, ROCK_LIGHT);
+  // Authentic compact faceted boulder-dog silhouette (tapered polygonal loaf — NOT a flat brick!)
+  // Sculpted row-by-row for smooth, chubby polygonal rock planes
+  static const int8_t ROCK_HW[12] = {
+    5, 7, 8, 9, 10, 10, 10, 10, 9, 9, 8, 6
+  };
+  for (int16_t i = 0; i < 12; ++i) {
+    int16_t hw = ROCK_HW[i];
+    int16_t y = bodyY - 6 + i;
+    uint16_t col = (i <= 2) ? ROCK_LIGHT : ((i >= 10) ? ROCK_DARK : ROCK_MID);
+    drawHLineFb(cx - hw, y, hw * 2 + 1, col);
+    // Subtle dark right/left stone facet edges
+    setPx(cx - hw, y, ROCK_DARK);
+    setPx(cx + hw, y, ROCK_DARK);
   }
-  fillRectFb(cx - 8, bodyY - 8, 4, 3, ROCK_LIGHT);
-  fillRectFb(cx + 5, bodyY - 8, 4, 3, ROCK_LIGHT);
+  // Angled top-left bright stone facet plane
+  drawHLineFb(cx - 4, bodyY - 5, 7, ROCK_PALE);
+  drawHLineFb(cx - 6, bodyY - 4, 6, ROCK_PALE);
 
-  // Expressive eyes (looking down when sniffing, wide & excited when barking!)
+  // Big protruding white 3D cartoon eyes
   int16_t eyeY = bodyY - 1 + (sniffing ? 2 : 0);
   if (blinking && !barking) {
     drawHLineFb(cx - 6, eyeY, 4, COLOR_BLACK);
@@ -1811,24 +1967,25 @@ void DandysWorldClockface::drawPebble(int16_t cx, int16_t groundY, bool blinking
   } else {
     fillCircleFb(cx - 4, eyeY, 3, COLOR_WHITE);
     fillCircleFb(cx + 4, eyeY, 3, COLOR_WHITE);
-    int16_t lookX = (dashing || barking) ? 1 : 0;
+    int16_t lookX = (dashing || barking) ? 1 : static_cast<int16_t>(roundf(sinf(_animTime * 1.2f)));
     int16_t lookY = sniffing ? 1 : 0;
     fillRectFb(cx - 4 + lookX, eyeY + lookY, 2, 2, COLOR_BLACK);
     fillRectFb(cx + 4 + lookX, eyeY + lookY, 2, 2, COLOR_BLACK);
   }
 
-  // Nose & mouth (open happy bark when using Speak!)
-  int16_t noseY = bodyY + 1 + (sniffing ? 2 : 0);
+  // Round black button nose (with playful idle sniff twitch!) & mouth
+  int16_t sniffTwitch = (interact <= 0.0f && fmodf(_animTime, 3.2f) < 0.25f) ? -1 : 0;
+  int16_t noseY = bodyY + 1 + (sniffing ? 2 : sniffTwitch);
   fillRectFb(cx - 1, noseY, 2, 2, COLOR_BLACK);
   if (barking) {
     fillRectFb(cx - 2, noseY + 2, 5, 3, COLOR_BLACK);
-    fillRectFb(cx - 1, noseY + 3, 3, 2, 0xF9CE); // Happy barking mouth!
+    fillRectFb(cx - 1, noseY + 3, 3, 2, 0xF9CE);
   } else {
     setPx(cx - 2, noseY + 2, COLOR_BLACK);
     setPx(cx + 2, noseY + 2, COLOR_BLACK);
   }
 
-  // Chalky clover cheek marks
+  // Hollow chalky clover cheek marks
   setPx(cx - 8, bodyY + 2, CLOVER_MARK);
   setPx(cx - 7, bodyY + 1, CLOVER_MARK);
   setPx(cx - 7, bodyY + 3, CLOVER_MARK);
@@ -1838,13 +1995,14 @@ void DandysWorldClockface::drawPebble(int16_t cx, int16_t groundY, bool blinking
 }
 
 // -----------------------------------------------------------------------------
-// 3. SHELLY — Turning Ichor Machine crank + cheering Inspiration boost!
+// 3. SHELLY — Smooth coiled ammonite fossil shell (no blocky protrusion!) + skirt
 // -----------------------------------------------------------------------------
 void DandysWorldClockface::drawShelly(int16_t cx, int16_t groundY, bool blinking, float interact, uint8_t variant)
 {
   const uint16_t SHELL_LIGHT = 0xFFBC;
   const uint16_t SHELL_BEIGE = 0xF717;
   const uint16_t SHELL_SHADE = 0xC550;
+  const uint16_t SHELL_RIDGE = 0x9C2B;
   const uint16_t SHELL_DARK  = 0x18C3;
   const uint16_t SHIRT_TAN   = 0xDDF3;
   const uint16_t SKIRT_BRN   = 0x72A4;
@@ -1854,24 +2012,28 @@ void DandysWorldClockface::drawShelly(int16_t cx, int16_t groundY, bool blinking
   bool cheering = (interact >= 0.68f && interact < 0.92f) ||
                   (interact > 0.18f && interact < 0.85f && variant != 0);
 
-  // Subtle forward lean while cranking the machine
   int16_t leanX = cranking ? 1 : 0;
-  int16_t headY = groundY - 21 + (cranking ? static_cast<int16_t>(roundf(sinf(_animTime * 11.0f))) : 0);
+  int16_t headY = groundY - 22 + (cranking ? static_cast<int16_t>(roundf(sinf(_animTime * 11.0f))) : 0);
 
-  // Legs
+  // Legs (with cheerful idle right-foot tap, top anchored under skirt!)
+  int16_t tap = (interact <= 0.0f && fmodf(_animTime * 2.5f, 2.0f) < 0.25f) ? -1 : 0;
   fillRectFb(cx - 3, groundY - 4, 2, 4, SHELL_BEIGE);
-  fillRectFb(cx + 2, groundY - 4, 2, 4, SHELL_BEIGE);
+  fillRectFb(cx + 2, groundY - 4, 2, 4 + tap, SHELL_BEIGE);
 
-  // Shirt & flared suspender skirt
+  // Light brown sleeveless undershirt & flared dark brown suspender skirt
   fillRectFb(cx - 4 + leanX, groundY - 13, 9, 5, SHIRT_TAN);
   for (int16_t dy = 0; dy < 6; ++dy) {
-    int16_t hw = 4 + dy / 2;
+    int16_t hw = 4 + (dy * 3) / 5;
     drawHLineFb(cx - hw, groundY - 9 + dy, hw * 2 + 1, SKIRT_BRN);
   }
   drawVLineFb(cx - 3 + leanX, groundY - 13, 5, SKIRT_BRN);
   drawVLineFb(cx + 3 + leanX, groundY - 13, 5, SKIRT_BRN);
+  setPx(cx - 3 + leanX, groundY - 9, 0xFFE0);
+  setPx(cx + 3 + leanX, groundY - 9, 0xFFE0);
+  // Subtle neck separation
+  drawHLineFb(cx - 2 + leanX, groundY - 14, 5, SHELL_SHADE);
 
-  // Arms: cranking the Ichor machine handle on the right vs raising arms to cheer!
+  // Arms
   if (cranking) {
     int16_t crankY = static_cast<int16_t>(roundf(sinf(_animTime * 11.0f) * 2.0f));
     drawLineFb(cx - 4, groundY - 12, cx - 7, groundY - 9, SHELL_BEIGE);
@@ -1884,19 +2046,21 @@ void DandysWorldClockface::drawShelly(int16_t cx, int16_t groundY, bool blinking
     drawLineFb(cx + 5, groundY - 12, cx + 8, groundY - 10, SHELL_BEIGE);
   }
 
-  // Ammonite fossil shell head
+  // Smooth, plump coiled ammonite shell head (NO square block sticking out the left!)
   fillEllipseFb(cx + leanX, headY, 9, 8, SHELL_SHADE);
-  fillEllipseFb(cx + 1 + leanX, headY, 8, 7, SHELL_BEIGE);
-  drawHLineFb(cx - 2 + leanX, headY - 6, 6, SHELL_LIGHT);
-  setPx(cx + 6 + leanX, headY - 4, SHELL_SHADE);
-  setPx(cx + 7 + leanX, headY - 1, SHELL_SHADE);
-  setPx(cx + 6 + leanX, headY + 3, SHELL_SHADE);
+  fillEllipseFb(cx + leanX, headY, 8, 7, SHELL_BEIGE);
+  // Top highlight & curved ammonite spiral ridges sweeping from top-right into coil
+  drawHLineFb(cx - 3 + leanX, headY - 6, 7, SHELL_LIGHT);
+  drawLineFb(cx + 4 + leanX, headY - 6, cx + 7 + leanX, headY - 3, SHELL_RIDGE);
+  drawLineFb(cx + 6 + leanX, headY - 2, cx + 7 + leanX, headY + 2, SHELL_RIDGE);
+  drawHLineFb(cx - 3 + leanX, headY - 4, 6, SHELL_RIDGE); // Inner coil line across brow
+  // Smooth crescent-shaped dark ammonite opening (aperture) nestled cleanly INSIDE the left curve!
+  fillEllipseFb(cx - 6 + leanX, headY, 2, 4, SHELL_DARK);
+  drawVLineFb(cx - 4 + leanX, headY - 3, 7, SHELL_RIDGE); // Inner lip rim
+  setPx(cx - 7 + leanX, headY - 4, SHELL_SHADE);          // Rounded top rim
+  setPx(cx - 7 + leanX, headY + 4, SHELL_SHADE);          // Rounded bottom rim
 
-  // Dark ammonite opening on left
-  fillEllipseFb(cx - 7 + leanX, headY + 1, 2, 4, SHELL_DARK);
-  drawVLineFb(cx - 5 + leanX, headY - 2, 6, SHELL_SHADE);
-
-  // Eyes & eyelashes
+  // Cute eyes with tiny lower eyelashes
   if (cheering) {
     setPx(cx - 2, headY - 1, COLOR_BLACK);
     setPx(cx - 1, headY - 2, COLOR_BLACK);
@@ -1924,7 +2088,7 @@ void DandysWorldClockface::drawShelly(int16_t cx, int16_t groundY, bool blinking
 }
 
 // -----------------------------------------------------------------------------
-// 4. SPROUT — Stirring strawberry batter & lobbing Baked with Love cupcake
+// 4. SPROUT — True tapered strawberry head, splayed mint leaf crown & striped scarf
 // -----------------------------------------------------------------------------
 void DandysWorldClockface::drawSprout(int16_t cx, int16_t groundY, bool blinking, float interact, uint8_t variant)
 {
@@ -1939,41 +2103,53 @@ void DandysWorldClockface::drawSprout(int16_t cx, int16_t groundY, bool blinking
   bool stirring = (interact > 0.10f && interact < 0.45f && variant == 0);
   bool serving  = (interact >= 0.45f && interact < 0.80f && variant == 0) ||
                   (interact > 0.20f && interact < 0.80f && variant != 0);
-  int16_t headY = groundY - 21 + (stirring ? 1 : 0);
+  int16_t headY = groundY - 22 + (stirring ? 1 : 0);
 
-  // Legs & torso
-  fillRectFb(cx - 3, groundY - 4, 2, 4, BERRY_RED);
-  fillRectFb(cx + 2, groundY - 4, 2, 4, BERRY_RED);
-  fillEllipseFb(cx, groundY - 9, 5, 5, BERRY_RED);
+  // Slim legs & torso
+  fillRectFb(cx - 3, groundY - 5, 2, 5, BERRY_DARK);
+  fillRectFb(cx + 2, groundY - 5, 2, 5, BERRY_DARK);
+  fillRectFb(cx - 4, groundY - 12, 9, 7, BERRY_RED);
 
-  // Arms: stirring the mixing bowl vs tossing the cupcake!
+  // Arms
   if (stirring) {
     int16_t stir = static_cast<int16_t>(roundf(sinf(_animTime * 12.0f) * 2.0f));
-    drawLineFb(cx - 5, groundY - 10, cx - 7, groundY - 8, BERRY_RED);
-    drawLineFb(cx + 5, groundY - 10, cx + 9 + stir, groundY - 8, BERRY_RED);
+    drawLineFb(cx - 4, groundY - 10, cx - 7, groundY - 8, BERRY_RED);
+    drawLineFb(cx + 4, groundY - 10, cx + 9 + stir, groundY - 8, BERRY_RED);
   } else if (serving) {
-    drawLineFb(cx - 5, groundY - 10, cx - 8, groundY - 12, BERRY_RED);
-    drawLineFb(cx + 5, groundY - 10, cx + 10, groundY - 15, BERRY_RED);
+    drawLineFb(cx - 4, groundY - 10, cx - 8, groundY - 12, BERRY_RED);
+    drawLineFb(cx + 4, groundY - 10, cx + 10, groundY - 15, BERRY_RED);
   } else {
-    drawLineFb(cx - 5, groundY - 10, cx - 8, groundY - 9, BERRY_RED);
-    drawLineFb(cx + 5, groundY - 10, cx + 8, groundY - 9, BERRY_RED);
+    drawLineFb(cx - 4, groundY - 10, cx - 8, groundY - 8, BERRY_RED);
+    drawLineFb(cx + 4, groundY - 10, cx + 8, groundY - 8, BERRY_RED);
   }
 
-  // Strawberry head
-  fillEllipseFb(cx, headY - 1, 8, 7, BERRY_DARK);
-  fillEllipseFb(cx, headY - 1, 7, 6, BERRY_RED);
-  fillEllipseFb(cx, headY + 3, 5, 4, BERRY_RED);
+  // Authentic tapered STRAWBERRY head: broad rounded shoulders tapering to a pointed berry chin!
+  static const int8_t BERRY_HW[13] = {
+    5, 7, 8, 8, 8, 7, 7, 6, 5, 4, 3, 2, 1
+  };
+  for (int16_t i = 0; i < 13; ++i) {
+    int16_t hw = BERRY_HW[i];
+    int16_t y = headY - 6 + i;
+    drawHLineFb(cx - hw, y, hw * 2 + 1, BERRY_RED);
+    setPx(cx + hw, y, BERRY_DARK); // Subtle right-edge berry shading
+  }
   setPx(cx - 5, headY - 4, BERRY_HI);
-  setPx(cx - 4, headY - 5, BERRY_HI);
+  setPx(cx - 6, headY - 3, BERRY_HI);
 
-  // Mint-green leafy crown + bangs
-  fillEllipseFb(cx, headY - 8, 6, 3, LEAF_MINT);
-  fillEllipseFb(cx - 5, headY - 7, 3, 2, LEAF_DARK);
-  fillEllipseFb(cx + 5, headY - 7, 3, 2, LEAF_DARK);
-  drawLineFb(cx, headY - 10, cx - 2, headY - 12, LEAF_MINT);
-  drawLineFb(cx, headY - 10, cx + 2, headY - 12, LEAF_MINT);
-  fillRectFb(cx - 3, headY - 6, 2, 3, LEAF_MINT);
-  fillRectFb(cx + 2, headY - 6, 2, 3, LEAF_MINT);
+  // Splayed mint-green strawberry calyx leaf crown + pointed top sprout + two bangs
+  drawHLineFb(cx - 8, headY - 6, 17, LEAF_DARK);
+  drawHLineFb(cx - 7, headY - 7, 15, LEAF_MINT);
+  drawHLineFb(cx - 5, headY - 8, 11, LEAF_MINT);
+  drawHLineFb(cx - 2, headY - 9, 5,  LEAF_MINT);
+  // Pointed sprout leaves at very top (gently wiggling in idle!)
+  int16_t leafWig = static_cast<int16_t>(roundf(sinf(_animTime * 3.8f)));
+  drawLineFb(cx, headY - 9, cx - 3, headY - 12 + leafWig, LEAF_MINT);
+  drawLineFb(cx, headY - 9, cx + 3, headY - 12 - leafWig, LEAF_MINT);
+  // Two cute pointed leaf bangs dipping onto his forehead
+  fillRectFb(cx - 4, headY - 6, 2, 3, LEAF_MINT);
+  setPx(cx - 3, headY - 3, LEAF_MINT);
+  fillRectFb(cx + 3, headY - 6, 2, 3, LEAF_MINT);
+  setPx(cx + 3, headY - 3, LEAF_MINT);
 
   if (blinking) {
     drawHLineFb(cx - 4, headY - 1, 3, COLOR_BLACK);
@@ -1984,6 +2160,7 @@ void DandysWorldClockface::drawSprout(int16_t cx, int16_t groundY, bool blinking
     setPx(cx - 4, headY - 2, COLOR_WHITE);
     setPx(cx + 3, headY - 2, COLOR_WHITE);
   }
+  // 3 tiny strawberry freckles per cheek
   setPx(cx - 5, headY + 1, BERRY_DARK);
   setPx(cx - 4, headY + 2, BERRY_DARK);
   setPx(cx - 6, headY + 2, BERRY_DARK);
@@ -1994,7 +2171,7 @@ void DandysWorldClockface::drawSprout(int16_t cx, int16_t groundY, bool blinking
   setPx(cx,     headY + 3, COLOR_BLACK);
   setPx(cx + 1, headY + 2, COLOR_BLACK);
 
-  // White scarf with pink stripes & fluttering tail
+  // Iconic thick white winter scarf with pink horizontal stripes + fluttering tail
   fillRectFb(cx - 6, groundY - 14, 13, 4, SCARF_WHITE);
   drawHLineFb(cx - 6, groundY - 13, 13, SCARF_PINK);
   drawHLineFb(cx - 5, groundY - 11, 11, SCARF_PINK);
@@ -2005,7 +2182,7 @@ void DandysWorldClockface::drawSprout(int16_t cx, int16_t groundY, bool blinking
 }
 
 // -----------------------------------------------------------------------------
-// 5. VEE — Striding TV host swinging microphone tail overhead for Mic Check!
+// 5. VEE — Rounded-corner vintage CRT TV with dial knob, clean antennae & mic tail
 // -----------------------------------------------------------------------------
 void DandysWorldClockface::drawVee(int16_t cx, int16_t groundY, bool blinking, float interact, uint8_t variant)
 {
@@ -2019,100 +2196,114 @@ void DandysWorldClockface::drawVee(int16_t cx, int16_t groundY, bool blinking, f
 
   bool active   = (interact > 0.18f && interact < 0.85f);
   bool scanning = active && (variant == 0);
-  int16_t headTop = groundY - 30;
+  int16_t headTop = groundY - 29;
 
-  // Microphone tail swings HIGH up overhead during Mic Check!
+  // Microphone tail swings high overhead during Mic Check!
   if (scanning) {
     drawLineFb(cx + 4, groundY - 10, cx + 11, groundY - 20, LIMB_GRAY);
     drawLineFb(cx + 11, groundY - 20, cx + 8, groundY - 26, LIMB_GRAY);
-    fillCircleFb(cx + 8, groundY - 27, 2, LIME_BRIGHT); // Glowing live mic!
+    fillCircleFb(cx + 8, groundY - 27, 2, LIME_BRIGHT);
   } else {
     int16_t tailWag = static_cast<int16_t>(roundf(sinf(_animTime * 3.0f) * 2.0f));
     drawLineFb(cx + 4, groundY - 8, cx + 11, groundY - 10 + tailWag, LIMB_GRAY);
     fillCircleFb(cx + 12, groundY - 11 + tailWag, 2, BALL_GRAY);
   }
 
-  // Striding legs while pacing
+  // Striding legs
   int16_t stride = scanning ? 0 : static_cast<int16_t>(roundf(sinf(_animTime * 3.2f)));
   fillRectFb(cx - 3 + stride, groundY - 5, 2, 5, LIMB_GRAY);
   fillRectFb(cx + 2 - stride, groundY - 5, 2, 5, LIMB_GRAY);
 
-  // Pistachio torso + vibrant lime bow tie
-  fillRectFb(cx - 4, groundY - 14, 9, 9, TV_GREEN);
-  drawVLineFb(cx - 4, groundY - 14, 9, TV_HI);
-  drawVLineFb(cx + 4, groundY - 14, 9, TV_DARK);
-  if (scanning) {
-    // Showman pose: one hand on hip, one pointing up toward the mic!
-    drawLineFb(cx - 5, groundY - 12, cx - 8, groundY - 9, LIMB_GRAY);
-    drawLineFb(cx + 5, groundY - 12, cx + 9, groundY - 16, LIMB_GRAY);
-  } else {
-    drawLineFb(cx - 5, groundY - 12, cx - 8, groundY - 9, LIMB_GRAY);
-    drawLineFb(cx + 5, groundY - 12, cx + 8, groundY - 9, LIMB_GRAY);
+  // Tapered pistachio torso + vibrant lime bow tie
+  for (int16_t dy = 0; dy < 9; ++dy) {
+    int16_t hw = 3 + (dy >= 5 ? 1 : 0);
+    drawHLineFb(cx - hw, groundY - 14 + dy, hw * 2 + 1, TV_GREEN);
+    setPx(cx - hw, groundY - 14 + dy, TV_HI);
+    setPx(cx + hw, groundY - 14 + dy, TV_DARK);
   }
+  if (scanning) {
+    drawLineFb(cx - 4, groundY - 12, cx - 8, groundY - 9, LIMB_GRAY);
+    drawLineFb(cx + 4, groundY - 12, cx + 9, groundY - 16, LIMB_GRAY);
+  } else {
+    drawLineFb(cx - 4, groundY - 12, cx - 8, groundY - 9, LIMB_GRAY);
+    drawLineFb(cx + 4, groundY - 12, cx + 8, groundY - 9, LIMB_GRAY);
+  }
+  // Bold lime bow tie
   fillRectFb(cx - 3, groundY - 14, 2, 3, LIME_GLOW);
   fillRectFb(cx + 2, groundY - 14, 2, 3, LIME_GLOW);
   fillRectFb(cx - 1, groundY - 13, 3, 2, LIME_BRIGHT);
 
-  // Antennae: LEFT = zigzag, RIGHT = straight
-  drawLineFb(cx - 4, headTop, cx - 7, headTop - 3, LIMB_GRAY);
-  drawLineFb(cx - 7, headTop - 3, cx - 4, headTop - 5, LIMB_GRAY);
-  drawLineFb(cx - 4, headTop - 5, cx - 7, headTop - 7, LIMB_GRAY);
-  fillCircleFb(cx - 7, headTop - 7, 1, BALL_GRAY);
-  drawLineFb(cx + 4, headTop, cx + 6, headTop - 7, LIMB_GRAY);
-  fillCircleFb(cx + 6, headTop - 7, 1, BALL_GRAY);
+  // Cleanly proportioned antennae: LEFT = zigzag, RIGHT = straight, with gray tips
+  drawLineFb(cx - 4, headTop, cx - 6, headTop - 2, LIMB_GRAY);
+  drawLineFb(cx - 6, headTop - 2, cx - 4, headTop - 4, LIMB_GRAY);
+  drawLineFb(cx - 4, headTop - 4, cx - 6, headTop - 6, LIMB_GRAY);
+  fillCircleFb(cx - 6, headTop - 6, 1, BALL_GRAY);
+  drawLineFb(cx + 4, headTop, cx + 6, headTop - 6, LIMB_GRAY);
+  fillCircleFb(cx + 6, headTop - 6, 1, BALL_GRAY);
 
-  // Vintage pistachio TV monitor head
-  fillRectFb(cx - 10, headTop, 21, 15, TV_DARK);
-  fillRectFb(cx - 9, headTop + 1, 19, 13, TV_GREEN);
-  drawHLineFb(cx - 9, headTop + 1, 19, TV_HI);
-  fillRectFb(cx - 7, headTop + 3, 15, 10, COLOR_BLACK);
+  // Rounded-corner vintage pistachio TV monitor head (21x15 with chamfered corners)
+  fillRectFb(cx - 9,  headTop,     19, 15, TV_DARK);
+  fillRectFb(cx - 10, headTop + 1, 21, 13, TV_DARK);
+  fillRectFb(cx - 9,  headTop + 1, 19, 13, TV_GREEN);
+  drawHLineFb(cx - 8, headTop + 1, 17, TV_HI);
+  // Black CRT screen (slightly left-of-center to leave room for vintage TV dial knobs on right!)
+  fillRectFb(cx - 8, headTop + 3, 14, 10, COLOR_BLACK);
+  // Tiny vintage channel/volume knobs on right TV bevel!
+  fillRectFb(cx + 7, headTop + 4, 2, 2, TV_DARK);
+  setPx(cx + 7, headTop + 4, BALL_GRAY);
+  fillRectFb(cx + 7, headTop + 8, 2, 2, TV_DARK);
+  setPx(cx + 7, headTop + 8, LIME_GLOW);
 
-  // Dynamic CRT expressions: Var 0 = *v* Mic Check, Var 1 = ? Quiz, Var 2 = [O] Camera!
+  int16_t scx = cx - 1; // Screen center X
   if (active && variant == 1) {
-    // Glowing "?" Game Show Quiz prompt on CRT screen!
-    drawHLineFb(cx - 2, headTop + 4, 5, 0xFFE0);
-    setPx(cx + 2, headTop + 5, 0xFFE0);
-    drawHLineFb(cx, headTop + 6, 3, 0xFFE0);
-    setPx(cx, headTop + 7, 0xFFE0);
-    setPx(cx, headTop + 9, COLOR_WHITE);
+    drawHLineFb(scx - 2, headTop + 4, 5, 0xFFE0);
+    setPx(scx + 2, headTop + 5, 0xFFE0);
+    drawHLineFb(scx, headTop + 6, 3, 0xFFE0);
+    setPx(scx, headTop + 7, 0xFFE0);
+    setPx(scx, headTop + 9, COLOR_WHITE);
   } else if (active && variant == 2) {
-    // Glowing Camera Lens "[O]" on CRT screen!
-    drawCircleFb(cx, headTop + 7, 3, LIME_BRIGHT);
-    setPx(cx, headTop + 7, COLOR_WHITE);
-    drawVLineFb(cx - 5, headTop + 5, 5, LIME_GLOW);
-    drawVLineFb(cx + 5, headTop + 5, 5, LIME_GLOW);
+    drawCircleFb(scx, headTop + 7, 3, LIME_BRIGHT);
+    setPx(scx, headTop + 7, COLOR_WHITE);
+    drawVLineFb(scx - 5, headTop + 5, 5, LIME_GLOW);
+    drawVLineFb(scx + 5, headTop + 5, 5, LIME_GLOW);
   } else if (scanning) {
-    setPx(cx - 4, headTop + 6, LIME_BRIGHT);
-    setPx(cx - 5, headTop + 6, LIME_GLOW);
-    setPx(cx - 3, headTop + 6, LIME_GLOW);
-    setPx(cx - 4, headTop + 5, LIME_GLOW);
-    setPx(cx - 4, headTop + 7, LIME_GLOW);
-
-    setPx(cx + 4, headTop + 6, LIME_BRIGHT);
-    setPx(cx + 3, headTop + 6, LIME_GLOW);
-    setPx(cx + 5, headTop + 6, LIME_GLOW);
-    setPx(cx + 4, headTop + 5, LIME_GLOW);
-    setPx(cx + 4, headTop + 7, LIME_GLOW);
-
-    setPx(cx - 2, headTop + 9, LIME_GLOW);
-    drawHLineFb(cx - 1, headTop + 10, 3, LIME_BRIGHT);
-    setPx(cx + 2, headTop + 9, LIME_GLOW);
+    setPx(scx - 4, headTop + 6, LIME_BRIGHT);
+    setPx(scx - 5, headTop + 6, LIME_GLOW);
+    setPx(scx - 3, headTop + 6, LIME_GLOW);
+    setPx(scx - 4, headTop + 5, LIME_GLOW);
+    setPx(scx - 4, headTop + 7, LIME_GLOW);
+    setPx(scx + 4, headTop + 6, LIME_BRIGHT);
+    setPx(scx + 3, headTop + 6, LIME_GLOW);
+    setPx(scx + 5, headTop + 6, LIME_GLOW);
+    setPx(scx + 4, headTop + 5, LIME_GLOW);
+    setPx(scx + 4, headTop + 7, LIME_GLOW);
+    setPx(scx - 2, headTop + 9, LIME_GLOW);
+    drawHLineFb(scx - 1, headTop + 10, 3, LIME_BRIGHT);
+    setPx(scx + 2, headTop + 9, LIME_GLOW);
   } else if (blinking) {
-    drawHLineFb(cx - 5, headTop + 6, 3, LIME_GLOW);
-    drawHLineFb(cx + 3, headTop + 6, 3, LIME_GLOW);
-    drawHLineFb(cx - 2, headTop + 10, 5, LIME_GLOW);
+    drawHLineFb(scx - 5, headTop + 6, 3, LIME_GLOW);
+    drawHLineFb(scx + 3, headTop + 6, 3, LIME_GLOW);
+    drawHLineFb(scx - 2, headTop + 10, 5, LIME_GLOW);
   } else {
-    fillRectFb(cx - 5, headTop + 5, 2, 3, LIME_GLOW);
-    fillRectFb(cx + 3, headTop + 5, 2, 3, LIME_GLOW);
-    setPx(cx - 5, headTop + 5, LIME_BRIGHT);
-    setPx(cx + 3, headTop + 5, LIME_BRIGHT);
-    drawHLineFb(cx - 2, headTop + 10, 4, LIME_GLOW);
-    setPx(cx + 2, headTop + 9, LIME_BRIGHT);
+    // Subtle gliding CRT scanline + periodic cheeky wink!
+    int16_t scanY = headTop + 3 + (static_cast<int16_t>(_animTime * 10.0f) % 10);
+    drawHLineFb(cx - 8, scanY, 14, 0x0220);
+    bool winking = (interact <= 0.0f && fmodf(_animTime, 4.2f) < 0.35f);
+    fillRectFb(scx - 5, headTop + 5, 2, 3, LIME_GLOW);
+    setPx(scx - 5, headTop + 5, LIME_BRIGHT);
+    if (winking) {
+      drawHLineFb(scx + 3, headTop + 6, 3, LIME_BRIGHT); // Cheeky game-show wink!
+    } else {
+      fillRectFb(scx + 3, headTop + 5, 2, 3, LIME_GLOW);
+      setPx(scx + 3, headTop + 5, LIME_BRIGHT);
+    }
+    drawHLineFb(scx - 2, headTop + 10, 4, LIME_GLOW);
+    setPx(scx + 2, headTop + 9, LIME_BRIGHT);
   }
 }
 
 // -----------------------------------------------------------------------------
-// 6. GOURDY — Crouching pumpkin disguise -> "BOO!" pop + vine-tail candy flick!
+// 6. GOURDY — True 3-lobe scalloped pumpkin head, curved stem & big orange hands
 // -----------------------------------------------------------------------------
 void DandysWorldClockface::drawGourdy(int16_t cx, int16_t groundY, bool blinking, float interact, uint8_t variant)
 {
@@ -2128,17 +2319,17 @@ void DandysWorldClockface::drawGourdy(int16_t cx, int16_t groundY, bool blinking
                    (interact > 0.18f && interact < 0.85f && variant != 0);
 
   if (disguised) {
-    // Crouched down low into a disguised wobbling pumpkin!
     int16_t wob = static_cast<int16_t>(roundf(sinf(_animTime * 16.0f)));
-    int16_t py = groundY - 7;
-    fillRectFb(cx - 1 + wob, py - 10, 3, 4, STEM_BRN);
-    fillEllipseFb(cx + 5 + wob, py - 9, 3, 2, VINE_LIGHT);
-    fillEllipseFb(cx + wob, py, 10, 7, PUMP_DARK);
-    fillEllipseFb(cx + wob, py, 9, 6, PUMP_ORG);
-    drawVLineFb(cx - 4 + wob, py - 5, 11, PUMP_DARK);
-    drawVLineFb(cx + 4 + wob, py - 5, 11, PUMP_DARK);
-    drawVLineFb(cx - 2 + wob, py - 5, 10, PUMP_HI);
-    // Sly peeking eyes!
+    int16_t py = groundY - 6;
+    drawLineFb(cx + wob, py - 7, cx + 1 + wob, py - 10, STEM_BRN);
+    fillEllipseFb(cx + 5 + wob, py - 8, 3, 2, VINE_LIGHT);
+    // 3-lobe scalloped pumpkin silhouette!
+    fillEllipseFb(cx - 5 + wob, py, 5, 6, PUMP_DARK);
+    fillEllipseFb(cx + 5 + wob, py, 5, 6, PUMP_DARK);
+    fillEllipseFb(cx - 4 + wob, py, 4, 5, PUMP_ORG);
+    fillEllipseFb(cx + 4 + wob, py, 4, 5, PUMP_ORG);
+    fillEllipseFb(cx + wob,     py, 5, 6, PUMP_ORG);
+    drawVLineFb(cx - 2 + wob, py - 4, 8, PUMP_HI);
     setPx(cx - 3 + wob, py - 1, COLOR_WHITE);
     setPx(cx + 3 + wob, py - 1, COLOR_WHITE);
     return;
@@ -2146,7 +2337,7 @@ void DandysWorldClockface::drawGourdy(int16_t cx, int16_t groundY, bool blinking
 
   int16_t headY = groundY - 21 - (booPop ? 2 : 0);
 
-  // Curled vine tail whips forward to flick candy during booPop!
+  // Curled vine tail
   if (booPop) {
     drawLineFb(cx + 5, groundY - 9, cx + 12, groundY - 14, VINE_GRN);
     fillCircleFb(cx + 13, groundY - 15, 2, VINE_LIGHT);
@@ -2157,32 +2348,37 @@ void DandysWorldClockface::drawGourdy(int16_t cx, int16_t groundY, bool blinking
     fillCircleFb(cx + 13, groundY - 14 + tailBob, 2, VINE_LIGHT);
   }
 
-  // Legs & torso
+  // Legs & round pumpkin torso
   fillRectFb(cx - 3, groundY - 4, 2, 4, PUMP_ORG);
   fillRectFb(cx + 2, groundY - 4, 2, 4, PUMP_ORG);
   fillEllipseFb(cx, groundY - 9, 6, 5, PUMP_ORG);
   drawVLineFb(cx, groundY - 13, 9, PUMP_DARK);
 
-  // Arms throw wide open on "BOO!"
+  // Light-green arms with big chunky orange hands
   int16_t handLift = booPop ? -6 : 0;
   drawLineFb(cx - 6, groundY - 10, cx - 10, groundY - 9 + handLift, VINE_LIGHT);
   drawLineFb(cx + 6, groundY - 10, cx + 10, groundY - 9 + handLift, VINE_LIGHT);
   fillCircleFb(cx - 10, groundY - 9 + handLift, 2, PUMP_ORG);
   fillCircleFb(cx + 10, groundY - 9 + handLift, 2, PUMP_ORG);
 
-  // Stem & curling leaf on top
-  fillRectFb(cx - 1, headY - 11, 3, 4, STEM_BRN);
-  drawLineFb(cx + 2, headY - 9, cx + 6, headY - 11, VINE_GRN);
-  fillEllipseFb(cx + 6, headY - 10, 3, 2, VINE_LIGHT);
+  // Curved pumpkin stem & curling forest-green leaf
+  fillRectFb(cx - 1, headY - 9, 2, 3, STEM_BRN);
+  setPx(cx + 1, headY - 10, STEM_BRN);
+  drawLineFb(cx + 1, headY - 8, cx + 6, headY - 10, VINE_GRN);
+  fillEllipseFb(cx + 6, headY - 9, 3, 2, VINE_LIGHT);
 
-  // Pumpkin head
-  fillEllipseFb(cx, headY, 9, 7, PUMP_DARK);
-  fillEllipseFb(cx, headY, 8, 6, PUMP_ORG);
-  drawVLineFb(cx - 4, headY - 5, 11, PUMP_DARK);
-  drawVLineFb(cx + 4, headY - 5, 11, PUMP_DARK);
-  drawVLineFb(cx - 2, headY - 5, 10, PUMP_HI);
+  // True 3-lobe scalloped pumpkin head!
+  fillEllipseFb(cx - 5, headY, 5, 6, PUMP_DARK);
+  fillEllipseFb(cx + 5, headY, 5, 6, PUMP_DARK);
+  fillEllipseFb(cx - 4, headY, 4, 5, PUMP_ORG);
+  fillEllipseFb(cx + 4, headY, 4, 5, PUMP_ORG);
+  fillEllipseFb(cx,     headY, 5, 7, PUMP_ORG);
+  drawVLineFb(cx - 4, headY - 5, 10, PUMP_DARK);
+  drawVLineFb(cx + 4, headY - 5, 10, PUMP_DARK);
+  drawVLineFb(cx - 1, headY - 5, 10, PUMP_HI);
 
-  drawHLineFb(cx - 6, headY + 2, 13, COLOR_BLACK);
+  // Signature split-jaw jack-o-lantern crease
+  drawHLineFb(cx - 7, headY + 2, 15, COLOR_BLACK);
   if (booPop) {
     drawHLineFb(cx - 4, headY + 3, 9, 0xFFE0);
     setPx(cx - 2, headY + 3, COLOR_BLACK);
@@ -2195,21 +2391,25 @@ void DandysWorldClockface::drawGourdy(int16_t cx, int16_t groundY, bool blinking
     drawHLineFb(cx - 5, headY - 1, 3, COLOR_BLACK);
     drawHLineFb(cx + 3, headY - 1, 3, COLOR_BLACK);
   } else {
+    // Subtle warm candle-flicker glint inside Gourdy's big eyes!
+    bool warmGlint = (fmodf(_animTime * 5.0f, 3.0f) < 0.3f);
+    uint16_t pupilCol = warmGlint ? 0xFFE0 : COLOR_WHITE;
     fillCircleFb(cx - 4, headY - 1, 2, COLOR_BLACK);
     fillCircleFb(cx + 4, headY - 1, 2, COLOR_BLACK);
-    setPx(cx - 4, headY - 1, COLOR_WHITE);
+    setPx(cx - 4, headY - 1, pupilCol);
     setPx(cx - 3, headY - 2, COLOR_WHITE);
-    setPx(cx + 4, headY - 1, COLOR_WHITE);
+    setPx(cx + 4, headY - 1, pupilCol);
     setPx(cx + 5, headY - 2, COLOR_WHITE);
   }
 }
 
 // -----------------------------------------------------------------------------
-// 7. BASSIE — Skipping & tipping her Easter basket forward for Item Drop!
+// 7. BASSIE — True trapezoid woven wicker Easter basket + scalloped petal skirt
 // -----------------------------------------------------------------------------
 void DandysWorldClockface::drawBassie(int16_t cx, int16_t groundY, bool blinking, float interact, uint8_t variant)
 {
   const uint16_t WICKER_MAIN = 0xDF10;
+  const uint16_t WICKER_HI   = 0xF797;
   const uint16_t WICKER_DARK = 0xA488;
   const uint16_t HANDLE_BRN  = 0x7AA5;
   const uint16_t TOP_PURPLE  = 0x99FF;
@@ -2223,7 +2423,7 @@ void DandysWorldClockface::drawBassie(int16_t cx, int16_t groundY, bool blinking
   int16_t tiltY = tipping ? 2 : 0;
   int16_t headY = groundY - 21 + tiltY;
 
-  // Green-and-light-green striped socks (animated skip step!)
+  // Green-and-light-green striped socks
   int16_t step = (interact > 0.0f && interact < 0.30f) ? static_cast<int16_t>(roundf(sinf(_animTime * 10.0f))) : 0;
   for (int16_t dy = 0; dy < 5; ++dy) {
     uint16_t sc = (dy & 1) ? SOCK_LIGHT : SOCK_GRN;
@@ -2231,7 +2431,7 @@ void DandysWorldClockface::drawBassie(int16_t cx, int16_t groundY, bool blinking
     fillRectFb(cx + 2 - step, groundY - 4 + dy, 2, 1, sc);
   }
 
-  // Purple tank top & swaying pink flower-petal skirt
+  // Purple tank top & bell-shaped scalloped pink flower-petal skirt
   fillRectFb(cx - 4, groundY - 14, 9, 5, TOP_PURPLE);
   int16_t skirtSway = static_cast<int16_t>(roundf(sinf(_animTime * 3.0f)));
   for (int16_t dy = 0; dy < 6; ++dy) {
@@ -2244,35 +2444,46 @@ void DandysWorldClockface::drawBassie(int16_t cx, int16_t groundY, bool blinking
     setPx(px + 1 + skirtSway, groundY - 4, SKIRT_DEEP);
   }
 
-  // Arms hold the basket handles when tipping forward for Item Drop!
+  // Arms
   if (tipping) {
-    drawLineFb(cx - 5, groundY - 13, cx - 7 + tiltX, headY + 1, WICKER_MAIN);
-    drawLineFb(cx + 5, groundY - 13, cx + 9 + tiltX, headY + 1, WICKER_MAIN);
+    drawLineFb(cx - 5, groundY - 13, cx - 7 + tiltX, headY - 1, WICKER_MAIN);
+    drawLineFb(cx + 5, groundY - 13, cx + 9 + tiltX, headY - 1, WICKER_MAIN);
   } else {
     drawLineFb(cx - 5, groundY - 13, cx - 8, groundY - 10, WICKER_MAIN);
     drawLineFb(cx + 5, groundY - 13, cx + 8, groundY - 10, WICKER_MAIN);
   }
 
-  // Two basket handles
-  drawCircleFb(cx - 9 + tiltX, headY, 3, HANDLE_BRN);
-  drawCircleFb(cx + 9 + tiltX, headY, 3, HANDLE_BRN);
-
-  // Pastel Easter flowers peeking from top of basket
-  fillCircleFb(cx - 4 + tiltX, headY - 7, 2, SKIRT_PINK);
-  setPx(cx - 4 + tiltX, headY - 7, 0xFFE0);
+  // Pastel Easter flowers nestled inside the open top rim (gently bobbing in idle!)
+  int16_t flBob = static_cast<int16_t>(roundf(sinf(_animTime * 3.5f)));
+  fillCircleFb(cx - 4 + tiltX, headY - 7 + (flBob > 0 ? -1 : 0), 2, SKIRT_PINK);
+  setPx(cx - 4 + tiltX, headY - 7 + (flBob > 0 ? -1 : 0), 0xFFE0);
   fillCircleFb(cx + tiltX,     headY - 8, 2, 0xFFE0);
   setPx(cx + tiltX,     headY - 8, COLOR_WHITE);
-  fillCircleFb(cx + 4 + tiltX, headY - 7, 2, 0xC5DF);
-  setPx(cx + 4 + tiltX, headY - 7, 0xFFE0);
+  fillCircleFb(cx + 4 + tiltX, headY - 7 + (flBob < 0 ? -1 : 0), 2, 0xC5DF);
+  setPx(cx + 4 + tiltX, headY - 7 + (flBob < 0 ? -1 : 0), 0xFFE0);
 
-  // Woven wicker basket head
-  fillEllipseFb(cx + tiltX, headY, 8, 7, WICKER_DARK);
-  fillEllipseFb(cx + tiltX, headY, 7, 6, WICKER_MAIN);
-  drawHLineFb(cx - 7 + tiltX, headY - 5, 15, WICKER_DARK);
-  for (int16_t wx = cx - 5; wx <= cx + 5; wx += 3) {
+  // Authentic TRAPEZOID woven wicker Easter basket head (wide braided rim -> tapered base!)
+  for (int16_t dy = -5; dy <= 5; ++dy) {
+    int16_t hw = 8 - ((dy + 5) * 3) / 10; // 8px half-width at rim -> 5px at bottom base
+    int16_t y = headY + dy;
+    drawHLineFb(cx - hw + tiltX, y, hw * 2 + 1, WICKER_MAIN);
+    setPx(cx - hw + tiltX, y, WICKER_DARK);
+    setPx(cx + hw + tiltX, y, WICKER_DARK);
+  }
+  // Thickened braided basket top rim & subtle weave texture
+  drawHLineFb(cx - 9 + tiltX, headY - 6, 19, WICKER_HI);
+  drawHLineFb(cx - 9 + tiltX, headY - 5, 19, WICKER_DARK);
+  drawHLineFb(cx - 5 + tiltX, headY + 5, 11, WICKER_DARK);
+  for (int16_t wx = cx - 6; wx <= cx + 6; wx += 3) {
     setPx(wx + tiltX, headY - 4, WICKER_DARK);
     setPx(wx + 1 + tiltX, headY + 4, WICKER_DARK);
   }
+
+  // Clean arched side basket handles tucked neatly against the rim (no big circles!)
+  drawLineFb(cx - 9 + tiltX, headY - 5, cx - 10 + tiltX, headY - 2, HANDLE_BRN);
+  drawLineFb(cx - 10 + tiltX, headY - 2, cx - 8 + tiltX, headY + 1, HANDLE_BRN);
+  drawLineFb(cx + 9 + tiltX, headY - 5, cx + 10 + tiltX, headY - 2, HANDLE_BRN);
+  drawLineFb(cx + 10 + tiltX, headY - 2, cx + 8 + tiltX, headY + 1, HANDLE_BRN);
 
   if (blinking) {
     drawHLineFb(cx - 4 + tiltX, headY - 1, 2, COLOR_BLACK);
@@ -2293,7 +2504,7 @@ void DandysWorldClockface::drawBassie(int16_t cx, int16_t groundY, bool blinking
 }
 
 // -----------------------------------------------------------------------------
-// 8. BOBETTE — Waddling while carrying Gift Box, setting it down & clapping!
+// 8. BOBETTE — Glossy spherical red Christmas bauble + fluted silver cap & sweater
 // -----------------------------------------------------------------------------
 void DandysWorldClockface::drawBobette(int16_t cx, int16_t groundY, bool blinking, float interact, uint8_t variant)
 {
@@ -2309,15 +2520,14 @@ void DandysWorldClockface::drawBobette(int16_t cx, int16_t groundY, bool blinkin
   bool clapping = (interact >= 0.50f && interact < 0.88f && variant == 0) ||
                   (interact > 0.20f && interact < 0.85f && variant != 0);
 
-  // Cute waddle tilt while carrying the gift box
   int16_t waddle = carrying ? static_cast<int16_t>(roundf(sinf(_animTime * 10.0f))) : 0;
-  int16_t headY = groundY - 21 + abs(waddle);
+  int16_t headY = groundY - 22 + abs(waddle);
 
   // Legs
   fillRectFb(cx - 3 + waddle, groundY - 3, 2, 3, BAUBLE_RED);
   fillRectFb(cx + 2 - waddle, groundY - 3, 2, 3, BAUBLE_RED);
 
-  // Cozy green Christmas sweater with snowflake motif & white fur trim
+  // Cozy chubby green Christmas sweater with snowflake motif & fluffy white fur trim
   fillEllipseFb(cx, groundY - 9, 7, 6, SWEATER_GRN);
   drawHLineFb(cx - 5, groundY - 14, 11, FUR_WHITE);
   drawHLineFb(cx - 6, groundY - 4, 13, FUR_WHITE);
@@ -2330,7 +2540,7 @@ void DandysWorldClockface::drawBobette(int16_t cx, int16_t groundY, bool blinkin
   setPx(cx - 4, groundY - 7, FUR_WHITE);
   setPx(cx + 4, groundY - 7, FUR_WHITE);
 
-  // Arms: both reaching right to carry gift box, or happily clapping/waving when it pops open!
+  // Arms with white fur cuffs
   if (carrying) {
     drawLineFb(cx + 3, groundY - 11, cx + 8, groundY - 10, SWEATER_GRN);
     drawLineFb(cx + 5, groundY - 8,  cx + 9, groundY - 7,  SWEATER_GRN);
@@ -2348,19 +2558,26 @@ void DandysWorldClockface::drawBobette(int16_t cx, int16_t groundY, bool blinkin
     fillCircleFb(cx + 10, groundY - 8, 1, FUR_WHITE);
   }
 
-  // Bright silver ornament cap & hook
-  drawCircleFb(cx, headY - 11, 2, CAP_SILVER);
-  fillRectFb(cx - 3, headY - 9, 7, 3, CAP_SILVER);
-  drawHLineFb(cx - 3, headY - 7, 7, CAP_DARK);
+  // Dainty fluted silver ornament crown & wire hook loop on top
+  drawCircleFb(cx, headY - 11, 1, CAP_SILVER);
+  fillRectFb(cx - 2, headY - 9, 5, 2, CAP_SILVER);
+  drawHLineFb(cx - 3, headY - 8, 7, CAP_DARK);
 
-  // Glossy red bauble head
-  fillCircleFb(cx, headY, 7, BAUBLE_DARK);
-  fillCircleFb(cx, headY, 6, BAUBLE_RED);
-  drawVLineFb(cx - 5, headY - 3, 6, BAUBLE_DARK);
-  drawVLineFb(cx + 5, headY - 3, 6, BAUBLE_DARK);
-  setPx(cx - 4, headY - 4, COLOR_WHITE);
-  setPx(cx - 3, headY - 4, 0xFBAE);
-  setPx(cx - 4, headY - 3, 0xFBAE);
+  // Full spherical glossy red Christmas bauble head!
+  fillCircleFb(cx, headY, 8, BAUBLE_DARK);
+  fillCircleFb(cx, headY, 7, BAUBLE_RED);
+  // Subtle darker red decorative vertical ornament stripes
+  drawVLineFb(cx - 5, headY - 4, 8, BAUBLE_DARK);
+  drawVLineFb(cx + 5, headY - 4, 8, BAUBLE_DARK);
+  // Crisp curved glossy highlight on upper-left of bauble (with twinkling star glint!)
+  setPx(cx - 4, headY - 5, COLOR_WHITE);
+  setPx(cx - 5, headY - 4, COLOR_WHITE);
+  setPx(cx - 3, headY - 5, 0xFBAE);
+  setPx(cx - 5, headY - 3, 0xFBAE);
+  if (fmodf(_animTime * 2.5f, 3.0f) < 0.35f) {
+    setPx(cx - 4, headY - 6, COLOR_WHITE);
+    setPx(cx - 6, headY - 4, COLOR_WHITE);
+  }
 
   if (blinking) {
     drawHLineFb(cx - 3, headY - 1, 2, COLOR_BLACK);
@@ -2386,15 +2603,15 @@ void DandysWorldClockface::drawShopPartyScene()
   drawDandy(STAGE_CENTER_X, STAGE_GROUND_Y, blinking, 0.5f, 2);
   drawShopCounter(STAGE_CENTER_X, STAGE_GROUND_Y, true);
 
-  // 3 cheering mini buddies visiting together!
-  drawMiniBuddy(TOON_PEBBLE, 12, STAGE_GROUND_Y, true);
-  drawMiniBuddy(TOON_ASTRO,  51, STAGE_GROUND_Y, true);
-  drawMiniBuddy(TOON_SPROUT, 46, STAGE_GROUND_Y - 12, true);
+  // 3 cheering mini buddies visiting together around the shop counter!
+  drawMiniBuddy(TOON_PEBBLE, 11, STAGE_GROUND_Y, true);
+  drawMiniBuddy(TOON_SPROUT, 48, STAGE_GROUND_Y, true);
+  drawMiniBuddy(TOON_ASTRO,  55, STAGE_GROUND_Y - 2, true);
 
   // Alternating celebratory emote bubbles
   int beat = static_cast<int>(_animTime * 2.0f) % 3;
-  if (beat == 0)      drawEmoteBubble(12, 22, EMOTE_HEART, 0xF800);
-  else if (beat == 1) drawEmoteBubble(51, 22, EMOTE_STAR,  0xFFE0);
+  if (beat == 0)      drawEmoteBubble(11, 22, EMOTE_HEART, 0xF800);
+  else if (beat == 1) drawEmoteBubble(48, 22, EMOTE_STAR,  0xFFE0);
   else                drawEmoteBubble(32, 11, EMOTE_NOTE,  0x5FE0);
 
   // Raining golden VHS Tapes!
@@ -2430,9 +2647,9 @@ void DandysWorldClockface::drawBirthdayScene()
 
     case TOON_ASTRO: {
       // 2. Astro: Levitates casting a glowing Birthday Wish Shooting Star!
-      int16_t ay = gy - 4 - static_cast<int16_t>(sinf(_animTime * 2.5f) * 2.0f);
+      int16_t ay = gy - 2 - static_cast<int16_t>(roundf(sinf(_animTime * 2.5f)));
       drawAstro(cx, ay, blinking, 0.5f, 0);
-      drawPartyHat(cx, ay - 29, 0x87FF, 0xFFE0);
+      drawPartyHat(cx - 2, ay - 28, 0x87FF, 0xFFE0);
       // Shooting birthday wish star arcing across the cab!
       int16_t sx = 12 + static_cast<int16_t>(cyc * 42.0f);
       int16_t sy = 26 - static_cast<int16_t>(sinf(cyc * PI_F) * 10.0f);
@@ -2446,8 +2663,8 @@ void DandysWorldClockface::drawBirthdayScene()
     case TOON_PEBBLE: {
       // 3. Pebble: Chases & boops a bouncing floating Birthday Balloon!
       int16_t px = 22 + static_cast<int16_t>(sinf(_animTime * 3.2f) * 9.0f);
-      drawPebble(px, gy, blinking, 0.4f, 0);
-      drawPartyHat(px, gy - 20, 0x07FF, 0xFFE0);
+      drawPebble(px, gy, blinking, 0.0f, 0);
+      drawPartyHat(px, gy - 17, 0x07FF, 0xFFE0);
       int16_t bx = 42 + static_cast<int16_t>(cosf(_animTime * 3.2f) * 4.0f);
       int16_t by = 24 + static_cast<int16_t>(sinf(_animTime * 4.5f) * 4.0f);
       drawBalloon(bx, by, 0xF800);
@@ -2496,8 +2713,8 @@ void DandysWorldClockface::drawBirthdayScene()
         drawGiftBox(32, gy, false);
         drawEmoteBubble(32, 24, EMOTE_EXCL, 0xFFE0);
       } else {
-        drawGourdy(32, gy - 3, blinking, 0.6f, 0);
-        drawPartyHat(32, gy - 34, 0xD35F, 0xFFE0);
+        drawGourdy(32, gy, blinking, 0.6f, 0);
+        drawPartyHat(32, gy - 30, 0xD35F, 0xFFE0);
         drawGiftBox(32, gy, true);
         drawBalloon(14, 24, 0xFA40);
         drawBalloon(50, 24, 0xD35F);
@@ -2608,22 +2825,25 @@ void DandysWorldClockface::drawElevatorFrameAndHeader()
   drawVLineFb(59, CAB_TOP, CAB_HEIGHT, COLOR_BRASS_HI);
   drawVLineFb(62, CAB_TOP, CAB_HEIGHT, COLOR_BRASS_MID);
 
-  // Arrival theme-color ripple running down the inner brass pillars when doors open!
+  // Arrival theme-color ripple running down the inner brass pillars (clamped to cab!)
   if (_doorRippleTimer > 0.0f) {
     int16_t ry = CAB_TOP + static_cast<int16_t>((1.0f - _doorRippleTimer) * CAB_HEIGHT);
     for (int16_t dy = -3; dy <= 3; ++dy) {
-      setPx(4,  ry + dy, theme.nameColor);
-      setPx(59, ry + dy, theme.nameColor);
+      int16_t py = ry + dy;
+      if (py >= CAB_TOP && py <= CAB_BOTTOM) {
+        setPx(4,  py, theme.nameColor);
+        setPx(59, py, theme.nameColor);
+      }
     }
   }
 
-  // 9 tiny Ichor-machine progress LEDs along the lintel (y = 9) lighting up as floors climb!
+  // 9 tiny floor-progress LEDs tucked cleanly inside the bottom of the black header (y = 8)
   for (uint8_t i = 0; i < TOON_COUNT; ++i) {
     int16_t lx = 11 + i * 5;
     bool lit = (i < _floorNumber) || _shopPartyActive;
     uint16_t ledCol = lit ? (_isBirthday ? 0xF81F : (i + 1 == _floorNumber ? theme.nameColor : 0x07FF))
-                          : COLOR_BRASS_DARK;
-    drawHLineFb(lx, HEADER_H - 1, 2, ledCol);
+                          : 0x2104; // Subtle unlit LED dot on black panel
+    drawHLineFb(lx, HEADER_H - 2, 2, ledCol);
   }
 
   // Elevator call button panel on right pillar

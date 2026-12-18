@@ -162,7 +162,7 @@ class DandysWorldClockface : public IClockface {
     void drawGiftBox(int16_t cx, int16_t groundY, bool opened);
     void drawEasterEgg(int16_t cx, int16_t groundY, float wobble, bool cracked);
     void drawEmoteBubble(int16_t cx, int16_t topY, EmoteKind kind, uint16_t accentColor);
-    void drawMiniBuddy(uint8_t buddyToon, int16_t cx, int16_t groundY, bool happy);
+    void drawMiniBuddy(uint8_t buddyToon, int16_t cx, int16_t groundY, bool happy, float act = 0.5f);
 
     // Individual spotlight Toon renderers (each with 3 distinct in-game action variants)
     void drawDandy(int16_t cx, int16_t groundY, bool blinking, float interact, uint8_t variant);
