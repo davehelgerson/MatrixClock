@@ -20,7 +20,11 @@ Lean operational guide for AI coding agents working in MatrixClock. See [ARCHITE
 - **Stack, overflow & bounds safety:**
   - Keep large arrays, sprites, and buffers as class members or allocated once in `setup()`, not on the stack inside `IClockface::update()` or LVGL callbacks (`Task_Time` has 20 KB, `Task_TFT` 10 KB, `Task_Control` 4 KB, monitored via `Diagnostics::watchTask()` in `/diag`).
   - Keep matrix coordinates within `0..63`, `ClockfaceRegistry::COUNT <= 32` (`uint32_t` bitmask), and user/NVS strings bounded (use `WifiConfig::toDisplayAscii(src, maxLen)` and bounded copies).
-  - Use unsigned subtraction (`millis() - last >= interval`) for timers so 49-day `millis()` wraparound is safe.
+  - Use unsigned subtraction (`millis() - last >= interval`) for timers so 49-day `millis()` wraparound is safe, and wrap accumulating `float` animation timers (e.g., mod `3600.0f`) so trig precision stays crisp over multi-day uptime.
+- **64×64 LED matrix art & animation:**
+  - Prefer bright, contrasting character colors against deep, dark complementary backgrounds rather than 1 px black outlines (which look chunky at 64×64).
+  - Anchor limbs/tails inside torsos so posture changes never detach legs; keep both main and mini/cameo silhouettes faithful (eyes, feet, iconic head shapes); scale state position offsets through smooth entry/exit envelopes so characters never teleport.
+  - Clamp decorative effects/ripples strictly to their scene bounds so they never bleed into headers or the bottom clock bar.
 - **NVS & migrations:** Preserve `ClockfaceRegistry::SCHEMA_V1_SETTINGS_INDEX` and `WifiConfig::migrateFaceIndicesIfNeeded()` when adding faces so existing NVS preferences migrate cleanly.
 
 ## Recipe: Adding a New Clockface
@@ -30,4 +34,5 @@ Lean operational guide for AI coding agents working in MatrixClock. See [ARCHITE
 3. Instantiate it in `ClockApp::initClockfaces()` (`Clock/src/app/ClockApp.cpp`).
 4. If face indices shift, update `WifiConfig::migrateFaceIndicesIfNeeded()` (`Clock/src/core/WifiConfig.cpp`) so saved selected/enabled face masks stay valid.
 5. **Demo Mode (optional):** If the face supports Demo Mode (like `Aquarium`, `Haunted House`, `Christmas`, `Snoopy`, and `Dandy's World`), add a `WifiConfig::loadDemo*()` getter, extend `WifiConfig::saveDemoModes()`, and wire the toggle into `WifiClockface` (HTML checkbox + save handler).
-6. Run `pio run` to verify compilation.
+6. Update `README.md` (Clock Faces table + face count) and `ARCHITECTURE.md` (face count) to document the new face.
+7. Run `pio run` to verify compilation.

@@ -10,8 +10,11 @@ namespace {
 const char *PREF_NAMESPACE = "wifi";
 const char *MSG_NAMESPACE  = "dad"; // Kept as "dad" for NVS backward compatibility
 const char *KEY_MSG_MENU   = "menu";
-const char *DAYS_NAMESPACE  = "days";
-const char *KEY_DAYS_EVENTS = "events";
+const char *DAYS_NAMESPACE   = "days";
+const char *KEY_DAYS_EVENTS  = "events";
+const char *MAGIC8_NAMESPACE = "magic8";
+const char *KEY_MAGIC8_ANS   = "answers";
+const char *KEY_MAGIC8_HOLD  = "hold_s";
 const char *KEY_MSG_TOP    = "top";
 const char *KEY_MSG_BOT    = "bot";
 const char *KEY_MSG_SAY    = "sayings";
@@ -37,6 +40,30 @@ const char *const DEFAULT_MSG_SAYINGS[] = {
   "You are courageous and strong!"
 };
 constexpr size_t DEFAULT_MSG_SAYINGS_COUNT = sizeof(DEFAULT_MSG_SAYINGS) / sizeof(DEFAULT_MSG_SAYINGS[0]);
+
+const char *const DEFAULT_MAGIC8_ANSWERS[] = {
+  "It is certain",
+  "It is decidedly so",
+  "Without a doubt",
+  "Yes definitely",
+  "You may rely on it",
+  "As I see it, yes",
+  "Most likely",
+  "Outlook good",
+  "Yes",
+  "Signs point to yes",
+  "Reply hazy, try again",
+  "Ask again later",
+  "Better not tell you now",
+  "Cannot predict now",
+  "Concentrate and ask again",
+  "Don't count on it",
+  "My reply is no",
+  "My sources say no",
+  "Outlook not so good",
+  "Very doubtful"
+};
+constexpr size_t DEFAULT_MAGIC8_ANSWERS_COUNT = sizeof(DEFAULT_MAGIC8_ANSWERS) / sizeof(DEFAULT_MAGIC8_ANSWERS[0]);
 const char *KEY_SSID       = "ssid";
 const char *KEY_PASSWORD   = "pass";
 const char *KEY_ROTATION   = "rot";
@@ -515,6 +542,101 @@ bool WifiConfig::saveMessages(const std::vector<String> &sayings)
   }
   prefs.end();
   return true;
+}
+
+void WifiConfig::loadDefaultMagic8Answers(std::vector<String> &out)
+{
+  out.clear();
+  out.reserve(DEFAULT_MAGIC8_ANSWERS_COUNT);
+  for (size_t i = 0; i < DEFAULT_MAGIC8_ANSWERS_COUNT; ++i) {
+    out.emplace_back(DEFAULT_MAGIC8_ANSWERS[i]);
+  }
+}
+
+void WifiConfig::loadMagic8Answers(std::vector<String> &out)
+{
+  out.clear();
+  Preferences prefs;
+  if (!prefs.begin(MAGIC8_NAMESPACE, true)) {
+    loadDefaultMagic8Answers(out);
+    return;
+  }
+  String raw = prefs.isKey(KEY_MAGIC8_ANS) ? prefs.getString(KEY_MAGIC8_ANS, "") : "";
+  prefs.end();
+
+  int start = 0;
+  while (start < (int)raw.length()) {
+    int nl = raw.indexOf('\n', start);
+    if (nl < 0) nl = raw.length();
+    String line = toDisplayAscii(raw.substring(start, nl), 48);
+    line.trim();
+    if (line.length() > 0) {
+      out.push_back(line);
+    }
+    start = nl + 1;
+  }
+
+  if (out.empty()) {
+    loadDefaultMagic8Answers(out);
+  }
+}
+
+bool WifiConfig::saveMagic8Answers(const std::vector<String> &answers)
+{
+  String joined;
+  size_t count = 0;
+  for (size_t i = 0; i < answers.size() && count < 40; ++i) {
+    String line = toDisplayAscii(answers[i], 48);
+    line.replace("\r", "");
+    line.replace("\n", " ");
+    line.trim();
+    if (line.length() == 0) continue;
+    if (joined.length() > 0) joined += "\n";
+    joined += line;
+    ++count;
+  }
+  if (joined.length() == 0) {
+    std::vector<String> defaults;
+    loadDefaultMagic8Answers(defaults);
+    return saveMagic8Answers(defaults);
+  }
+
+  Preferences prefs;
+  if (!prefs.begin(MAGIC8_NAMESPACE, false)) {
+    return false;
+  }
+  size_t w = prefs.putString(KEY_MAGIC8_ANS, joined);
+  prefs.end();
+  return w > 0;
+}
+
+uint16_t WifiConfig::loadMagic8HoldSeconds()
+{
+  Preferences prefs;
+  if (!prefs.begin(MAGIC8_NAMESPACE, true)) {
+    return DEFAULT_MAGIC8_HOLD_SECONDS;
+  }
+  uint16_t val = prefs.isKey(KEY_MAGIC8_HOLD)
+                 ? prefs.getUShort(KEY_MAGIC8_HOLD, DEFAULT_MAGIC8_HOLD_SECONDS)
+                 : DEFAULT_MAGIC8_HOLD_SECONDS;
+  prefs.end();
+  if (val < MIN_MAGIC8_HOLD_SECONDS) return MIN_MAGIC8_HOLD_SECONDS;
+  if (val > MAX_MAGIC8_HOLD_SECONDS) return MAX_MAGIC8_HOLD_SECONDS;
+  return val;
+}
+
+bool WifiConfig::saveMagic8HoldSeconds(uint16_t seconds)
+{
+  if (seconds < MIN_MAGIC8_HOLD_SECONDS) seconds = MIN_MAGIC8_HOLD_SECONDS;
+  if (seconds > MAX_MAGIC8_HOLD_SECONDS) seconds = MAX_MAGIC8_HOLD_SECONDS;
+
+  Preferences prefs;
+  if (!prefs.begin(MAGIC8_NAMESPACE, false)) {
+    return false;
+  }
+  size_t w = prefs.putUShort(KEY_MAGIC8_HOLD, seconds);
+  prefs.end();
+  return w > 0;
 }
 
 size_t WifiConfig::loadCountdowns(Countdowns::Event *out, size_t maxEvents, int defaultYear)

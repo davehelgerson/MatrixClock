@@ -270,6 +270,7 @@ void ClockApp::initClockfaces()
   _clockfaces[FACE_SNOOPY]        = new SnoopyClockface(_dmaDisplay);
   _clockfaces[FACE_DAYS_UNTIL]    = new DaysUntilClockface(_dmaDisplay);
   _clockfaces[FACE_DANDYS_WORLD]  = new DandysWorldClockface(_dmaDisplay);
+  _clockfaces[FACE_MAGIC8]        = new Magic8BallClockface(_dmaDisplay);
   _clockfaces[FACE_SETTINGS]      = new WifiClockface(_dmaDisplay,
                                                   onRotationSettingChanged,
                                                   onPowerTimeoutsChanged,
@@ -335,6 +336,7 @@ void ClockApp::runControlTask()
 {
   while (1) {
     handleEncoder();
+    handleButton();
     handlePowerState();
     vTaskDelay(pdMS_TO_TICKS(10));
   }
@@ -369,6 +371,7 @@ void ClockApp::runTimeTask()
         const bool leavingDaysUntil = (activeIndex == ClockfaceRegistry::DAYS_UNTIL_INDEX);
         _clockfaces[activeIndex]->teardown();
         activeIndex = targetIndex;
+        __atomic_store_n(&_buttonPressPending, false, __ATOMIC_RELEASE);
         _clockfaces[activeIndex]->setup(&_dateTime);
         if (activeIndex != SETTINGS_FACE_INDEX) {
           WifiConfig::saveSelectedFace(activeIndex);
@@ -392,6 +395,10 @@ void ClockApp::runTimeTask()
     int brightness = __atomic_exchange_n(&_matrixBrightnessRequested, -1, __ATOMIC_ACQ_REL);
     if (brightness >= 0) {
       _dmaDisplay->setBrightness(brightness);
+    }
+
+    if (__atomic_exchange_n(&_buttonPressPending, false, __ATOMIC_ACQ_REL)) {
+      _clockfaces[activeIndex]->onButtonPress();
     }
 
     _clockfaces[activeIndex]->update();
@@ -474,6 +481,36 @@ void ClockApp::handleEncoder()
     int nextBrightness = constrain(_brightness + delta, 0, 100);
     _brightness = nextBrightness;
     requestMatrixBrightness(nextBrightness);
+  }
+}
+
+void ClockApp::handleButton()
+{
+  bool raw = (digitalRead(BUTTON_PIN) != LOW); // true = released, false = pressed
+  unsigned long now = millis();
+  if (raw != _lastButtonRaw) {
+    _lastButtonRaw = raw;
+    _buttonChangeMillis = now;
+  }
+
+  if ((now - _buttonChangeMillis) < 30UL || raw == _debouncedButton) {
+    return;
+  }
+
+  _debouncedButton = raw;
+  if (!raw) {
+    // Falling edge: dial pressed in
+    __atomic_store_n(&_lastActivityMillis, now, __ATOMIC_SEQ_CST);
+    bool sleeping = __atomic_load_n(&_screenSleeping, __ATOMIC_ACQUIRE);
+    bool dimmed   = __atomic_load_n(&_screenDimmed, __ATOMIC_ACQUIRE);
+    if (sleeping) {
+      __atomic_store_n(&_wakeRequested, true, __ATOMIC_RELEASE);
+    } else {
+      if (dimmed) {
+        __atomic_store_n(&_wakeRequested, true, __ATOMIC_RELEASE);
+      }
+      __atomic_store_n(&_buttonPressPending, true, __ATOMIC_RELEASE);
+    }
   }
 }
 

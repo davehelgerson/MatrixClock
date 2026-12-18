@@ -18,6 +18,9 @@ class WifiConfig
     static constexpr uint16_t DEFAULT_OFF_MINUTES  = 15;
     static constexpr uint16_t MIN_TIMEOUT_MINUTES  = 1;
     static constexpr uint16_t MAX_TIMEOUT_MINUTES  = 720;
+    static constexpr uint16_t DEFAULT_MAGIC8_HOLD_SECONDS = 13;
+    static constexpr uint16_t MIN_MAGIC8_HOLD_SECONDS     = 3;
+    static constexpr uint16_t MAX_MAGIC8_HOLD_SECONDS     = 120;
     static constexpr uint8_t  DEFAULT_TZ_INDEX     = 0;
     static constexpr bool     DEFAULT_DST_ENABLED  = true;
 
@@ -64,6 +67,12 @@ class WifiConfig
     static void loadDefaultMessages(std::vector<String> &out);
     static void loadMessages(std::vector<String> &out);
     static bool saveMessages(const std::vector<String> &sayings);
+
+    static void loadDefaultMagic8Answers(std::vector<String> &out);
+    static void loadMagic8Answers(std::vector<String> &out);
+    static bool saveMagic8Answers(const std::vector<String> &answers);
+    static uint16_t loadMagic8HoldSeconds();
+    static bool saveMagic8HoldSeconds(uint16_t seconds);
 
     // Days Until events. Until the list is first saved this returns the
     // default holidays, dated in `defaultYear`; a list saved empty stays empty.

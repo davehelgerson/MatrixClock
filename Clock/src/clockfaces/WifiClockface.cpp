@@ -161,6 +161,7 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   <button type="button" class="tab" data-tab="display" onclick="switchTab('display')">Display</button>
   <button type="button" class="tab" data-tab="time" onclick="switchTab('time')">Time</button>
   <button type="button" class="tab" data-tab="messages" onclick="switchTab('messages')">Messages</button>
+  <button type="button" class="tab" data-tab="magic8" onclick="switchTab('magic8')">Magic 8 Ball</button>
   <button type="button" class="tab" data-tab="days" onclick="switchTab('days')">Days Until</button>
   <button type="button" class="tab" data-tab="faces" onclick="switchTab('faces')">Faces</button>
   <button type="button" class="tab" data-tab="demo" onclick="switchTab('demo')">Demo Mode</button>
@@ -258,6 +259,30 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   </form>
 </div>
 
+<div class="card panel" id="panel-magic8">
+  <h2>Magic 8 Ball</h2>
+  <p class="sub">Customize the answer display time and the answers shown when you press the dial to shake (up to 40).</p>
+  <form method="POST" action="/magic8" onsubmit="return prepareMagic8Form()">
+    <label for="magic8Hold">Answer Display Time (seconds, 3–120)</label>
+    <input id="magic8Hold" name="holdSec" type="number" min="3" max="120" required value="__MAGIC8_HOLD__">
+
+    <label>Answers</label>
+    <div id="magic8List" class="saying-list"></div>
+
+    <label for="newMagic8">Add Answer</label>
+    <div class="row">
+      <input id="newMagic8" type="text" maxlength="48" placeholder="Enter a custom answer...">
+      <button type="button" class="btn btn-sec" onclick="addMagic8()">Add</button>
+    </div>
+
+    <textarea id="magic8Hidden" name="answers" style="display:none"></textarea>
+    <div class="row" style="margin-top:16px">
+      <button type="button" class="btn btn-sec" onclick="resetMagic8Defaults()">Reset Defaults</button>
+      <button type="submit" class="btn" style="margin-top:0">Save 8 Ball Answers</button>
+    </div>
+  </form>
+</div>
+
 <div class="card panel" id="panel-days">
   <h2>Days Until</h2>
   <p class="sub">Tap an event to change it. Green counts are on the clock now. One-time events switch off the day after; give one a new date to reuse it. Nothing changes until you press Save.</p>
@@ -320,6 +345,8 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 <script>
 var msgSayings=__MSG_SAYINGS_JSON__;
 var msgDefaultSayings=__MSG_DEFAULT_SAYINGS_JSON__;
+var magic8Answers=__MAGIC8_ANSWERS_JSON__;
+var magic8DefaultAnswers=__MAGIC8_DEFAULT_ANSWERS_JSON__;
 var daysEvents=__DAYS_JSON__;
 var daysDefaults=__DAYS_DEFAULTS_JSON__;
 var daysToday='__DAYS_TODAY__';
@@ -675,6 +702,46 @@ function prepareMessagesForm(){
   document.getElementById('sayingsHidden').value=cleaned.join('\n');
   return true;
 }
+function renderMagic8(){
+  var list=document.getElementById('magic8List');
+  list.innerHTML='';
+  magic8Answers.forEach(function(text,idx){
+    var row=document.createElement('div');
+    row.className='row';
+    var inp=document.createElement('input');
+    inp.type='text';
+    inp.maxLength=48;
+    inp.value=text;
+    inp.oninput=function(){magic8Answers[idx]=this.value;};
+    var del=document.createElement('button');
+    del.type='button';
+    del.className='btn-del';
+    del.textContent='X';
+    del.title='Remove answer';
+    del.onclick=function(){magic8Answers.splice(idx,1);renderMagic8();};
+    row.appendChild(inp);
+    row.appendChild(del);
+    list.appendChild(row);
+  });
+}
+function addMagic8(){
+  var inp=document.getElementById('newMagic8');
+  var val=inp.value.trim();
+  if(!val||magic8Answers.length>=40){return;}
+  magic8Answers.push(val);
+  inp.value='';
+  renderMagic8();
+}
+function resetMagic8Defaults(){
+  document.getElementById('magic8Hold').value='__MAGIC8_DEFAULT_HOLD__';
+  magic8Answers=magic8DefaultAnswers.slice();
+  renderMagic8();
+}
+function prepareMagic8Form(){
+  var cleaned=magic8Answers.map(function(s){return s.replace(/[\r\n]+/g,' ').trim();}).filter(function(s){return s.length>0;});
+  document.getElementById('magic8Hidden').value=cleaned.join('\n');
+  return true;
+}
 function toggleAllFaces(checked){
   document.querySelectorAll('#faceChecks input[type="checkbox"]').forEach(function(cb){cb.checked=checked;});
 }
@@ -725,6 +792,7 @@ function pollClockTime(){
     });
 }
 renderSayings();
+renderMagic8();
 sortDays();
 renderDays();
 var params=new URLSearchParams(window.location.search);
@@ -789,6 +857,7 @@ void WifiClockface::setup(CWDateTime *dateTime)
   _server->on("/display", HTTP_POST, [this]() { handleDisplay(); });
   _server->on("/timezone", HTTP_POST, [this]() { handleTimeZone(); });
   _server->on("/messages", HTTP_POST, [this]() { handleMessages(); });
+  _server->on("/magic8", HTTP_POST, [this]() { handleMagic8(); });
   _server->on("/faces", HTTP_POST, [this]() { handleFaces(); });
   _server->on("/demo", HTTP_POST, [this]() { handleDemo(); });
   _server->on("/days", HTTP_POST, [this]() { handleDaysUntil(); });
@@ -902,7 +971,7 @@ void WifiClockface::handleRoot()
   String html;
   // Room for what the placeholders expand to (sayings, faces, time zones and
   // Days Until events), so the ~30 KB page isn't reallocated as it's filled.
-  html.reserve(sizeof(INDEX_HTML) + 8192);
+  html.reserve(sizeof(INDEX_HTML) + 10240);
   html = FPSTR(INDEX_HTML);
   String savedLabel = (_savedSsid.length() > 0) ? escapeHtml(_savedSsid) : String("Not configured");
   html.replace("__SAVED_SSID__", savedLabel);
@@ -956,6 +1025,15 @@ void WifiClockface::handleRoot()
   WifiConfig::loadDefaultMessages(msgDefaults);
   html.replace("__MSG_SAYINGS_JSON__", buildSayingsJson(msgSayings));
   html.replace("__MSG_DEFAULT_SAYINGS_JSON__", buildSayingsJson(msgDefaults));
+
+  std::vector<String> m8Answers;
+  WifiConfig::loadMagic8Answers(m8Answers);
+  std::vector<String> m8Defaults;
+  WifiConfig::loadDefaultMagic8Answers(m8Defaults);
+  html.replace("__MAGIC8_ANSWERS_JSON__", buildSayingsJson(m8Answers));
+  html.replace("__MAGIC8_DEFAULT_ANSWERS_JSON__", buildSayingsJson(m8Defaults));
+  html.replace("__MAGIC8_HOLD__", String(WifiConfig::loadMagic8HoldSeconds()));
+  html.replace("__MAGIC8_DEFAULT_HOLD__", String(WifiConfig::DEFAULT_MAGIC8_HOLD_SECONDS));
 
   String messagesName = WifiConfig::loadMessagesMenuName();
   uint32_t faceMask = WifiConfig::loadEnabledFacesMask();
@@ -1329,6 +1407,52 @@ void WifiClockface::handleMessages()
                 "<p>Sayings saved: <strong>" + String(sayings.size()) + "</strong></p>";
 
   _server->send(200, "text/html", buildCardPage("Message Settings Saved", body, "/?tab=messages", "Back to Message Settings"));
+}
+
+void WifiClockface::handleMagic8()
+{
+  String raw = _server->hasArg("answers") ? _server->arg("answers") : "";
+  std::vector<String> answers;
+  int start = 0;
+  while (start < (int)raw.length() && answers.size() < 40) {
+    int nl = raw.indexOf('\n', start);
+    if (nl < 0) nl = raw.length();
+    String line = WifiConfig::toDisplayAscii(raw.substring(start, nl), 48);
+    line.replace("\r", "");
+    line.trim();
+    if (line.length() > 0) {
+      answers.push_back(line);
+    }
+    start = nl + 1;
+  }
+
+  if (answers.empty()) {
+    WifiConfig::loadDefaultMagic8Answers(answers);
+  }
+
+  uint16_t holdSec = WifiConfig::DEFAULT_MAGIC8_HOLD_SECONDS;
+  if (_server->hasArg("holdSec")) {
+    long parsed = _server->arg("holdSec").toInt();
+    if (parsed < WifiConfig::MIN_MAGIC8_HOLD_SECONDS) parsed = WifiConfig::MIN_MAGIC8_HOLD_SECONDS;
+    if (parsed > WifiConfig::MAX_MAGIC8_HOLD_SECONDS) parsed = WifiConfig::MAX_MAGIC8_HOLD_SECONDS;
+    holdSec = static_cast<uint16_t>(parsed);
+  }
+
+  bool okAnswers = WifiConfig::saveMagic8Answers(answers);
+  bool okHold = WifiConfig::saveMagic8HoldSeconds(holdSec);
+  bool ok = okAnswers && okHold;
+  _statusLine = ok ? "SAVED" : "NOT SAVED";
+  _statusColor = ok ? COLOR_GREEN : COLOR_AMBER;
+  _dirtyDisplay = true;
+
+  String body = ok
+      ? String("<h2 style='color:#4ade80;margin-top:0'>Magic 8 Ball Saved!</h2>")
+      : String("<h2 style='color:#f87171;margin-top:0'>Could Not Save Settings</h2>");
+  body += "<p>Answer display time: <strong>" + String(holdSec) + " s</strong><br>"
+          "Answers saved: <strong>" + String(answers.size()) + "</strong></p>"
+          "<p style='color:#94a3b8;font-size:.9rem'>Takes effect the next time Magic 8 Ball is opened.</p>";
+
+  _server->send(200, "text/html", buildCardPage("Magic 8 Ball Saved", body, "/?tab=magic8", "Back to Magic 8 Ball"));
 }
 
 void WifiClockface::handleFaces()

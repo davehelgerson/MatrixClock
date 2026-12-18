@@ -6,7 +6,7 @@ MatrixClock is an ESP32-S3 PlatformIO firmware (`src_dir = Clock` in `platformio
 
 - `Clock/Clock.ino`: Calls `clockApp.begin()` and deletes the Arduino `loop()` task.
 - `Clock/src/app/`: `ClockApp` (FreeRTOS tasks, encoder polling, idle dim/sleep, LVGL glue) and `BootScreen`.
-- `Clock/src/clockfaces/`: `IClockface` implementations (`19` total in `ClockfaceRegistry`, including `WifiClockface` for Settings) and shared drawing helpers (`ClockfaceCommon`).
+- `Clock/src/clockfaces/`: `IClockface` implementations (`20` total in `ClockfaceRegistry`, including `WifiClockface` for Settings) and shared drawing helpers (`ClockfaceCommon`).
 - `Clock/src/core/`: `ClockfaceRegistry`, `CWDateTime` (NTP + PCF8563 RTC), `WifiConfig` (NVS persistence), `WifiRadio` (WiFi arbitration), `Countdowns`, `Diagnostics` (RTC-memory heartbeat + NVS crash forensics), `EventBus`, `Locator`, and sprite/game primitives.
 - `Clock/src/hardware/`: `pin_config.h`, `I2CBus` (mutex + bus recovery), and `touch` (`CST816S`).
 - `Clock/src/fonts/`, `Clock/src/sprites/`, `Clock/src/assets/`: Bitmap fonts and pixel-art assets.

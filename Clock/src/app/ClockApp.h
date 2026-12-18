@@ -75,7 +75,11 @@ class ClockApp {
     // _gfx (SPI TFT) belongs to Task_TFT; _dmaDisplay belongs to Task_Time.
     volatile bool _tftOnRequested = true;
     volatile int _matrixBrightnessRequested = -1; // 0-255, -1 = no change pending
+    volatile bool _buttonPressPending = false;
     bool _touchSuppressed = false;
+    bool _lastButtonRaw = true;       // INPUT_PULLUP: true = released
+    bool _debouncedButton = true;
+    unsigned long _buttonChangeMillis = 0;
 
     // Boot screen: Task_TFT runs LVGL from early in begin(); the setup task
     // posts status text (string literals only) for it to show, then sets
@@ -99,6 +103,7 @@ class ClockApp {
     void initMatrix();
     void initClockfaces();
     void handleEncoder();
+    void handleButton();
     void handlePowerState();
     void updateUiWidgets();
     void requestMatrixBrightness(int percent);

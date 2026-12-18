@@ -9,6 +9,7 @@ class IClockface {
     virtual void setup(CWDateTime *dateTime) = 0;
     virtual void update() = 0;
     virtual void teardown() {}
+    virtual void onButtonPress() {}
 };
 
 #endif
