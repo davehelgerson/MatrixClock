@@ -299,6 +299,7 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
     <label class="chk"><input type="checkbox" name="haunted" value="1"__DEMO_HH_CHECKED__> Haunted House</label>
     <label class="chk"><input type="checkbox" name="christmas" value="1"__DEMO_XMAS_CHECKED__> Christmas</label>
     <label class="chk"><input type="checkbox" name="snoopy" value="1"__DEMO_SNOOPY_CHECKED__> Snoopy</label>
+    <label class="chk"><input type="checkbox" name="dandy" value="1"__DEMO_DANDY_CHECKED__> Dandy's World</label>
     <button type="submit" class="btn">Save Demo Mode</button>
   </form>
 </div>
@@ -981,6 +982,7 @@ void WifiClockface::handleRoot()
   html.replace("__DEMO_HH_CHECKED__", WifiConfig::loadDemoHauntedHouse() ? " checked" : "");
   html.replace("__DEMO_XMAS_CHECKED__", WifiConfig::loadDemoChristmas() ? " checked" : "");
   html.replace("__DEMO_SNOOPY_CHECKED__", WifiConfig::loadDemoSnoopy() ? " checked" : "");
+  html.replace("__DEMO_DANDY_CHECKED__", WifiConfig::loadDemoDandysWorld() ? " checked" : "");
 
   // Days Until, last: the event names it inserts can't then be taken for
   // placeholders by a later replace().
@@ -1363,7 +1365,8 @@ void WifiClockface::handleDemo()
   bool haunted = _server->hasArg("haunted");
   bool christmas = _server->hasArg("christmas");
   bool snoopy = _server->hasArg("snoopy");
-  bool ok = WifiConfig::saveDemoModes(aquarium, haunted, christmas, snoopy);
+  bool dandy = _server->hasArg("dandy");
+  bool ok = WifiConfig::saveDemoModes(aquarium, haunted, christmas, snoopy, dandy);
 
   _statusLine = ok ? "SAVED" : "NOT SAVED";
   _statusColor = ok ? COLOR_GREEN : COLOR_AMBER;
@@ -1375,7 +1378,8 @@ void WifiClockface::handleDemo()
       ? String("<h2 style='color:#4ade80;margin-top:0'>Demo Mode Saved!</h2>")
       : String("<h2 style='color:#f87171;margin-top:0'>Could Not Save Demo Mode</h2>");
   body += "<p>Aquarium: " + onOff(aquarium) + "<br>Haunted House: " + onOff(haunted) +
-          "<br>Christmas: " + onOff(christmas) + "<br>Snoopy: " + onOff(snoopy) + "</p>"
+          "<br>Christmas: " + onOff(christmas) + "<br>Snoopy: " + onOff(snoopy) +
+          "<br>Dandy's World: " + onOff(dandy) + "</p>"
           "<p style='color:#94a3b8;font-size:.9rem'>Takes effect the next time that face is shown.</p>";
 
   _server->send(200, "text/html", buildCardPage("Demo Mode Saved", body, "/?tab=demo", "Back to Demo Mode"));

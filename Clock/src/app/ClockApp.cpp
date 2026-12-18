@@ -269,6 +269,7 @@ void ClockApp::initClockfaces()
   _clockfaces[FACE_CHRISTMAS]     = new ChristmasClockface(_dmaDisplay);
   _clockfaces[FACE_SNOOPY]        = new SnoopyClockface(_dmaDisplay);
   _clockfaces[FACE_DAYS_UNTIL]    = new DaysUntilClockface(_dmaDisplay);
+  _clockfaces[FACE_DANDYS_WORLD]  = new DandysWorldClockface(_dmaDisplay);
   _clockfaces[FACE_SETTINGS]      = new WifiClockface(_dmaDisplay,
                                                   onRotationSettingChanged,
                                                   onPowerTimeoutsChanged,

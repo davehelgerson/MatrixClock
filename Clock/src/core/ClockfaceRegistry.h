@@ -27,8 +27,9 @@ enum FaceIndex : int {
   FACE_CHRISTMAS     = 14,
   FACE_SNOOPY        = 15,
   FACE_DAYS_UNTIL    = 16,
-  FACE_SETTINGS      = 17,
-  COUNT              = 18
+  FACE_DANDYS_WORLD  = 17,
+  FACE_SETTINGS      = 18,
+  COUNT              = 19
 };
 
 static constexpr int MESSAGES_INDEX   = FACE_MESSAGES;
@@ -65,6 +66,7 @@ inline const char *defaultLabel(int index)
     "Christmas",
     "Snoopy",
     "Days Until",
+    "Dandy's World",
     "Settings"
   };
   return (index >= 0 && index < COUNT) ? LABELS[index] : "";

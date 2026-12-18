@@ -18,6 +18,7 @@
 #include "ChristmasClockface.h"
 #include "SnoopyClockface.h"
 #include "DaysUntilClockface.h"
+#include "DandysWorldClockface.h"
 #include "WifiClockface.h"
 
 #endif

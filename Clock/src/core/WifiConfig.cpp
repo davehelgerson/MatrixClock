@@ -56,6 +56,7 @@ const char *KEY_DEMO_AQ    = "demo_aq";
 const char *KEY_DEMO_HH    = "demo_hh";
 const char *KEY_DEMO_XMAS  = "demo_xmas";
 const char *KEY_DEMO_SNOOPY = "demo_snoopy";
+const char *KEY_DEMO_DANDY  = "demo_dandy";
 
 struct TimeZoneOption {
   const char *label;
@@ -296,7 +297,13 @@ bool WifiConfig::loadDemoSnoopy()
   return loadPrefBool(PREF_NAMESPACE, KEY_DEMO_SNOOPY, false);
 }
 
-bool WifiConfig::saveDemoModes(bool aquarium, bool hauntedHouse, bool christmas, bool snoopy)
+bool WifiConfig::loadDemoDandysWorld()
+{
+  return loadPrefBool(PREF_NAMESPACE, KEY_DEMO_DANDY, false);
+}
+
+bool WifiConfig::saveDemoModes(bool aquarium, bool hauntedHouse, bool christmas,
+                               bool snoopy, bool dandysWorld)
 {
   Preferences prefs;
   if (!prefs.begin(PREF_NAMESPACE, false)) {
@@ -306,8 +313,9 @@ bool WifiConfig::saveDemoModes(bool aquarium, bool hauntedHouse, bool christmas,
   size_t w2 = prefs.putBool(KEY_DEMO_HH, hauntedHouse);
   size_t w3 = prefs.putBool(KEY_DEMO_XMAS, christmas);
   size_t w4 = prefs.putBool(KEY_DEMO_SNOOPY, snoopy);
+  size_t w5 = prefs.putBool(KEY_DEMO_DANDY, dandysWorld);
   prefs.end();
-  return (w1 > 0) && (w2 > 0) && (w3 > 0) && (w4 > 0);
+  return (w1 > 0) && (w2 > 0) && (w3 > 0) && (w4 > 0) && (w5 > 0);
 }
 
 bool WifiConfig::isSouthernHemisphereTimeZone()
