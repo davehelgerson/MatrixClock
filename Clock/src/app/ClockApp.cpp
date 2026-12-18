@@ -242,6 +242,8 @@ void ClockApp::initTft()
 void ClockApp::initMatrix()
 {
   HUB75_I2S_CFG mxconfig(PANEL_RES_X, PANEL_RES_Y, PANEL_CHAIN);
+  mxconfig.clkphase = false;
+  mxconfig.latch_blanking = 2;
   _dmaDisplay = new MatrixPanel_I2S_DMA(mxconfig);
   _dmaDisplay->begin(R1_PIN, G1_PIN, B1_PIN, R2_PIN, G2_PIN, B2_PIN,
                      A_PIN, B_PIN, C_PIN, D_PIN, E_PIN, LAT_PIN, OE_PIN, CLK_PIN);
