@@ -1,6 +1,8 @@
 #include "ClockApp.h"
 #include <ui.h>
+#include <driver/gpio.h>
 #include <soc/gpio_reg.h>
+#include <soc/lcd_cam_struct.h>
 #include <soc/soc.h>
 #include "../hardware/pin_config.h"
 #include "../hardware/touch.h"
@@ -20,6 +22,10 @@ ClockApp clockApp;
 
 namespace {
   const int SETTINGS_FACE_INDEX = WifiConfig::SETTINGS_FACE_INDEX;
+  // HUB75 brtCtrlOEv2(255) rounds OE active width to all 64 columns when
+  // latch_blanking == 1, wiping out OE blanking at 100% brightness. Capping at
+  // 244 (~98% perceived brightness) preserves >=2 clocks of OE blanking.
+  const int MAX_RAW_MATRIX_BRIGHTNESS = 244;
 
   enum EncoderState : uint8_t {
     ENC_START     = 0,
@@ -251,13 +257,43 @@ void ClockApp::initMatrix()
     mxconfig.i2sspeed = HUB75_I2S_CFG::HZ_16M;
   } else {
     mxconfig.i2sspeed = HUB75_I2S_CFG::HZ_8M;
+    if (speedMhz == 5) {
+      // Keep scan refresh well above 60 Hz when running at 5 MHz
+      mxconfig.min_refresh_rate = 75;
+    }
   }
   mxconfig.setPixelColorDepthBits(WifiConfig::loadMatrixColorDepth());
   _dmaDisplay = new MatrixPanel_I2S_DMA(mxconfig);
   _dmaDisplay->begin(R1_PIN, G1_PIN, B1_PIN, R2_PIN, G2_PIN, B2_PIN,
                      A_PIN, B_PIN, C_PIN, D_PIN, E_PIN, LAT_PIN, OE_PIN, CLK_PIN);
+
+  // Override the HUB75 library's coarse ESP32-S3 clock divider (where HZ_8M
+  // actually runs at 160/16 = 10 MHz) with exact 160 MHz PLL dividers.
+  uint8_t lcdDiv = 20; // 8.0 MHz default
+  if (speedMhz == 5)       lcdDiv = 32; // 5.0 MHz
+  else if (speedMhz == 6)  lcdDiv = 25; // 6.4 MHz
+  else if (speedMhz == 8)  lcdDiv = 20; // 8.0 MHz
+  else if (speedMhz == 10) lcdDiv = 16; // 10.0 MHz
+  else if (speedMhz == 16) lcdDiv = 10; // 16.0 MHz
+  else if (speedMhz == 20) lcdDiv = 8;  // 20.0 MHz
+  LCD_CAM.lcd_clock.lcd_clkm_div_num = lcdDiv;
+  LCD_CAM.lcd_user.lcd_update = 1;
+
+  // Override the HUB75 library's hardcoded 40 mA (GPIO_DRIVE_CAP_3) drive on
+  // all 14 ribbon pins to tame ringing and adjacent-wire crosstalk onto G2.
+  gpio_drive_cap_t driveCap = static_cast<gpio_drive_cap_t>(WifiConfig::loadMatrixDriveStrength());
+  const int8_t matrixPins[] = {
+    R1_PIN, G1_PIN, B1_PIN, R2_PIN, G2_PIN, B2_PIN,
+    A_PIN, B_PIN, C_PIN, D_PIN, E_PIN, LAT_PIN, OE_PIN, CLK_PIN
+  };
+  for (int8_t pin : matrixPins) {
+    if (pin >= 0) {
+      gpio_set_drive_capability(static_cast<gpio_num_t>(pin), driveCap);
+    }
+  }
+
   _dmaDisplay->setRotation(WifiConfig::loadMatrixRotation());
-  _dmaDisplay->setBrightness(map(_brightness, 0, 100, 0, 255));
+  _dmaDisplay->setBrightness(map(_brightness, 0, 100, 0, MAX_RAW_MATRIX_BRIGHTNESS));
   _dmaDisplay->clearScreen();
 }
 
@@ -530,7 +566,8 @@ void ClockApp::handleButton()
 
 void ClockApp::requestMatrixBrightness(int percent)
 {
-  __atomic_store_n(&_matrixBrightnessRequested, map(percent, 0, 100, 0, 255), __ATOMIC_RELEASE);
+  __atomic_store_n(&_matrixBrightnessRequested,
+                   map(percent, 0, 100, 0, MAX_RAW_MATRIX_BRIGHTNESS), __ATOMIC_RELEASE);
 }
 
 void ClockApp::handlePowerState()

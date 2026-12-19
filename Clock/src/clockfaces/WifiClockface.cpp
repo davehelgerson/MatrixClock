@@ -238,9 +238,20 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 
     <label for="mxSpeed">Clock Speed</label>
     <select id="mxSpeed" name="mxSpeed">
-      <option value="8"__MX_SPD_8__>8 MHz (Default &mdash; most stable)</option>
-      <option value="16"__MX_SPD_16__>16 MHz</option>
-      <option value="20"__MX_SPD_20__>20 MHz</option>
+      <option value="5"__MX_SPD_5__>5.0 MHz (slowest &mdash; widest timing margin)</option>
+      <option value="6"__MX_SPD_6__>6.4 MHz (extra settling margin)</option>
+      <option value="8"__MX_SPD_8__>8.0 MHz (Default &mdash; true 8 MHz)</option>
+      <option value="10"__MX_SPD_10__>10.0 MHz (library HZ_8M speed)</option>
+      <option value="16"__MX_SPD_16__>16.0 MHz</option>
+      <option value="20"__MX_SPD_20__>20.0 MHz</option>
+    </select>
+
+    <label for="mxDrive">GPIO Drive Strength (Ribbon Crosstalk)</label>
+    <select id="mxDrive" name="mxDrive">
+      <option value="0"__MX_DRV_0__>5 mA (Weak &mdash; least ribbon crosstalk)</option>
+      <option value="1"__MX_DRV_1__>10 mA (Medium-Low &mdash; low crosstalk)</option>
+      <option value="2"__MX_DRV_2__>20 mA (Default &mdash; standard ESP32 drive)</option>
+      <option value="3"__MX_DRV_3__>40 mA (Max &mdash; library default, sharpest edges)</option>
     </select>
 
     <label for="mxDepth">Color Depth</label>
@@ -1040,15 +1051,23 @@ void WifiClockface::handleRoot()
   uint8_t mxLat = WifiConfig::loadMatrixLatchBlanking();
   uint8_t mxSpd = WifiConfig::loadMatrixSpeedMhz();
   uint8_t mxDep = WifiConfig::loadMatrixColorDepth();
+  uint8_t mxDrv = WifiConfig::loadMatrixDriveStrength();
   html.replace("__MX_CLK_0__", !mxClk ? " selected" : "");
   html.replace("__MX_CLK_1__",  mxClk ? " selected" : "");
   html.replace("__MX_LAT_1__", (mxLat == 1) ? " selected" : "");
   html.replace("__MX_LAT_2__", (mxLat == 2) ? " selected" : "");
   html.replace("__MX_LAT_3__", (mxLat == 3) ? " selected" : "");
   html.replace("__MX_LAT_4__", (mxLat == 4) ? " selected" : "");
+  html.replace("__MX_SPD_5__",  (mxSpd == 5)  ? " selected" : "");
+  html.replace("__MX_SPD_6__",  (mxSpd == 6)  ? " selected" : "");
   html.replace("__MX_SPD_8__",  (mxSpd == 8)  ? " selected" : "");
+  html.replace("__MX_SPD_10__", (mxSpd == 10) ? " selected" : "");
   html.replace("__MX_SPD_16__", (mxSpd == 16) ? " selected" : "");
   html.replace("__MX_SPD_20__", (mxSpd == 20) ? " selected" : "");
+  html.replace("__MX_DRV_0__", (mxDrv == 0) ? " selected" : "");
+  html.replace("__MX_DRV_1__", (mxDrv == 1) ? " selected" : "");
+  html.replace("__MX_DRV_2__", (mxDrv == 2) ? " selected" : "");
+  html.replace("__MX_DRV_3__", (mxDrv == 3) ? " selected" : "");
   html.replace("__MX_DEP_8__", (mxDep == 8) ? " selected" : "");
   html.replace("__MX_DEP_7__", (mxDep == 7) ? " selected" : "");
   html.replace("__MX_DEP_6__", (mxDep == 6) ? " selected" : "");
@@ -1252,6 +1271,7 @@ void WifiClockface::handleDisplay()
   int mxLat = WifiConfig::loadMatrixLatchBlanking();
   int mxSpd = WifiConfig::loadMatrixSpeedMhz();
   int mxDep = WifiConfig::loadMatrixColorDepth();
+  int mxDrv = WifiConfig::loadMatrixDriveStrength();
 
   bool rotOk = parseNonNegativeIntArg(*_server, "rotation", 3, rot);
   bool mxRotOk = !_server->hasArg("mxRotation") || parseNonNegativeIntArg(*_server, "mxRotation", 3, mxRot);
@@ -1263,25 +1283,29 @@ void WifiClockface::handleDisplay()
                   mxLat >= WifiConfig::MIN_MATRIX_LATCH_BLANKING);
   bool mxSpdOk = !_server->hasArg("mxSpeed") ||
                  (parseNonNegativeIntArg(*_server, "mxSpeed", 20, mxSpd) &&
-                  (mxSpd == 8 || mxSpd == 16 || mxSpd == 20));
+                  (mxSpd == 5 || mxSpd == 6 || mxSpd == 8 || mxSpd == 10 || mxSpd == 16 || mxSpd == 20));
   bool mxDepOk = !_server->hasArg("mxDepth") ||
                  (parseNonNegativeIntArg(*_server, "mxDepth", WifiConfig::MAX_MATRIX_COLOR_DEPTH, mxDep) &&
                   mxDep >= WifiConfig::MIN_MATRIX_COLOR_DEPTH);
+  bool mxDrvOk = !_server->hasArg("mxDrive") ||
+                 parseNonNegativeIntArg(*_server, "mxDrive", WifiConfig::MAX_MATRIX_DRIVE_STRENGTH, mxDrv);
 
   bool prevClk = WifiConfig::loadMatrixClkPhase();
   uint8_t prevLat = WifiConfig::loadMatrixLatchBlanking();
   uint8_t prevSpd = WifiConfig::loadMatrixSpeedMhz();
   uint8_t prevDep = WifiConfig::loadMatrixColorDepth();
+  uint8_t prevDrv = WifiConfig::loadMatrixDriveStrength();
   bool newClk = (mxClk != 0);
   uint8_t newLat = static_cast<uint8_t>(mxLat);
   uint8_t newSpd = static_cast<uint8_t>(mxSpd);
   uint8_t newDep = static_cast<uint8_t>(mxDep);
+  uint8_t newDrv = static_cast<uint8_t>(mxDrv);
 
-  if (!rotOk || !mxRotOk || !dimOk || !offOk || !mxClkOk || !mxLatOk || !mxSpdOk || !mxDepOk ||
+  if (!rotOk || !mxRotOk || !dimOk || !offOk || !mxClkOk || !mxLatOk || !mxSpdOk || !mxDepOk || !mxDrvOk ||
       !WifiConfig::saveTftRotation(static_cast<uint8_t>(rot)) ||
       !WifiConfig::saveMatrixRotation(static_cast<uint8_t>(mxRot)) ||
       !WifiConfig::savePowerTimeouts(static_cast<uint16_t>(dimMin), static_cast<uint16_t>(offMin)) ||
-      !WifiConfig::saveMatrixTiming(newClk, newLat, newSpd, newDep)) {
+      !WifiConfig::saveMatrixTiming(newClk, newLat, newSpd, newDep, newDrv)) {
     _server->send(400, "text/html",
       "<html><body style='font-family:sans-serif;background:#0f172a;color:#f87171;padding:20px'>"
       "<h2>Invalid Settings</h2><p>Please enter valid values.</p>"
@@ -1292,7 +1316,8 @@ void WifiClockface::handleDisplay()
   uint16_t normalizedDim = WifiConfig::normalizeTimeoutMinutes(static_cast<uint16_t>(dimMin));
   uint16_t normalizedOff = WifiConfig::normalizeTimeoutMinutes(static_cast<uint16_t>(offMin));
   bool timingChanged = (newClk != prevClk) || (newLat != prevLat) ||
-                       (newSpd != prevSpd) || (newDep != prevDep);
+                       (newSpd != prevSpd) || (newDep != prevDep) ||
+                       (newDrv != prevDrv);
 
   if (_onRotationChanged) {
     _onRotationChanged(static_cast<uint8_t>(rot));
@@ -1323,6 +1348,18 @@ void WifiClockface::handleDisplay()
   String offLabel = String(normalizedOff) + " min";
   const char *clkLabel = newClk ? "Standard / Positive Edge" : "Inverted / Negative Edge";
 
+  const char *spdLabel = "8.0 MHz";
+  if (newSpd == 5)       spdLabel = "5.0 MHz";
+  else if (newSpd == 6)  spdLabel = "6.4 MHz";
+  else if (newSpd == 10) spdLabel = "10.0 MHz";
+  else if (newSpd == 16) spdLabel = "16.0 MHz";
+  else if (newSpd == 20) spdLabel = "20.0 MHz";
+
+  const char *drvLabel = "20 mA";
+  if (newDrv == 0)      drvLabel = "5 mA";
+  else if (newDrv == 1) drvLabel = "10 mA";
+  else if (newDrv == 3) drvLabel = "40 mA";
+
   String body = "<h2 style='color:#4ade80;margin-top:0'>Display &amp; Power Saved</h2>"
                 "<p>Dial orientation: <strong>" + String(degLabel) + "</strong><br>"
                 "LED matrix orientation: <strong>" + String(mxDegLabel) + "</strong><br>"
@@ -1330,7 +1367,8 @@ void WifiClockface::handleDisplay()
                 "Turn display off after: <strong>" + offLabel + "</strong></p>"
                 "<p>Matrix clock phase: <strong>" + String(clkLabel) + "</strong><br>"
                 "Matrix latch blanking: <strong>" + String(newLat) + "</strong><br>"
-                "Matrix clock speed: <strong>" + String(newSpd) + " MHz</strong><br>"
+                "Matrix clock speed: <strong>" + String(spdLabel) + "</strong><br>"
+                "Matrix GPIO drive: <strong>" + String(drvLabel) + "</strong><br>"
                 "Matrix color depth: <strong>" + String(newDep) + "-bit</strong></p>";
 
   if (timingChanged) {

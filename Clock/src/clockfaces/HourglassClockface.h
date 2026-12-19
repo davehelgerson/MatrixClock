@@ -25,6 +25,9 @@ class HourglassClockface : public IClockface {
 
     Adafruit_GFX *_display;
     CWDateTime *_dateTime = nullptr;
+    uint16_t *_fb = nullptr;
+    uint16_t *_prevFb = nullptr;
+    bool _forceFullFlush = true;
 
     unsigned long _lastFrameMillis = 0;
     bool _hasLastFrame = false;
@@ -41,6 +44,8 @@ class HourglassClockface : public IClockface {
     static SandCell _bottomOrder[HOURGLASS_COUNT][MAX_BULB_PIXELS];
 
     static void initTables();
+    void setPx(int16_t x, int16_t y, uint16_t color);
+    void drawHLineFb(int16_t x, int16_t y, int16_t w, uint16_t color);
     void drawLabel(char ch, int16_t cx, int16_t y, uint16_t color);
     void drawHourglassFrame(uint8_t idx, int16_t cx);
     void drawHourglassSand(uint8_t idx, int16_t cx, float progress);
@@ -48,6 +53,7 @@ class HourglassClockface : public IClockface {
 
   public:
     HourglassClockface(Adafruit_GFX *display);
+    ~HourglassClockface();
     void setup(CWDateTime *dateTime) override;
     void update() override;
     void teardown() override;

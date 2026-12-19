@@ -2,6 +2,8 @@
 #include "ClockfaceCommon.h"
 #include <algorithm>
 #include <math.h>
+#include <new>
+#include <string.h>
 
 namespace {
 const uint16_t COLOR_BLACK       = 0x0000;
@@ -78,6 +80,31 @@ HourglassClockface::HourglassClockface(Adafruit_GFX *display)
 {
 }
 
+HourglassClockface::~HourglassClockface()
+{
+  delete[] _fb;
+  _fb = nullptr;
+  delete[] _prevFb;
+  _prevFb = nullptr;
+}
+
+void HourglassClockface::setPx(int16_t x, int16_t y, uint16_t color)
+{
+  if (x < 0 || x >= MATRIX_SIZE || y < 0 || y >= CLOCK_BAR_Y) return;
+  if (_fb && _prevFb) {
+    _fb[y * MATRIX_SIZE + x] = color;
+  } else if (_display) {
+    _display->drawPixel(x, y, color);
+  }
+}
+
+void HourglassClockface::drawHLineFb(int16_t x, int16_t y, int16_t w, uint16_t color)
+{
+  for (int16_t i = 0; i < w; ++i) {
+    setPx(x + i, y, color);
+  }
+}
+
 void HourglassClockface::initTables()
 {
   if (_tablesReady) return;
@@ -133,6 +160,20 @@ void HourglassClockface::setup(CWDateTime *dateTime)
 
   initTables();
 
+  if (!_fb) {
+    _fb = new (std::nothrow) uint16_t[MATRIX_SIZE * CLOCK_BAR_Y];
+  }
+  if (!_prevFb) {
+    _prevFb = new (std::nothrow) uint16_t[MATRIX_SIZE * CLOCK_BAR_Y];
+  }
+  if (_fb) {
+    memset(_fb, 0, MATRIX_SIZE * CLOCK_BAR_Y * sizeof(uint16_t));
+  }
+  if (_prevFb) {
+    memset(_prevFb, 0, MATRIX_SIZE * CLOCK_BAR_Y * sizeof(uint16_t));
+  }
+  _forceFullFlush = true;
+
   if (!_display) return;
   _display->fillRect(0, 0, MATRIX_SIZE, MATRIX_SIZE, COLOR_BLACK);
 
@@ -150,6 +191,11 @@ void HourglassClockface::setup(CWDateTime *dateTime)
 
 void HourglassClockface::teardown()
 {
+  delete[] _fb;
+  _fb = nullptr;
+  delete[] _prevFb;
+  _prevFb = nullptr;
+  _forceFullFlush = true;
   _lastSecond = -1;
   _lastHour12 = -1;
   _lastMinute = -1;
@@ -173,7 +219,7 @@ void HourglassClockface::drawLabel(char ch, int16_t cx, int16_t y, uint16_t colo
   for (uint8_t r = 0; r < 5; ++r) {
     for (uint8_t c = 0; c < 3; ++c) {
       if (rows[r] & (0x4 >> c)) {
-        _display->drawPixel(x0 + c, y + r, color);
+        setPx(x0 + c, y + r, color);
       }
     }
   }
@@ -185,25 +231,25 @@ void HourglassClockface::drawHourglassFrame(uint8_t idx, int16_t cx)
   int16_t capWidth = capHalf * 2 + 1;
 
   // Top wooden/brass cap (2px tall)
-  _display->drawFastHLine(cx - capHalf, GLASS_CY - BULB_HEIGHT - 2, capWidth, COLOR_CAP_LIGHT);
-  _display->drawFastHLine(cx - capHalf, GLASS_CY - BULB_HEIGHT - 1, capWidth, COLOR_CAP_DARK);
+  drawHLineFb(cx - capHalf, GLASS_CY - BULB_HEIGHT - 2, capWidth, COLOR_CAP_LIGHT);
+  drawHLineFb(cx - capHalf, GLASS_CY - BULB_HEIGHT - 1, capWidth, COLOR_CAP_DARK);
 
   // Bottom wooden/brass cap (2px tall)
-  _display->drawFastHLine(cx - capHalf, GLASS_CY + BULB_HEIGHT + 1, capWidth, COLOR_CAP_DARK);
-  _display->drawFastHLine(cx - capHalf, GLASS_CY + BULB_HEIGHT + 2, capWidth, COLOR_CAP_LIGHT);
+  drawHLineFb(cx - capHalf, GLASS_CY + BULB_HEIGHT + 1, capWidth, COLOR_CAP_DARK);
+  drawHLineFb(cx - capHalf, GLASS_CY + BULB_HEIGHT + 2, capWidth, COLOR_CAP_LIGHT);
 
   // Neck glass walls
-  _display->drawPixel(cx - 1, GLASS_CY, COLOR_GLASS);
-  _display->drawPixel(cx + 1, GLASS_CY, COLOR_GLASS);
+  setPx(cx - 1, GLASS_CY, COLOR_GLASS);
+  setPx(cx + 1, GLASS_CY, COLOR_GLASS);
 
   // Top and bottom bulb glass walls
   for (int16_t dist = 1; dist <= BULB_HEIGHT; ++dist) {
     int16_t wall = HALF_WIDTH[idx][dist] + 1;
     uint16_t leftTopColor = (dist >= 13 && dist <= 18) ? COLOR_GLASS_SHINE : COLOR_GLASS;
-    _display->drawPixel(cx - wall, GLASS_CY - dist, leftTopColor);
-    _display->drawPixel(cx + wall, GLASS_CY - dist, COLOR_GLASS);
-    _display->drawPixel(cx - wall, GLASS_CY + dist, COLOR_GLASS);
-    _display->drawPixel(cx + wall, GLASS_CY + dist, COLOR_GLASS);
+    setPx(cx - wall, GLASS_CY - dist, leftTopColor);
+    setPx(cx + wall, GLASS_CY - dist, COLOR_GLASS);
+    setPx(cx - wall, GLASS_CY + dist, COLOR_GLASS);
+    setPx(cx + wall, GLASS_CY + dist, COLOR_GLASS);
   }
 }
 
@@ -223,7 +269,7 @@ void HourglassClockface::drawHourglassSand(uint8_t idx, int16_t cx, float progre
     int16_t x = cx + _topOrder[idx][i].dx;
     int16_t y = GLASS_CY - static_cast<int16_t>(_topOrder[idx][i].dist);
     uint16_t col = (i < topCount) ? grainColor(idx, x, y) : COLOR_BLACK;
-    _display->drawPixel(x, y, col);
+    setPx(x, y, col);
   }
 
   // Draw bottom bulb (accumulated sand pile) and track center pile top for stream
@@ -232,12 +278,12 @@ void HourglassClockface::drawHourglassSand(uint8_t idx, int16_t cx, float progre
     int16_t x = cx + _bottomOrder[idx][i].dx;
     int16_t y = GLASS_CY + static_cast<int16_t>(_bottomOrder[idx][i].dist);
     if (i < bottomCount) {
-      _display->drawPixel(x, y, grainColor(idx, x, y));
+      setPx(x, y, grainColor(idx, x, y));
       if (_bottomOrder[idx][i].dx == 0 && y < pileTopY) {
         pileTopY = y;
       }
     } else {
-      _display->drawPixel(x, y, COLOR_BLACK);
+      setPx(x, y, COLOR_BLACK);
     }
   }
 
@@ -245,14 +291,14 @@ void HourglassClockface::drawHourglassSand(uint8_t idx, int16_t cx, float progre
   if (topCount > 0) {
     uint8_t stride = PALETTES[idx].streamStride;
     uint32_t phase = _animTick / PALETTES[idx].streamDivider;
-    _display->drawPixel(cx, GLASS_CY, PALETTES[idx].light);
+    setPx(cx, GLASS_CY, PALETTES[idx].light);
     for (int16_t y = GLASS_CY + 1; y < pileTopY; ++y) {
       if (((static_cast<uint32_t>(y) + stride * 100U - (phase % stride)) % stride) == 0) {
-        _display->drawPixel(cx, y, PALETTES[idx].light);
+        setPx(cx, y, PALETTES[idx].light);
       }
     }
   } else {
-    _display->drawPixel(cx, GLASS_CY, COLOR_BLACK);
+    setPx(cx, GLASS_CY, COLOR_BLACK);
   }
 }
 
@@ -311,6 +357,11 @@ void HourglassClockface::update()
   drawHourglassSand(0, HOURGLASS_CX[0], dayProgress);
   drawHourglassSand(1, HOURGLASS_CX[1], hourProgress);
   drawHourglassSand(2, HOURGLASS_CX[2], minProgress);
+
+  if (_fb && _prevFb) {
+    flushFbDiff(_display, _fb, _prevFb, MATRIX_SIZE, CLOCK_BAR_Y, _forceFullFlush);
+    _forceFullFlush = false;
+  }
 
   drawTime(snap, false);
 }

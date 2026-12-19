@@ -33,6 +33,8 @@ class WifiConfig
     static constexpr uint8_t  DEFAULT_MATRIX_COLOR_DEPTH    = 8;
     static constexpr uint8_t  MIN_MATRIX_COLOR_DEPTH        = 5;
     static constexpr uint8_t  MAX_MATRIX_COLOR_DEPTH        = 8;
+    static constexpr uint8_t  DEFAULT_MATRIX_DRIVE_STRENGTH = 2; // 0=5mA, 1=10mA, 2=20mA, 3=40mA
+    static constexpr uint8_t  MAX_MATRIX_DRIVE_STRENGTH     = 3;
 
     static constexpr const char *DEFAULT_MSG_MENU_NAME = "Messages";
     static constexpr const char *DEFAULT_MSG_TOP_TEXT  = "To Logan:";
@@ -67,8 +69,10 @@ class WifiConfig
     static uint8_t loadMatrixLatchBlanking();
     static uint8_t loadMatrixSpeedMhz();
     static uint8_t loadMatrixColorDepth();
+    static uint8_t loadMatrixDriveStrength();
     static bool saveMatrixTiming(bool clkPhase, uint8_t latchBlanking,
-                                 uint8_t speedMhz, uint8_t colorDepth);
+                                 uint8_t speedMhz, uint8_t colorDepth,
+                                 uint8_t driveStrength);
 
     static uint8_t getTimeZoneCount();
     static const char *getTimeZoneLabel(uint8_t index);
