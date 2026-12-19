@@ -70,11 +70,14 @@ class WifiClockface : public IClockface {
     bool _staNtpSynced = false;
     bool _staTzApplied = false;
     String _staIp;
+    bool _rebootPending = false;
+    unsigned long _rebootRequestMillis = 0;
 
     void handleRoot();
     void handleScan();
     void handleSave();
     void handleDisplay();
+    void handleReboot();
     void handleTimeZone();
     void handleMessages();
     void handleMagic8();

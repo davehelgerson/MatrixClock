@@ -69,6 +69,11 @@ const char *KEY_PASSWORD   = "pass";
 const char *KEY_ROTATION   = "rot";
 const char *KEY_DIM_MIN    = "dim_min";
 const char *KEY_OFF_MIN    = "off_min";
+const char *KEY_MX_ROT     = "mx_rot";
+const char *KEY_MX_CLKPH   = "mx_clkph";
+const char *KEY_MX_LATBLK  = "mx_latblk";
+const char *KEY_MX_SPEED   = "mx_spd";
+const char *KEY_MX_DEPTH   = "mx_depth";
 const char *KEY_TZ_INDEX   = "tz_idx";
 const char *KEY_DST        = "dst";
 const char *KEY_FACE_IDX    = "face_idx";
@@ -237,6 +242,103 @@ bool WifiConfig::savePowerTimeouts(uint16_t dimMinutes, uint16_t offMinutes)
   size_t w2 = prefs.putUShort(KEY_OFF_MIN, offMinutes);
   prefs.end();
   return (w1 > 0) && (w2 > 0);
+}
+
+uint8_t WifiConfig::loadMatrixRotation()
+{
+  Preferences prefs;
+  if (!prefs.begin(PREF_NAMESPACE, true)) {
+    return DEFAULT_MATRIX_ROTATION;
+  }
+  uint8_t rot = prefs.getUChar(KEY_MX_ROT, DEFAULT_MATRIX_ROTATION);
+  prefs.end();
+  return (rot <= 3) ? rot : DEFAULT_MATRIX_ROTATION;
+}
+
+bool WifiConfig::saveMatrixRotation(uint8_t rotation)
+{
+  if (rotation > 3) {
+    return false;
+  }
+  Preferences prefs;
+  if (!prefs.begin(PREF_NAMESPACE, false)) {
+    return false;
+  }
+  size_t w = prefs.putUChar(KEY_MX_ROT, rotation);
+  prefs.end();
+  return w > 0;
+}
+
+bool WifiConfig::loadMatrixClkPhase()
+{
+  Preferences prefs;
+  if (!prefs.begin(PREF_NAMESPACE, true)) {
+    return DEFAULT_MATRIX_CLKPHASE;
+  }
+  bool val = prefs.getBool(KEY_MX_CLKPH, DEFAULT_MATRIX_CLKPHASE);
+  prefs.end();
+  return val;
+}
+
+uint8_t WifiConfig::loadMatrixLatchBlanking()
+{
+  Preferences prefs;
+  if (!prefs.begin(PREF_NAMESPACE, true)) {
+    return DEFAULT_MATRIX_LATCH_BLANKING;
+  }
+  uint8_t val = prefs.getUChar(KEY_MX_LATBLK, DEFAULT_MATRIX_LATCH_BLANKING);
+  prefs.end();
+  if (val < MIN_MATRIX_LATCH_BLANKING) return MIN_MATRIX_LATCH_BLANKING;
+  if (val > MAX_MATRIX_LATCH_BLANKING) return MAX_MATRIX_LATCH_BLANKING;
+  return val;
+}
+
+uint8_t WifiConfig::loadMatrixSpeedMhz()
+{
+  Preferences prefs;
+  if (!prefs.begin(PREF_NAMESPACE, true)) {
+    return DEFAULT_MATRIX_SPEED_MHZ;
+  }
+  uint8_t val = prefs.getUChar(KEY_MX_SPEED, DEFAULT_MATRIX_SPEED_MHZ);
+  prefs.end();
+  if (val != 8 && val != 16 && val != 20) {
+    return DEFAULT_MATRIX_SPEED_MHZ;
+  }
+  return val;
+}
+
+uint8_t WifiConfig::loadMatrixColorDepth()
+{
+  Preferences prefs;
+  if (!prefs.begin(PREF_NAMESPACE, true)) {
+    return DEFAULT_MATRIX_COLOR_DEPTH;
+  }
+  uint8_t val = prefs.getUChar(KEY_MX_DEPTH, DEFAULT_MATRIX_COLOR_DEPTH);
+  prefs.end();
+  if (val < MIN_MATRIX_COLOR_DEPTH) return MIN_MATRIX_COLOR_DEPTH;
+  if (val > MAX_MATRIX_COLOR_DEPTH) return MAX_MATRIX_COLOR_DEPTH;
+  return val;
+}
+
+bool WifiConfig::saveMatrixTiming(bool clkPhase, uint8_t latchBlanking,
+                                  uint8_t speedMhz, uint8_t colorDepth)
+{
+  if (latchBlanking < MIN_MATRIX_LATCH_BLANKING) latchBlanking = MIN_MATRIX_LATCH_BLANKING;
+  if (latchBlanking > MAX_MATRIX_LATCH_BLANKING) latchBlanking = MAX_MATRIX_LATCH_BLANKING;
+  if (speedMhz != 8 && speedMhz != 16 && speedMhz != 20) speedMhz = DEFAULT_MATRIX_SPEED_MHZ;
+  if (colorDepth < MIN_MATRIX_COLOR_DEPTH) colorDepth = MIN_MATRIX_COLOR_DEPTH;
+  if (colorDepth > MAX_MATRIX_COLOR_DEPTH) colorDepth = MAX_MATRIX_COLOR_DEPTH;
+
+  Preferences prefs;
+  if (!prefs.begin(PREF_NAMESPACE, false)) {
+    return false;
+  }
+  size_t w1 = prefs.putBool(KEY_MX_CLKPH, clkPhase);
+  size_t w2 = prefs.putUChar(KEY_MX_LATBLK, latchBlanking);
+  size_t w3 = prefs.putUChar(KEY_MX_SPEED, speedMhz);
+  size_t w4 = prefs.putUChar(KEY_MX_DEPTH, colorDepth);
+  prefs.end();
+  return (w1 > 0) && (w2 > 0) && (w3 > 0) && (w4 > 0);
 }
 
 uint8_t WifiConfig::getTimeZoneCount()

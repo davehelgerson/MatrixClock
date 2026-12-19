@@ -205,11 +205,51 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
       <option value="2"__ROT_2__>270&deg; Clockwise</option>
     </select>
 
+    <label for="mxRotation">LED Matrix Rotation</label>
+    <select id="mxRotation" name="mxRotation">
+      <option value="0"__MX_ROT_0__>0&deg; (Default)</option>
+      <option value="1"__MX_ROT_1__>90&deg; Clockwise</option>
+      <option value="2"__MX_ROT_2__>180&deg; (Upside Down)</option>
+      <option value="3"__MX_ROT_3__>270&deg; Clockwise</option>
+    </select>
+
     <label for="dimMinutes">Dim Clock After (1&ndash;720 min)</label>
     <input id="dimMinutes" name="dimMinutes" type="number" min="1" max="720" required value="__DIM_MIN__">
 
     <label for="offMinutes">Turn Display Off After (1&ndash;720 min)</label>
     <input id="offMinutes" name="offMinutes" type="number" min="1" max="720" required value="__OFF_MIN__">
+
+    <h3>LED Matrix Timing (HUB75)</h3>
+    <p class="sub" style="margin-bottom:8px">Tune these if a panel shows ghosting, shifted rows, or flicker. Changes apply after reboot.</p>
+
+    <label for="mxClkPhase">Clock Phase</label>
+    <select id="mxClkPhase" name="mxClkPhase">
+      <option value="0"__MX_CLK_0__>Inverted / Negative Edge (Default)</option>
+      <option value="1"__MX_CLK_1__>Standard / Positive Edge</option>
+    </select>
+
+    <label for="mxLatBlk">Latch Blanking</label>
+    <select id="mxLatBlk" name="mxLatBlk">
+      <option value="1"__MX_LAT_1__>1 clock (Default &mdash; best for Chipone/ICN panels)</option>
+      <option value="2"__MX_LAT_2__>2 clocks (library default)</option>
+      <option value="3"__MX_LAT_3__>3 clocks</option>
+      <option value="4"__MX_LAT_4__>4 clocks (max blanking)</option>
+    </select>
+
+    <label for="mxSpeed">Clock Speed</label>
+    <select id="mxSpeed" name="mxSpeed">
+      <option value="8"__MX_SPD_8__>8 MHz (Default &mdash; most stable)</option>
+      <option value="16"__MX_SPD_16__>16 MHz</option>
+      <option value="20"__MX_SPD_20__>20 MHz</option>
+    </select>
+
+    <label for="mxDepth">Color Depth</label>
+    <select id="mxDepth" name="mxDepth">
+      <option value="8"__MX_DEP_8__>8-bit (Default &mdash; smoothest colors)</option>
+      <option value="7"__MX_DEP_7__>7-bit</option>
+      <option value="6"__MX_DEP_6__>6-bit (less ghosting / faster refresh)</option>
+      <option value="5"__MX_DEP_5__>5-bit (least ghosting / fastest refresh)</option>
+    </select>
 
     <button type="submit" class="btn">Apply &amp; Save Settings</button>
   </form>
@@ -855,6 +895,7 @@ void WifiClockface::setup(CWDateTime *dateTime)
   _server->on("/scan", HTTP_GET, [this]() { handleScan(); });
   _server->on("/save", HTTP_POST, [this]() { handleSave(); });
   _server->on("/display", HTTP_POST, [this]() { handleDisplay(); });
+  _server->on("/reboot", HTTP_POST, [this]() { handleReboot(); });
   _server->on("/timezone", HTTP_POST, [this]() { handleTimeZone(); });
   _server->on("/messages", HTTP_POST, [this]() { handleMessages(); });
   _server->on("/magic8", HTTP_POST, [this]() { handleMagic8(); });
@@ -891,6 +932,9 @@ void WifiClockface::update()
   pollStaTest();
 
   unsigned long now = millis();
+  if (_rebootPending && (now - _rebootRequestMillis >= 600UL)) {
+    ESP.restart();
+  }
   if (_dirtyDisplay || (now - _lastAnimMillis >= ANIM_INTERVAL_MS)) {
     _lastAnimMillis = now;
     if (_dirtyDisplay) {
@@ -906,6 +950,7 @@ void WifiClockface::update()
 void WifiClockface::stopServices()
 {
   _active = false;
+  _rebootPending = false;
   resetStaTest();
 
   if (_server) {
@@ -982,8 +1027,32 @@ void WifiClockface::handleRoot()
   html.replace("__ROT_0__", (rot == 0) ? " selected" : "");
   html.replace("__ROT_1__", (rot == 1) ? " selected" : "");
   html.replace("__ROT_2__", (rot == 2) ? " selected" : "");
+
+  uint8_t mxRot = WifiConfig::loadMatrixRotation();
+  html.replace("__MX_ROT_0__", (mxRot == 0) ? " selected" : "");
+  html.replace("__MX_ROT_1__", (mxRot == 1) ? " selected" : "");
+  html.replace("__MX_ROT_2__", (mxRot == 2) ? " selected" : "");
+  html.replace("__MX_ROT_3__", (mxRot == 3) ? " selected" : "");
   html.replace("__DIM_MIN__", String(WifiConfig::loadDimMinutes()));
   html.replace("__OFF_MIN__", String(WifiConfig::loadOffMinutes()));
+
+  bool mxClk = WifiConfig::loadMatrixClkPhase();
+  uint8_t mxLat = WifiConfig::loadMatrixLatchBlanking();
+  uint8_t mxSpd = WifiConfig::loadMatrixSpeedMhz();
+  uint8_t mxDep = WifiConfig::loadMatrixColorDepth();
+  html.replace("__MX_CLK_0__", !mxClk ? " selected" : "");
+  html.replace("__MX_CLK_1__",  mxClk ? " selected" : "");
+  html.replace("__MX_LAT_1__", (mxLat == 1) ? " selected" : "");
+  html.replace("__MX_LAT_2__", (mxLat == 2) ? " selected" : "");
+  html.replace("__MX_LAT_3__", (mxLat == 3) ? " selected" : "");
+  html.replace("__MX_LAT_4__", (mxLat == 4) ? " selected" : "");
+  html.replace("__MX_SPD_8__",  (mxSpd == 8)  ? " selected" : "");
+  html.replace("__MX_SPD_16__", (mxSpd == 16) ? " selected" : "");
+  html.replace("__MX_SPD_20__", (mxSpd == 20) ? " selected" : "");
+  html.replace("__MX_DEP_8__", (mxDep == 8) ? " selected" : "");
+  html.replace("__MX_DEP_7__", (mxDep == 7) ? " selected" : "");
+  html.replace("__MX_DEP_6__", (mxDep == 6) ? " selected" : "");
+  html.replace("__MX_DEP_5__", (mxDep == 5) ? " selected" : "");
 
   uint8_t tzIdx = WifiConfig::loadTimeZoneIndex();
   uint8_t tzCount = WifiConfig::getTimeZoneCount();
@@ -1176,28 +1245,61 @@ bool parseNonNegativeIntArg(WebServer &server, const char *name, int maxVal, int
 void WifiClockface::handleDisplay()
 {
   int rot = -1;
+  int mxRot = WifiConfig::loadMatrixRotation();
   int dimMin = -1;
   int offMin = -1;
+  int mxClk = WifiConfig::loadMatrixClkPhase() ? 1 : 0;
+  int mxLat = WifiConfig::loadMatrixLatchBlanking();
+  int mxSpd = WifiConfig::loadMatrixSpeedMhz();
+  int mxDep = WifiConfig::loadMatrixColorDepth();
 
   bool rotOk = parseNonNegativeIntArg(*_server, "rotation", 3, rot);
+  bool mxRotOk = !_server->hasArg("mxRotation") || parseNonNegativeIntArg(*_server, "mxRotation", 3, mxRot);
   bool dimOk = parseNonNegativeIntArg(*_server, "dimMinutes", WifiConfig::MAX_TIMEOUT_MINUTES, dimMin);
   bool offOk = parseNonNegativeIntArg(*_server, "offMinutes", WifiConfig::MAX_TIMEOUT_MINUTES, offMin);
+  bool mxClkOk = !_server->hasArg("mxClkPhase") || parseNonNegativeIntArg(*_server, "mxClkPhase", 1, mxClk);
+  bool mxLatOk = !_server->hasArg("mxLatBlk") ||
+                 (parseNonNegativeIntArg(*_server, "mxLatBlk", WifiConfig::MAX_MATRIX_LATCH_BLANKING, mxLat) &&
+                  mxLat >= WifiConfig::MIN_MATRIX_LATCH_BLANKING);
+  bool mxSpdOk = !_server->hasArg("mxSpeed") ||
+                 (parseNonNegativeIntArg(*_server, "mxSpeed", 20, mxSpd) &&
+                  (mxSpd == 8 || mxSpd == 16 || mxSpd == 20));
+  bool mxDepOk = !_server->hasArg("mxDepth") ||
+                 (parseNonNegativeIntArg(*_server, "mxDepth", WifiConfig::MAX_MATRIX_COLOR_DEPTH, mxDep) &&
+                  mxDep >= WifiConfig::MIN_MATRIX_COLOR_DEPTH);
 
-  if (!rotOk || !dimOk || !offOk ||
+  bool prevClk = WifiConfig::loadMatrixClkPhase();
+  uint8_t prevLat = WifiConfig::loadMatrixLatchBlanking();
+  uint8_t prevSpd = WifiConfig::loadMatrixSpeedMhz();
+  uint8_t prevDep = WifiConfig::loadMatrixColorDepth();
+  bool newClk = (mxClk != 0);
+  uint8_t newLat = static_cast<uint8_t>(mxLat);
+  uint8_t newSpd = static_cast<uint8_t>(mxSpd);
+  uint8_t newDep = static_cast<uint8_t>(mxDep);
+
+  if (!rotOk || !mxRotOk || !dimOk || !offOk || !mxClkOk || !mxLatOk || !mxSpdOk || !mxDepOk ||
       !WifiConfig::saveTftRotation(static_cast<uint8_t>(rot)) ||
-      !WifiConfig::savePowerTimeouts(static_cast<uint16_t>(dimMin), static_cast<uint16_t>(offMin))) {
+      !WifiConfig::saveMatrixRotation(static_cast<uint8_t>(mxRot)) ||
+      !WifiConfig::savePowerTimeouts(static_cast<uint16_t>(dimMin), static_cast<uint16_t>(offMin)) ||
+      !WifiConfig::saveMatrixTiming(newClk, newLat, newSpd, newDep)) {
     _server->send(400, "text/html",
       "<html><body style='font-family:sans-serif;background:#0f172a;color:#f87171;padding:20px'>"
-      "<h2>Invalid Settings</h2><p>Please enter valid values (1 to 720 minutes).</p>"
-      "<a href='/' style='color:#38bdf8'>Back</a></body></html>");
+      "<h2>Invalid Settings</h2><p>Please enter valid values.</p>"
+      "<a href='/?tab=display' style='color:#38bdf8'>Back</a></body></html>");
     return;
   }
 
   uint16_t normalizedDim = WifiConfig::normalizeTimeoutMinutes(static_cast<uint16_t>(dimMin));
   uint16_t normalizedOff = WifiConfig::normalizeTimeoutMinutes(static_cast<uint16_t>(offMin));
+  bool timingChanged = (newClk != prevClk) || (newLat != prevLat) ||
+                       (newSpd != prevSpd) || (newDep != prevDep);
 
   if (_onRotationChanged) {
     _onRotationChanged(static_cast<uint8_t>(rot));
+  }
+  if (_display) {
+    _display->setRotation(static_cast<uint8_t>(mxRot));
+    _display->fillRect(0, 0, _display->width(), _display->height(), 0x0000);
   }
   if (_onPowerTimeoutsChanged) {
     _onPowerTimeoutsChanged(normalizedDim, normalizedOff);
@@ -1212,16 +1314,48 @@ void WifiClockface::handleDisplay()
   else if (rot == 1) degLabel = "180&deg; (Upside Down)";
   else if (rot == 2) degLabel = "270&deg; Clockwise";
 
+  const char *mxDegLabel = "0&deg; (Default)";
+  if (mxRot == 1) mxDegLabel = "90&deg; Clockwise";
+  else if (mxRot == 2) mxDegLabel = "180&deg; (Upside Down)";
+  else if (mxRot == 3) mxDegLabel = "270&deg; Clockwise";
+
   String dimLabel = String(normalizedDim) + " min";
   String offLabel = String(normalizedOff) + " min";
+  const char *clkLabel = newClk ? "Standard / Positive Edge" : "Inverted / Negative Edge";
 
   String body = "<h2 style='color:#4ade80;margin-top:0'>Display &amp; Power Saved</h2>"
-                "<p>Dial orientation: <strong>" + String(degLabel) + "</strong></p>"
-                "<p>Dim clock after: <strong>" + dimLabel + "</strong></p>"
-                "<p>Turn display off after: <strong>" + offLabel + "</strong></p>"
-                "<p style='color:#94a3b8;font-size:.9rem'>Changes applied immediately and saved permanently across reboots.</p>";
+                "<p>Dial orientation: <strong>" + String(degLabel) + "</strong><br>"
+                "LED matrix orientation: <strong>" + String(mxDegLabel) + "</strong><br>"
+                "Dim clock after: <strong>" + dimLabel + "</strong><br>"
+                "Turn display off after: <strong>" + offLabel + "</strong></p>"
+                "<p>Matrix clock phase: <strong>" + String(clkLabel) + "</strong><br>"
+                "Matrix latch blanking: <strong>" + String(newLat) + "</strong><br>"
+                "Matrix clock speed: <strong>" + String(newSpd) + " MHz</strong><br>"
+                "Matrix color depth: <strong>" + String(newDep) + "-bit</strong></p>";
 
-  _server->send(200, "text/html", buildCardPage("Settings Saved", body, "/", "Back to Settings"));
+  if (timingChanged) {
+    body += "<p style='color:#fbbf24;font-size:.9rem'>LED matrix timing changes take effect after reboot.</p>"
+            "<form method='POST' action='/reboot' style='margin:12px 0'>"
+            "<button type='submit' class='btn'>Reboot Clock Now</button></form>";
+  } else {
+    body += "<p style='color:#94a3b8;font-size:.9rem'>Changes applied immediately and saved permanently across reboots.</p>";
+  }
+
+  _server->send(200, "text/html", buildCardPage("Settings Saved", body, "/?tab=display", "Back to Display Settings"));
+}
+
+void WifiClockface::handleReboot()
+{
+  _rebootPending = true;
+  _rebootRequestMillis = millis();
+  _statusLine = "REBOOTING";
+  _statusColor = COLOR_AMBER;
+  _dirtyDisplay = true;
+
+  String body = "<h2 style='color:#38bdf8;margin-top:0'>Rebooting Clock...</h2>"
+                "<p>The clock is restarting to apply your new LED matrix timing settings.</p>"
+                "<p style='color:#94a3b8;font-size:.9rem'>You can close this page now.</p>";
+  _server->send(200, "text/html", buildCardPage("Rebooting", body, "/", "Back to Settings"));
 }
 
 void WifiClockface::resetStaTest()

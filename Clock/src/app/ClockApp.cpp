@@ -242,11 +242,21 @@ void ClockApp::initTft()
 void ClockApp::initMatrix()
 {
   HUB75_I2S_CFG mxconfig(PANEL_RES_X, PANEL_RES_Y, PANEL_CHAIN);
-  mxconfig.clkphase = false;
-  mxconfig.latch_blanking = 2;
+  mxconfig.clkphase = WifiConfig::loadMatrixClkPhase();
+  mxconfig.latch_blanking = WifiConfig::loadMatrixLatchBlanking();
+  uint8_t speedMhz = WifiConfig::loadMatrixSpeedMhz();
+  if (speedMhz == 20) {
+    mxconfig.i2sspeed = HUB75_I2S_CFG::HZ_20M;
+  } else if (speedMhz == 16) {
+    mxconfig.i2sspeed = HUB75_I2S_CFG::HZ_16M;
+  } else {
+    mxconfig.i2sspeed = HUB75_I2S_CFG::HZ_8M;
+  }
+  mxconfig.setPixelColorDepthBits(WifiConfig::loadMatrixColorDepth());
   _dmaDisplay = new MatrixPanel_I2S_DMA(mxconfig);
   _dmaDisplay->begin(R1_PIN, G1_PIN, B1_PIN, R2_PIN, G2_PIN, B2_PIN,
                      A_PIN, B_PIN, C_PIN, D_PIN, E_PIN, LAT_PIN, OE_PIN, CLK_PIN);
+  _dmaDisplay->setRotation(WifiConfig::loadMatrixRotation());
   _dmaDisplay->setBrightness(map(_brightness, 0, 100, 0, 255));
   _dmaDisplay->clearScreen();
 }
@@ -317,7 +327,9 @@ void ClockApp::runTftTask()
       tftOn = wantOn;
       if (tftOn) {
         _gfx->displayOn();
+        digitalWrite(TFT_BLK, HIGH);
       } else {
+        digitalWrite(TFT_BLK, LOW);
         _gfx->displayOff();
       }
     }

@@ -24,6 +24,16 @@ class WifiConfig
     static constexpr uint8_t  DEFAULT_TZ_INDEX     = 0;
     static constexpr bool     DEFAULT_DST_ENABLED  = true;
 
+    static constexpr uint8_t  DEFAULT_MATRIX_ROTATION       = 0;
+    static constexpr bool     DEFAULT_MATRIX_CLKPHASE       = false;
+    static constexpr uint8_t  DEFAULT_MATRIX_LATCH_BLANKING = 1;
+    static constexpr uint8_t  MIN_MATRIX_LATCH_BLANKING     = 1;
+    static constexpr uint8_t  MAX_MATRIX_LATCH_BLANKING     = 4;
+    static constexpr uint8_t  DEFAULT_MATRIX_SPEED_MHZ      = 8;
+    static constexpr uint8_t  DEFAULT_MATRIX_COLOR_DEPTH    = 8;
+    static constexpr uint8_t  MIN_MATRIX_COLOR_DEPTH        = 5;
+    static constexpr uint8_t  MAX_MATRIX_COLOR_DEPTH        = 8;
+
     static constexpr const char *DEFAULT_MSG_MENU_NAME = "Messages";
     static constexpr const char *DEFAULT_MSG_TOP_TEXT  = "To Logan:";
     static constexpr const char *DEFAULT_MSG_BOT_TEXT  = "- Dad";
@@ -49,6 +59,16 @@ class WifiConfig
     static uint16_t loadDimMinutes();
     static uint16_t loadOffMinutes();
     static bool savePowerTimeouts(uint16_t dimMinutes, uint16_t offMinutes);
+
+    static uint8_t loadMatrixRotation();
+    static bool saveMatrixRotation(uint8_t rotation);
+
+    static bool loadMatrixClkPhase();
+    static uint8_t loadMatrixLatchBlanking();
+    static uint8_t loadMatrixSpeedMhz();
+    static uint8_t loadMatrixColorDepth();
+    static bool saveMatrixTiming(bool clkPhase, uint8_t latchBlanking,
+                                 uint8_t speedMhz, uint8_t colorDepth);
 
     static uint8_t getTimeZoneCount();
     static const char *getTimeZoneLabel(uint8_t index);

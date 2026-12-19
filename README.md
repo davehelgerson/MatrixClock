@@ -26,7 +26,7 @@ Built specifically for the **[Makerfabs MaTouch 1.28" Toolset with RGB LED Matri
 - **Idle Dim & Sleep:** Automatically dims the LED matrix after the configured dim timeout (default 5 min) and turns both displays off after the sleep timeout (default 15 min). Touching the screen or turning the dial wakes the clock without accidentally changing the active face.
 - **WiFi & Web Settings Portal:** Selecting **Settings** starts a temporary WiFi access point (`MatrixClock-Setup` at `http://192.168.4.1`) with a tabbed web UI to configure:
   - **WiFi:** Scan nearby networks and save/test home WiFi credentials for NTP sync.
-  - **Display:** Rotate the round menu dial (`0° / 90° / 180° / 270°`) and set idle dim/off timeouts (`1–720 min`).
+  - **Display:** Rotate the round menu dial and 64×64 LED matrix independently (`0° / 90° / 180° / 270°`), set idle dim/off timeouts (`1–720 min`), and tune HUB75 LED matrix timing (`Clock Phase`, `Latch Blanking 1–4`, `Clock Speed 8/16/20 MHz`, and `Color Depth 5–8 bit`, with a one-click reboot button when timing changes).
   - **Time:** Choose time zone and DST (with live NTP sync).
   - **Messages:** Customize the custom message face's menu label, header/footer text, and rotating sayings list.
   - **Magic 8 Ball:** Configure the answer display duration (`3–120 s`, default `13 s`) and add, edit, remove, or reset custom answers (up to 40) for the Magic 8 Ball face.
