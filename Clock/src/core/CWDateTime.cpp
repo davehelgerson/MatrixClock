@@ -1,5 +1,6 @@
 #include "CWDateTime.h"
 #include "WifiConfig.h"
+#include "WifiRadio.h"
 #include <Arduino.h>
 #include "../hardware/pin_config.h"
 #include "../hardware/I2CBus.h"
@@ -28,6 +29,10 @@ bool CWDateTime::updateRtcFromTm(const struct tm &timeinfo, const char *logMsg)
   );
 
   if (_rtcAvailable) {
+    if (!I2CBus::ready()) {
+      Serial.println("I2C bus not ready, RTC not updated");
+      return false;
+    }
     I2CBus::Guard guard(pdMS_TO_TICKS(1000));
     if (!guard.locked()) {
       Serial.println("I2C bus busy, RTC not updated");
@@ -122,7 +127,7 @@ bool CWDateTime::beginRtc()
     }
 
     I2CBus::Guard guard;
-    if (rtc.begin()) {
+    if (I2CBus::ready() && guard.locked() && rtc.begin()) {
       return true;
     }
     Serial.printf("RTC not responding (attempt %d/%d)\n", attempt, RTC_BEGIN_ATTEMPTS);
@@ -155,9 +160,12 @@ void CWDateTime::begin(void (*onStatus)(const char *status))
     // Connect to WiFi with timeout so offline boot still uses RTC time
     if (onStatus) onStatus("Connecting to WiFi...");
     Serial.print("Connecting to WiFi");
-    WiFi.persistent(false);
-    WiFi.mode(WIFI_STA);
-    WiFi.begin(ssid.c_str(), password.c_str());
+    {
+      WifiRadio::Guard radio;
+      WiFi.persistent(false);
+      WiFi.mode(WIFI_STA);
+      WiFi.begin(ssid.c_str(), password.c_str());
+    }
     unsigned long wifiStart = millis();
     while (WiFi.status() != WL_CONNECTED && (millis() - wifiStart) < WIFI_CONNECT_TIMEOUT_MS) {
       delay(500);
@@ -179,18 +187,23 @@ void CWDateTime::begin(void (*onStatus)(const char *status))
       Serial.println(" WiFi timeout, using existing RTC time");
     }
 
-    WiFi.disconnect(true);
-    WiFi.mode(WIFI_OFF);
+    {
+      WifiRadio::Guard radio;
+      WiFi.disconnect(true);
+      WiFi.mode(WIFI_OFF);
+    }
   } else {
     Serial.println("No saved WiFi configured, using existing RTC time");
   }
 
   // With neither the RTC nor NTP there is no real time; count up from 2000-01-01.
   DateTime current(2000, 1, 1, 0, 0, 0);
-  if (_rtcAvailable) {
+  if (_rtcAvailable && I2CBus::ready()) {
     I2CBus::Guard guard;
-    current = rtc.now();
-  } else {
+    if (guard.locked()) {
+      current = rtc.now();
+    }
+  } else if (!_rtcAvailable) {
     systemClockNow(current);
   }
   portENTER_CRITICAL(&_cacheMux);
@@ -228,7 +241,7 @@ DateTime CWDateTime::now()
     if (systemClockNow(sys)) {
       return sys;
     }
-  } else if (cachedUnix == 0 || elapsed >= RTC_RESYNC_INTERVAL_MS) {
+  } else if ((cachedUnix == 0 || elapsed >= RTC_RESYNC_INTERVAL_MS) && I2CBus::ready()) {
     I2CBus::Guard guard;
     if (guard.locked()) {
       DateTime hw = rtc.now();
@@ -255,27 +268,6 @@ TimeSnapshot CWDateTime::snapshot()
   snap.weekday = dt.dayOfTheWeek();
   snap.isAM    = (snap.hour < 12);
   return snap;
-}
-
-char *CWDateTime::getHour(const char *format)
-{
-  static char buffer[3] = {'\0'};
-  snprintf(buffer, sizeof(buffer), format, now().hour());
-  return buffer;
-}
-
-char *CWDateTime::getMinute(const char *format)
-{
-  static char buffer[3] = {'\0'};
-  snprintf(buffer, sizeof(buffer), format, now().minute());
-  return buffer;
-}
-
-char *CWDateTime::getSecond(const char *format)
-{
-  static char buffer[3] = {'\0'};
-  snprintf(buffer, sizeof(buffer), format, now().second());
-  return buffer;
 }
 
 int CWDateTime::getHour()

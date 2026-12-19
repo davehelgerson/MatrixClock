@@ -53,7 +53,9 @@ class HourglassClockface : public IClockface {
 
   public:
     HourglassClockface(Adafruit_GFX *display);
-    ~HourglassClockface();
+    ~HourglassClockface() override;
+    HourglassClockface(const HourglassClockface &) = delete;
+    HourglassClockface &operator=(const HourglassClockface &) = delete;
     void setup(CWDateTime *dateTime) override;
     void update() override;
     void teardown() override;

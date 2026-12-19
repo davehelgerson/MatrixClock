@@ -181,10 +181,13 @@ void DandysWorldClockface::setup(CWDateTime *dateTime)
   if (!_prevFb) {
     _prevFb = new (std::nothrow) uint16_t[MATRIX_SIZE * MATRIX_SIZE];
   }
-  if (_fb) {
+  if (!_fb || !_prevFb) {
+    delete[] _fb;
+    _fb = nullptr;
+    delete[] _prevFb;
+    _prevFb = nullptr;
+  } else {
     memset(_fb, 0, MATRIX_SIZE * MATRIX_SIZE * sizeof(uint16_t));
-  }
-  if (_prevFb) {
     memset(_prevFb, 0, MATRIX_SIZE * MATRIX_SIZE * sizeof(uint16_t));
   }
 
@@ -234,6 +237,9 @@ void DandysWorldClockface::teardown()
   delete[] _prevFb;
   _prevFb = nullptr;
   _forceFullFlush = true;
+  if (_display) {
+    _display->fillRect(0, 0, MATRIX_SIZE, MATRIX_SIZE, COLOR_BLACK);
+  }
 }
 
 void DandysWorldClockface::setPx(int16_t x, int16_t y, uint16_t color)

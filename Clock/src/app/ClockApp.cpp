@@ -145,6 +145,8 @@ void ClockApp::begin()
   _dimMinutes = WifiConfig::loadDimMinutes();
   _offMinutes = WifiConfig::loadOffMinutes();
   _dateTime.begin(bootStatusThunk);
+  refreshDaysUntilShowing();
+  refreshMenuLabels();
   // After a crash or watchdog restart, note when it happened now that the
   // clock has the time again. Without RTC or WiFi it reads 2000: skip that.
   if (Diagnostics::restartedUnexpectedly() && _dateTime.getYear() >= 2024) {
@@ -358,7 +360,7 @@ void ClockApp::runTftTask()
     } else if (!_touchEnabled && millis() - fadeStartMillis >= BOOT_FADE_MS + 200UL) {
       _touchEnabled = true;
     }
-    bool wantOn = _tftOnRequested;
+    bool wantOn = __atomic_load_n(&_tftOnRequested, __ATOMIC_ACQUIRE);
     if (wantOn != tftOn) {
       tftOn = wantOn;
       if (tftOn) {
@@ -509,7 +511,8 @@ void ClockApp::handleEncoder()
 
   __atomic_store_n(&_lastActivityMillis, millis(), __ATOMIC_SEQ_CST);
 
-  if (page_index == 0) {
+  int curPage = __atomic_load_n(&page_index, __ATOMIC_ACQUIRE);
+  if (curPage == 0) {
     int nextGif = -1;
     int nextPos = -1;
     portENTER_CRITICAL(&_menuMux);
@@ -527,9 +530,9 @@ void ClockApp::handleEncoder()
     if (nextGif >= 0) {
       Serial.printf("enc delta=%d -> gif_num=%d (pos=%d)\n", delta, nextGif, nextPos);
     }
-  } else if (page_index == 1) {
-    int nextBrightness = constrain(_brightness + delta, 0, 100);
-    _brightness = nextBrightness;
+  } else if (curPage == 1) {
+    int nextBrightness = constrain(__atomic_load_n(&_brightness, __ATOMIC_ACQUIRE) + delta, 0, 100);
+    __atomic_store_n(&_brightness, nextBrightness, __ATOMIC_RELEASE);
     requestMatrixBrightness(nextBrightness);
   }
 }
@@ -573,8 +576,8 @@ void ClockApp::requestMatrixBrightness(int percent)
 void ClockApp::handlePowerState()
 {
   if (__atomic_exchange_n(&_wakeRequested, false, __ATOMIC_ACQ_REL)) {
-    _tftOnRequested = true;
-    requestMatrixBrightness(_brightness);
+    __atomic_store_n(&_tftOnRequested, true, __ATOMIC_RELEASE);
+    requestMatrixBrightness(__atomic_load_n(&_brightness, __ATOMIC_ACQUIRE));
     __atomic_store_n(&_lastActivityMillis, millis(), __ATOMIC_SEQ_CST);
     __atomic_store_n(&_screenSleeping, false, __ATOMIC_SEQ_CST);
     __atomic_store_n(&_screenDimmed, false, __ATOMIC_RELEASE);
@@ -598,10 +601,11 @@ void ClockApp::handlePowerState()
       return;
     }
     __atomic_store_n(&_screenDimmed, false, __ATOMIC_RELEASE);
-    _tftOnRequested = false;
+    __atomic_store_n(&_tftOnRequested, false, __ATOMIC_RELEASE);
     __atomic_store_n(&_matrixBrightnessRequested, 0, __ATOMIC_RELEASE);
   } else if (!sleeping && !dimmed &&
-             idleTime >= static_cast<unsigned long>(dimMin) * 60000UL && _brightness > 5) {
+             idleTime >= static_cast<unsigned long>(dimMin) * 60000UL &&
+             __atomic_load_n(&_brightness, __ATOMIC_ACQUIRE) > 5) {
     __atomic_store_n(&_screenDimmed, true, __ATOMIC_SEQ_CST);
     if (__atomic_load_n(&_lastActivityMillis, __ATOMIC_SEQ_CST) != lastActivity ||
         __atomic_load_n(&_wakeRequested, __ATOMIC_ACQUIRE)) {
@@ -618,9 +622,9 @@ void ClockApp::updateUiWidgets()
   static int lastGif = -1;
   static int lastBrightness = -1;
 
-  int curPage = page_index;
-  int curGif = _gifIndex;
-  int curBrightness = _brightness;
+  int curPage = __atomic_load_n(&page_index, __ATOMIC_ACQUIRE);
+  int curGif = __atomic_load_n(&_gifIndex, __ATOMIC_ACQUIRE);
+  int curBrightness = __atomic_load_n(&_brightness, __ATOMIC_ACQUIRE);
 
   if (curPage == 0) {
     portENTER_CRITICAL(&_menuMux);

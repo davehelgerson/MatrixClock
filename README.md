@@ -10,10 +10,10 @@ Originally inspired by [jnthas/clockwise](https://github.com/jnthas/clockwise).
 
 Built specifically for the **[Makerfabs MaTouch 1.28" Toolset with RGB LED Matrix](https://www.makerfabs.com/matouch-1-28-toolset-rgb-led-matrix.html)**:
 
-- **MCU:** ESP32-S3 (dual-core, 16 MB Flash, OPI PSRAM, USB CDC)
+- **MCU:** ESP32-S3 (dual-core, 16 MB Flash, OPI PSRAM, USB CDC; built via PlatformIO `esp32-s3-devkitc-1` target)
 - **LED Matrix:** 64×64 HUB75 RGB LED matrix panel driven via I2S DMA
 - **Menu Display:** 1.28" 240×240 round IPS TFT (`GC9A01` over SPI) with LVGL UI
-- **Input:** Capacitive touchscreen (`CST816S` over I2C) + quadrature rotary encoder dial
+- **Input:** Capacitive touchscreen (`CST816S` over I2C) + quadrature rotary encoder dial with push button (`BUTTON_PIN` GPIO 17)
 - **RTC:** `PCF8563` real-time clock over shared I2C bus (keeps time offline between NTP syncs)
 
 ---
@@ -32,6 +32,7 @@ Built specifically for the **[Makerfabs MaTouch 1.28" Toolset with RGB LED Matri
   - **Magic 8 Ball:** Configure the answer display duration (`3–120 s`, default `13 s`) and add, edit, remove, or reset custom answers (up to 40) for the Magic 8 Ball face.
   - **Days Until:** The events the Days Until face counts down to (up to 30), one row each: the name, the date (`Dec 25 · every year`), the count (green while it's on the clock) and an **X** to delete it, as on the Messages tab. Tap a row to edit its name, date, **Every year**, **Active** and **Show** (Always, On the day only, 1 week to 90 days before, or a custom number of days). It starts with nine holidays; **Reset Defaults** replaces the list with just those. Nothing changes until you press **Save Days Until**. One-time events switch themselves off the day after they happen and stay in the list as Past: give one a new date (next year's last day of school, say) and it switches back on. The tab also says whether the face is in the dial menu today and why.
   - **Faces:** Show or hide individual clock faces from the rotary menu (`Settings` is always enabled).
+  - **Demo Mode:** Enable back-to-back animation showcases (5 s apart) for **Aquarium**, **Haunted House**, **Christmas**, **Snoopy**, and **Dandy's World**.
   - **Diagnostics:** the Diagnostics tab shows how many times the clock has restarted on its own (crash, watchdog or brownout), the last one's cause, roughly when it happened, how long the clock had been running and its free memory just before, plus current uptime and memory. The history is kept in NVS, so it survives a power cycle; **Clear History** resets it. `http://192.168.4.1/diag` returns the same as JSON, plus each task's minimum free stack.
 
 ---

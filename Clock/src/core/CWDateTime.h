@@ -46,9 +46,6 @@ class CWDateTime
     void formatDateTime(char *buf, size_t len);
     TimeSnapshot snapshot();
 
-    char *getHour(const char *format);
-    char *getMinute(const char *format);
-    char *getSecond(const char *format);
     int getHour();
     int getMinute();
     int getSecond();

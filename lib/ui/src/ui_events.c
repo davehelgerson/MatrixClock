@@ -6,7 +6,6 @@
 #include "ui.h"
 
 extern volatile int page_index;
-extern int sd_update_flag;
 
 void change_page_2(lv_event_t * e)
 {

@@ -7,6 +7,14 @@ MapleCat::MapleCat(int16_t x, int16_t y)
 {}
 
 void MapleCat::init() {
+    _y         = MAPLE_CAT_GROUND_Y;
+    _jumpBaseY = MAPLE_CAT_GROUND_Y;
+    _lastX     = _x;
+    _lastY     = _y;
+    _state     = SITTING;
+    _jumpDir   = UP;
+    _walkFrame = false;
+    _lastMillis = 0;
     drawAt(_x, _y);
 }
 

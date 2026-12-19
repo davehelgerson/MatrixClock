@@ -20,7 +20,9 @@
 class DandysWorldClockface : public IClockface {
   public:
     explicit DandysWorldClockface(Adafruit_GFX *display);
-    ~DandysWorldClockface();
+    ~DandysWorldClockface() override;
+    DandysWorldClockface(const DandysWorldClockface &) = delete;
+    DandysWorldClockface &operator=(const DandysWorldClockface &) = delete;
 
     void setup(CWDateTime *dateTime) override;
     void update() override;

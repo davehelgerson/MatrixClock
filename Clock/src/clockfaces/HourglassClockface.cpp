@@ -166,10 +166,13 @@ void HourglassClockface::setup(CWDateTime *dateTime)
   if (!_prevFb) {
     _prevFb = new (std::nothrow) uint16_t[MATRIX_SIZE * CLOCK_BAR_Y];
   }
-  if (_fb) {
+  if (!_fb || !_prevFb) {
+    delete[] _fb;
+    _fb = nullptr;
+    delete[] _prevFb;
+    _prevFb = nullptr;
+  } else {
     memset(_fb, 0, MATRIX_SIZE * CLOCK_BAR_Y * sizeof(uint16_t));
-  }
-  if (_prevFb) {
     memset(_prevFb, 0, MATRIX_SIZE * CLOCK_BAR_Y * sizeof(uint16_t));
   }
   _forceFullFlush = true;

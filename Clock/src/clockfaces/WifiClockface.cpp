@@ -922,8 +922,11 @@ void WifiClockface::setup(CWDateTime *dateTime)
   _server->onNotFound([this]() { handleNotFound(); });
   _server->begin();
 
-  WiFi.scanDelete();
-  WiFi.scanNetworks(true);
+  {
+    WifiRadio::Guard radio;
+    WiFi.scanDelete();
+    WiFi.scanNetworks(true);
+  }
 
   drawScreen();
 }
@@ -1029,9 +1032,6 @@ void WifiClockface::handleRoot()
   // Days Until events), so the ~30 KB page isn't reallocated as it's filled.
   html.reserve(sizeof(INDEX_HTML) + 10240);
   html = FPSTR(INDEX_HTML);
-  String savedLabel = (_savedSsid.length() > 0) ? escapeHtml(_savedSsid) : String("Not configured");
-  html.replace("__SAVED_SSID__", savedLabel);
-  html.replace("__SAVED_SSID_ATTR__", escapeHtml(_savedSsid));
 
   uint8_t rot = WifiConfig::loadTftRotation();
   html.replace("__ROT_3__", (rot == 3) ? " selected" : "");
@@ -1091,10 +1091,6 @@ void WifiClockface::handleRoot()
   html.replace("__DST_CHECKED__", WifiConfig::loadDstEnabled() ? " checked" : "");
   html.replace("__CLOCK_TIME__", escapeHtml(formatClockTime()));
 
-  html.replace("__MSG_MENU__", escapeHtml(WifiConfig::loadMessagesMenuName()));
-  html.replace("__MSG_TOP__", escapeHtml(WifiConfig::loadMessagesTopText()));
-  html.replace("__MSG_BOT__", escapeHtml(WifiConfig::loadMessagesBottomText()));
-
   auto buildSayingsJson = [](const std::vector<String> &items) {
     String json = "[";
     for (size_t i = 0; i < items.size(); ++i) {
@@ -1107,21 +1103,41 @@ void WifiClockface::handleRoot()
     return json;
   };
 
-  std::vector<String> msgSayings;
-  WifiConfig::loadMessages(msgSayings);
   std::vector<String> msgDefaults;
   WifiConfig::loadDefaultMessages(msgDefaults);
-  html.replace("__MSG_SAYINGS_JSON__", buildSayingsJson(msgSayings));
   html.replace("__MSG_DEFAULT_SAYINGS_JSON__", buildSayingsJson(msgDefaults));
 
-  std::vector<String> m8Answers;
-  WifiConfig::loadMagic8Answers(m8Answers);
   std::vector<String> m8Defaults;
   WifiConfig::loadDefaultMagic8Answers(m8Defaults);
-  html.replace("__MAGIC8_ANSWERS_JSON__", buildSayingsJson(m8Answers));
   html.replace("__MAGIC8_DEFAULT_ANSWERS_JSON__", buildSayingsJson(m8Defaults));
   html.replace("__MAGIC8_HOLD__", String(WifiConfig::loadMagic8HoldSeconds()));
   html.replace("__MAGIC8_DEFAULT_HOLD__", String(WifiConfig::DEFAULT_MAGIC8_HOLD_SECONDS));
+
+  html.replace("__DEMO_AQ_CHECKED__", WifiConfig::loadDemoAquarium() ? " checked" : "");
+  html.replace("__DEMO_HH_CHECKED__", WifiConfig::loadDemoHauntedHouse() ? " checked" : "");
+  html.replace("__DEMO_XMAS_CHECKED__", WifiConfig::loadDemoChristmas() ? " checked" : "");
+  html.replace("__DEMO_SNOOPY_CHECKED__", WifiConfig::loadDemoSnoopy() ? " checked" : "");
+  html.replace("__DEMO_DANDY_CHECKED__", WifiConfig::loadDemoDandysWorld() ? " checked" : "");
+
+  // Non-user Days Until placeholders first, then all user-editable fields last
+  // so user text can't accidentally expand any fixed placeholder.
+  TimeSnapshot snap = _dateTime ? _dateTime->snapshot() : TimeSnapshot();
+  Countdowns::Date today = {snap.year, snap.month, snap.day};
+  char todayText[12] = "";
+  if (Countdowns::isKnownDate(today)) {
+    snprintf(todayText, sizeof(todayText), "%04d-%02d-%02d", today.year, today.month, today.day);
+  }
+  html.replace("__DAYS_TODAY__", todayText);
+
+  Countdowns::Event events[Countdowns::MAX_EVENTS];
+  size_t count = WifiConfig::loadCountdowns(events, Countdowns::MAX_EVENTS, today.year);
+  bool inMenu = false;
+  String status = daysUntilStatus(events, count, today, inMenu);
+  html.replace("__DAYS_STATUS__", String("<div class='saved ") + (inMenu ? "ok" : "warn") + "'>" +
+                                  escapeHtml(status) + "</div>");
+  String eventsJson = buildCountdownsJson(events, count);
+  size_t defaultCount = Countdowns::defaults(events, Countdowns::MAX_EVENTS, today.year);
+  html.replace("__DAYS_DEFAULTS_JSON__", buildCountdownsJson(events, defaultCount));
 
   String messagesName = WifiConfig::loadMessagesMenuName();
   uint32_t faceMask = WifiConfig::loadEnabledFacesMask();
@@ -1142,36 +1158,22 @@ void WifiClockface::handleRoot()
     }
     faceCheckboxes += "</label>";
   }
+
+  std::vector<String> msgSayings;
+  WifiConfig::loadMessages(msgSayings);
+  std::vector<String> m8Answers;
+  WifiConfig::loadMagic8Answers(m8Answers);
+
+  String savedLabel = (_savedSsid.length() > 0) ? escapeHtml(_savedSsid) : String("Not configured");
+  html.replace("__SAVED_SSID__", savedLabel);
+  html.replace("__SAVED_SSID_ATTR__", escapeHtml(_savedSsid));
+  html.replace("__MSG_MENU__", escapeHtml(messagesName));
+  html.replace("__MSG_TOP__", escapeHtml(WifiConfig::loadMessagesTopText()));
+  html.replace("__MSG_BOT__", escapeHtml(WifiConfig::loadMessagesBottomText()));
   html.replace("__FACE_CHECKBOXES__", faceCheckboxes);
-
-  html.replace("__DEMO_AQ_CHECKED__", WifiConfig::loadDemoAquarium() ? " checked" : "");
-  html.replace("__DEMO_HH_CHECKED__", WifiConfig::loadDemoHauntedHouse() ? " checked" : "");
-  html.replace("__DEMO_XMAS_CHECKED__", WifiConfig::loadDemoChristmas() ? " checked" : "");
-  html.replace("__DEMO_SNOOPY_CHECKED__", WifiConfig::loadDemoSnoopy() ? " checked" : "");
-  html.replace("__DEMO_DANDY_CHECKED__", WifiConfig::loadDemoDandysWorld() ? " checked" : "");
-
-  // Days Until, last: the event names it inserts can't then be taken for
-  // placeholders by a later replace().
-  {
-    TimeSnapshot snap = _dateTime ? _dateTime->snapshot() : TimeSnapshot();
-    Countdowns::Date today = {snap.year, snap.month, snap.day};
-    char todayText[12] = "";
-    if (Countdowns::isKnownDate(today)) {
-      snprintf(todayText, sizeof(todayText), "%04d-%02d-%02d", today.year, today.month, today.day);
-    }
-    html.replace("__DAYS_TODAY__", todayText);
-
-    Countdowns::Event events[Countdowns::MAX_EVENTS];
-    size_t count = WifiConfig::loadCountdowns(events, Countdowns::MAX_EVENTS, today.year);
-    bool inMenu = false;
-    String status = daysUntilStatus(events, count, today, inMenu);
-    html.replace("__DAYS_STATUS__", String("<div class='saved ") + (inMenu ? "ok" : "warn") + "'>" +
-                                    escapeHtml(status) + "</div>");
-    String eventsJson = buildCountdownsJson(events, count);
-    size_t defaultCount = Countdowns::defaults(events, Countdowns::MAX_EVENTS, today.year);
-    html.replace("__DAYS_DEFAULTS_JSON__", buildCountdownsJson(events, defaultCount));
-    html.replace("__DAYS_JSON__", eventsJson);
-  }
+  html.replace("__MSG_SAYINGS_JSON__", buildSayingsJson(msgSayings));
+  html.replace("__MAGIC8_ANSWERS_JSON__", buildSayingsJson(m8Answers));
+  html.replace("__DAYS_JSON__", eventsJson);
 
   _server->send(200, "text/html", html);
 }
@@ -1186,6 +1188,7 @@ void WifiClockface::handleScan()
   }
 
   if (_server->hasArg("rescan") && _server->arg("rescan") == "1") {
+    WifiRadio::Guard radio;
     int state = WiFi.scanComplete();
     if (state != WIFI_SCAN_RUNNING) {
       WiFi.scanDelete();
@@ -1434,8 +1437,11 @@ void WifiClockface::pollStaTest()
       bool scanRunning = (WiFi.scanComplete() == WIFI_SCAN_RUNNING);
       if (waited >= STA_TEST_START_DELAY_MS &&
           (!scanRunning || waited >= STA_TEST_START_DELAY_MS + STA_TEST_SCAN_WAIT_MAX_MS)) {
-        WiFi.disconnect(false);
-        WiFi.begin(_staSsid.c_str(), _staPassword.c_str());
+        {
+          WifiRadio::Guard radio;
+          WiFi.disconnect(false);
+          WiFi.begin(_staSsid.c_str(), _staPassword.c_str());
+        }
         _staPassword = "";  // Copied into the WiFi driver; don't keep it around
         _staPhaseStart = now;
         _staState = STA_TEST_CONNECTING;
@@ -1475,6 +1481,7 @@ void WifiClockface::pollStaTest()
 void WifiClockface::finishStaTest()
 {
   if (_staHasWifi) {
+    WifiRadio::Guard radio;
     WiFi.disconnect(false);
   }
   if (_staPurpose == STA_PURPOSE_TZ && !_staNtpSynced && _dateTime) {
@@ -2051,6 +2058,7 @@ String WifiClockface::buildScanJson()
     return "{\"scanning\":true,\"networks\":[]}";
   }
   if (n < 0) {
+    WifiRadio::Guard radio;
     WiFi.scanNetworks(true);
     return "{\"scanning\":true,\"networks\":[]}";
   }

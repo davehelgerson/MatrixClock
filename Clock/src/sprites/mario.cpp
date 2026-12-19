@@ -112,6 +112,7 @@ void Mario::update()
   if (_state == IDLE && _state != _lastState) 
     {
     Locator::getDisplay()->drawRGBBitmap(_x, _y, MARIO_IDLE, MARIO_IDLE_SIZE[0], MARIO_IDLE_SIZE[1]);
+    _lastState = _state;
     } 
   else if (_state == WALKING)
     {

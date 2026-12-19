@@ -20,7 +20,9 @@
 class Magic8BallClockface : public IClockface {
   public:
     explicit Magic8BallClockface(Adafruit_GFX *display);
-    ~Magic8BallClockface();
+    ~Magic8BallClockface() override;
+    Magic8BallClockface(const Magic8BallClockface &) = delete;
+    Magic8BallClockface &operator=(const Magic8BallClockface &) = delete;
 
     void setup(CWDateTime *dateTime) override;
     void update() override;

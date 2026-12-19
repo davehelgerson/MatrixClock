@@ -1,9 +1,6 @@
 #include "block.h"
 #include "../fonts/Super_Mario_Bros__24pt7b.h"
 
-//String &Block::_text;
-String secondsText;
-
 //***********************************************************************************
 Block::Block(int x, int y) 
 {

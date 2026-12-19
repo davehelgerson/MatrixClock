@@ -1047,9 +1047,12 @@ void SnoopyClockface::updateAmbient(float dt)
     }
   }
 
+  // 200*PI is a common period for 0.7x, 1.1x, and 2.3x firefly trig cycles.
+  const float maxFireflyPhase = 200.0f * PI_F;
   for (uint8_t i = 0; i < FIREFLY_COUNT; ++i) {
     Firefly &f = _fireflies[i];
     f.phase += dt * f.speed;
+    if (f.phase >= maxFireflyPhase) f.phase -= maxFireflyPhase;
     f.x += sinf(f.phase * 0.7f + i) * 3.0f * dt;
     f.y += cosf(f.phase * 1.1f + i * 2.0f) * 2.0f * dt;
     if (f.x < 1.0f) f.x = 1.0f;
@@ -1842,7 +1845,9 @@ void SnoopyClockface::renderPiano(int16_t cx, int8_t keysDir)
 
 void SnoopyClockface::updateDog(float dt)
 {
-  _dogTimer += dt;
+  if (_dogMode != DOG_SLEEP) {
+    _dogTimer += dt;
+  }
 
   bool wagging = (_dogMode != DOG_SLEEP);
   _wagPhase += dt * (wagging ? 14.0f : 1.5f);

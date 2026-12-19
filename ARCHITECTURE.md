@@ -20,7 +20,7 @@ MatrixClock is an ESP32-S3 PlatformIO firmware (`src_dir = Clock` in `platformio
 | Task | Core | Stack | Priority | Owns / Responsibilities |
 | --- | --- | --- | --- | --- |
 | `Task_TFT` | 0 | 10240 | 2 | SPI `GC9A01` (`_gfx`), LVGL `lv_timer_handler()`, `BootScreen`, `CST816S` touch reads, menu roller updates |
-| `Task_Control` | 0 | 4096 | 1 | Encoder delta processing (`_encoderMux`), idle dim/sleep state, wake requests |
+| `Task_Control` | 0 | 4096 | 1 | Encoder delta processing (`_encoderMux`), dial push-button debounce (`handleButton`), idle dim/sleep state, wake requests |
 | `Task_Time` | 1 | 20480 | 1 | HUB75 I2S DMA (`_dmaDisplay`), `CWDateTime`, active `IClockface` (`setup`/`update`/`teardown`), daily check |
 
 ### Cross-Task Rules
@@ -34,4 +34,4 @@ MatrixClock is an ESP32-S3 PlatformIO firmware (`src_dir = Clock` in `platformio
 - `ClockfaceRegistry::FaceIndex` (`Clock/src/core/ClockfaceRegistry.h`) is the single source of truth for face indices, `COUNT`, `SELECTABLE_COUNT`, `SETTINGS_INDEX`, and `defaultLabel()`.
 - `ClockApp::initClockfaces()` instantiates each `IClockface` into `_clockfaces[FACE_*]`.
 - Switching faces calls `teardown()` on the previous face and `setup(& _dateTime)` on the new face, then `update()` every frame on `Task_Time`.
-- `WifiConfig` stores settings in ESP32 NVS (`Preferences`), including WiFi credentials, TFT rotation, dim/off timeouts, timezone/DST, custom messages, `Days Until` events, enabled-faces bitmask (`uint32_t`, max 32 faces), selected face, and demo-mode flags.
+- `WifiConfig` stores settings in ESP32 NVS (`Preferences`), including WiFi credentials, TFT & LED matrix rotation, HUB75 matrix timing/drive/depth, dim/off timeouts, timezone/DST, custom messages, Magic 8 Ball answers & hold duration, `Days Until` events, enabled-faces bitmask (`uint32_t`, max 32 faces), selected face, and demo-mode flags.
