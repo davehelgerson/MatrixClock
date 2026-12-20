@@ -179,6 +179,59 @@ const uint16_t COLOR_HAZE       = rgb565(180, 210, 240);
 const uint16_t COLOR_BUBBLE     = rgb565(250, 250, 250);
 const uint16_t COLOR_BUBBLE_SKY = rgb565(150, 200, 250);
 
+// Joe Cool & Schoolhouse palette
+const uint16_t COLOR_JOE_RED_DK   = rgb565(168, 22, 22);
+const uint16_t COLOR_JOE_SHADE_HI = rgb565(64, 86, 118);
+const uint16_t COLOR_BRICK        = rgb565(158, 56, 44);
+const uint16_t COLOR_BRICK_DK     = rgb565(112, 38, 30);
+const uint16_t COLOR_SCHOOL_ROOF  = rgb565(58, 62, 76);
+const uint16_t COLOR_SCHOOL_ROOF2 = rgb565(42, 46, 58);
+const uint16_t COLOR_STONE_TRIM   = rgb565(204, 196, 178);
+const uint16_t COLOR_STONE_DK     = rgb565(138, 132, 118);
+const uint16_t COLOR_SIDEWALK     = rgb565(156, 152, 144);
+const uint16_t COLOR_SIDEWALK_DK  = rgb565(114, 110, 104);
+const uint16_t COLOR_FENCE        = rgb565(216, 212, 202);
+const uint16_t COLOR_FENCE_SH     = rgb565(154, 150, 142);
+const uint16_t COLOR_TRUNK        = rgb565(98, 64, 38);
+const uint16_t COLOR_LEAF         = rgb565(56, 128, 48);
+const uint16_t COLOR_LEAF_HI      = rgb565(92, 168, 68);
+const uint16_t COLOR_SCHOOL_WIN   = rgb565(134, 186, 222);
+const uint16_t COLOR_SCHOOL_WIN2  = rgb565(94, 142, 184);
+const uint16_t COLOR_DOOR         = rgb565(126, 74, 38);
+const uint16_t COLOR_DOOR_DK      = rgb565(74, 42, 20);
+const uint16_t COLOR_HALL_WALL    = rgb565(36, 40, 50);
+const uint16_t COLOR_HALL_WALL_LO = rgb565(48, 52, 64);
+const uint16_t COLOR_HALL_TRIM    = rgb565(26, 30, 38);
+const uint16_t COLOR_LOCKER       = rgb565(46, 76, 98);
+const uint16_t COLOR_LOCKER_HI    = rgb565(70, 108, 134);
+const uint16_t COLOR_LOCKER_DK    = rgb565(28, 48, 64);
+const uint16_t COLOR_LOCKER_IN    = rgb565(16, 20, 28);
+const uint16_t COLOR_FLOOR_A      = rgb565(58, 54, 48);
+const uint16_t COLOR_FLOOR_B      = rgb565(44, 40, 36);
+
+// Vintage typewriter & manuscript palette
+const uint16_t COLOR_TW_BODY      = rgb565(46, 52, 62);
+const uint16_t COLOR_TW_DARK      = rgb565(22, 24, 30);
+const uint16_t COLOR_TW_METAL     = rgb565(174, 184, 198);
+const uint16_t COLOR_TW_KEYS      = rgb565(224, 224, 218);
+const uint16_t COLOR_INK          = rgb565(72, 76, 88);
+
+// Mealtime dog bowl & food palette
+const uint16_t COLOR_BOWL         = rgb565(214, 42, 34);
+const uint16_t COLOR_BOWL_DK      = rgb565(132, 22, 18);
+const uint16_t COLOR_BOWL_RIM     = rgb565(232, 232, 236);
+const uint16_t COLOR_FOOD_BRK     = rgb565(242, 198, 72);   // golden breakfast kibble/eggs
+const uint16_t COLOR_FOOD_LUNCH   = rgb565(186, 126, 62);   // savory lunch kibble
+const uint16_t COLOR_FOOD_DIN     = rgb565(156, 94, 46);    // hearty supper kibble
+const uint16_t COLOR_FOOD_HI      = rgb565(236, 186, 114);
+
+// School world layout (doghouse at world x=32, schoolhouse at world x=142..183)
+const float   SCHOOL_CAM_MAX      = 120.0f;
+const int16_t SCHOOL_WORLD_LEFT   = 142;  // screen x=22 when camX=120
+const float   SCHOOL_DOOR_WORLD_X = 163.0f; // screen x=43 when camX=120
+const int16_t JOE_HALL_X          = 26;   // Joe Cool leans against locker 2
+const int16_t JOE_HALL_Y          = 50;
+
 // Beagle palette (classic black-and-white)
 const uint16_t DOG_WHITE  = rgb565(246, 242, 232);
 const uint16_t DOG_SHADE  = rgb565(194, 188, 178);
@@ -318,8 +371,215 @@ const char *const DOG_SEATED[] = {
   "........WWWW",
 };
 
+// Joe Cool sprites (black sunglasses + red "JOE COOL" sweater on classic upright beagle)
+const char *const DOG_JOE_STAND[] = {
+  "..WWW.WWWW..",
+  ".WWWWWWWWWW.",
+  ".WWKKVKKWWKK",
+  ".KKWKKKKWWKK",
+  "KKKKWWWWWWW.",
+  "KKKKWWWWWW..",
+  "KKKK.WW.....",
+  ".KK..RRR....",
+  "...RRRRRR...",
+  "...RRJRJRR..",
+  "...RRRRRRRR.",
+  "...rRRJJRr..",
+  "....rrrr....",
+  "....WWGWW...",
+  "...WWWLWWWW.",
+  "...GGGLWWWG.",
+};
+const char *const DOG_JOE_WALK_B[] = {
+  "..WWW.WWWW..",
+  ".WWWWWWWWWW.",
+  ".WWKKVKKWWKK",
+  ".KKWKKKKWWKK",
+  "KKKKWWWWWWW.",
+  "KKKKWWWWWW..",
+  "KKKK.WW.....",
+  ".KK..RRR....",
+  "...RRRRRR...",
+  "...RRJRJRR..",
+  "...RRRRRRRR.",
+  "...rRRJJRr..",
+  "....rrrr....",
+  "...WW..WW...",
+  "..WWWW..WWWW",
+  "..GGGG..GGGW",
+};
+const char *const DOG_JOE_LEAN[] = {
+  ".WWW.WWWW...",
+  "WWWWWWWWWW..",
+  "WWKKVKKWWKK.",
+  "KKWKKKKWWKK.",
+  "KKKWWWWWWW..",
+  "KKKWWWWWW...",
+  "KKK.WW......",
+  "KK..RRR.....",
+  "..RRRRRR....",
+  "..RRJRJRR...",
+  "..RRRRRRRW..",
+  "..rRRJJRr...",
+  "...rrrr.....",
+  "...WW..WW...",
+  "...WWWW.WWWW",
+  "...GGGG.GGGW",
+};
+const char *const DOG_JOE_WAVE[] = {
+  "..WWW.WWWW..",
+  ".WWWWWWWWWW.",
+  ".WWKKVKKWWKK",
+  ".KKWKKKKWWKK",
+  "KKKKWWWWWWW.",
+  "KKKKWWWWWW..",
+  "KKKK.WW...WW",
+  ".KK..RRR.RRW",
+  "...RRRRRRRR.",
+  "...RRJRJRR..",
+  "...RRRRRRR..",
+  "...rRRJJRr..",
+  "....rrrr....",
+  "....WWGWW...",
+  "...WWWLWWWW.",
+  "...GGGLWWWG.",
+};
+const char *const DOG_JOE_NO_SHADES[] = {
+  "..WWW.WWWW..",
+  ".WWWWWWWWWW.",
+  ".WWWWKWWWWKK",
+  ".KKWWWWWWWKK",
+  "KKKKWWWWWWW.",
+  "KKKKWWWWWW..",
+  "KKKK.WW.....",
+  ".KK..RRR....",
+  "...RRRRRR...",
+  "...RRJRJRR..",
+  "...RRRRRRRR.",
+  "...rRRJJRr..",
+  "....rrrr....",
+  "....WWGWW...",
+  "...WWWLWWWW.",
+  "...GGGLWWWG.",
+};
+const char *const DOG_JOE_TUCK[] = {
+  "..WWW.WWWW..",
+  ".WWWWWWWWWW.",
+  ".WWWWKWWWWKK",
+  ".KKWWWWWWWKK",
+  "KKKKWWWWWWW.",
+  "KKKKWWWWWW..",
+  "KKKK.WW.....",
+  ".KK..RRR....",
+  "....WWWW....",
+  "...KWWWRW...",
+  "...KWRRRWW..",
+  "....WWrGWW..",
+  "....WWWW....",
+  "....WWGWW...",
+  "...WWWLWWWW.",
+  "...GGGLWWWG.",
+};
+// Flying horizontally out the school door (authored facing right; drawn face=-1 going left)
+const char *const DOG_JOE_TUMBLE[] = {
+  ".........WWW..",
+  ".WW.....WWWWW.",
+  "GWW..RRRRKVKKK",
+  "GWWWRRJRJKKWKK",
+  ".WW.RRRRRWWWW.",
+  "....rrrrKKK...",
+  "........KKK...",
+  ".........KK...",
+};
+const uint8_t DOG_JOE_TUMBLE_H = 8;
+
+// 3x5 micro-sign "SCHOOL" (23x5) for the schoolhouse stone frieze
+const char *const SCHOOL_SIGN[5] = {
+  "###.###.#.#.###.###.#..",
+  "#...#...#.#.#.#.#.#.#..",
+  "###.#...###.#.#.#.#.#..",
+  "..#.#...#.#.#.#.#.#.#..",
+  "###.###.#.#.###.###.###",
+};
+
+// Snoopy bent eagerly over his food bowl chomping away (authored facing right; 12x16)
+const char *const DOG_EAT_A[] = {
+  "............",
+  "............",
+  "............",
+  "............",
+  "............",
+  "....WWW.....",
+  "..WWWWWWWW..",
+  ".KWWWWWWWWWW",
+  ".KWWWRRWWKWW",
+  "..WWWRWWWWKK",
+  "..WWGWWKKWKK",
+  "..WWWW.KKK..",
+  "..WWGW..KK..",
+  "..WW.WW.....",
+  ".WWWW.WWWW..",
+  ".GGGG.GGGW..",
+};
+const char *const DOG_EAT_B[] = {
+  "............",
+  "............",
+  "............",
+  "............",
+  "............",
+  "............",
+  "...WWW......",
+  "..WWWWWWW...",
+  ".KWWWWWWWWW.",
+  ".KWWWRRWWKWW",
+  "..WWWRWWWWWW",
+  "..WWGWWKKWKK",
+  "..WWWW.KKKKK",
+  "..WW.WW.KK..",
+  ".WWWW.WWWW..",
+  ".GGGG.GGGW..",
+};
+
+// Snoopy typing furiously on his vintage typewriter atop the doghouse roof (12x16)
+const char *const DOG_TYPING_A[] = {
+  "...WWW.WWWW.",
+  "..WWWWWWWWWW",
+  "..WWWWKWWWKK",
+  "..KKWWWWWWKK",
+  ".KKKKWWWWWW.",
+  ".KKKKWWWWW..",
+  ".KKKK.WW....",
+  "..KK..RRR...",
+  ".....WWWWW..",
+  "....KWWWWWWW",
+  "....KWWWWW..",
+  ".....WWWGW..",
+  ".....WWWW...",
+  ".....WWGWW..",
+  "....WWWLWWWW",
+  "....GGGLWWWG",
+};
+const char *const DOG_TYPING_B[] = {
+  "...WWW.WWWW.",
+  "..WWWWWWWWWW",
+  "..WWWWKWWWKK",
+  "..KKWWWWWWKK",
+  ".KKKKWWWWWW.",
+  ".KKKKWWWWW..",
+  ".KKKK.WW....",
+  "..KK..RRR...",
+  ".....WWWWW..",
+  "....KWWWWW..",
+  "....KWWWWWWW",
+  ".....WWWGW..",
+  ".....WWWW...",
+  ".....WWGWW..",
+  "....WWWLWWWW",
+  "....GGGLWWWG",
+};
+
 // Red Baron's Fokker Dr.I triplane (facing right):
-// w crimson wing, F red fuselage, I white cross mark, X strut, H pilot, P prop, O wheel
+// w crimson wing, D wing shade, F red fuselage, I white cross mark, X strut/cross, H pilot, P prop, O wheel
 const char *const BIPLANE[] = {
   "....wwwwwww..",
   "F....X...X..P",
@@ -329,6 +589,23 @@ const char *const BIPLANE[] = {
   "......O..O...",
 };
 const uint8_t BIPLANE_H = 6;
+
+// Large foreground Fokker Dr.I triplane (25x12, facing right) for close passes in front of Snoopy
+const char *const BIPLANE_LARGE[] = {
+  ".......wwwwwwwwwwwwww....",
+  "FF......DDDDDDDDDDDD...P.",
+  "FFF......X.......X.....P.",
+  "FFF.....wwwwwwwwwwwww..P.",
+  "FFFFIIXIIHHFDDDDDDDDFFFP.",
+  "FFFFIXXXIFFFFFFFFFFFFFFPP",
+  "FFFFIIXIIFFFFFFFFFFFFFFP.",
+  "...FFFFFFwwwwwwwwwww...P.",
+  "..........X.DDDDDDD....P.",
+  "...........X.....X.......",
+  "...........OO...OO.......",
+  "...........OO...OO.......",
+};
+const uint8_t BIPLANE_LARGE_H = 12;
 
 uint16_t dogColor(char c, bool &opaque)
 {
@@ -341,6 +618,9 @@ uint16_t dogColor(char c, bool &opaque)
     case 'C': return DOG_HELMET;
     case 'O': return DOG_GOGGLE;
     case 'R': return COLOR_SCARF;
+    case 'r': return COLOR_JOE_RED_DK;
+    case 'J': return COLOR_WHITE;
+    case 'V': return COLOR_JOE_SHADE_HI;
     default:  opaque = false; return 0;
   }
 }
@@ -916,6 +1196,25 @@ void SnoopyClockface::setup(CWDateTime *dateTime)
   _decorDogOut = false;
   _decorDoneKey = -1;
   _pumpkinX = HOUSE_CX + 15.0f;
+  _writerStage = 0;
+  _writerReader = 0;
+  _writerLastReader = 255;
+  _writerTimer = 0.0f;
+  _writerCooldown = randFloat(FIRST_WRITER_MIN_S, FIRST_WRITER_MAX_S);
+  _writerFxTimer = 0.0f;
+  _writerTypeAmt = 0.0f;
+  _writerPaperAmt = 0.0f;
+  _writerTyping = false;
+  _writerPaperInMachine = false;
+  _writerPageFlying = false;
+  _writerKidVisible = false;
+  _writerKidHasPage = false;
+  _writerKidX = 70.0f;
+  _writerKidFace = -1;
+  _writerKidWalkPhase = 0.0f;
+  _writerKidHop = 0.0f;
+  _writerBirdVisible = false;
+  _writerSub = 0;
   _shortFxTimer = 0.0f;
 
   _demo.reset(WifiConfig::loadDemoSnoopy());
@@ -926,6 +1225,24 @@ void SnoopyClockface::setup(CWDateTime *dateTime)
   _demoSkyHour = 11.0f;
   _shortLen = _demo.enabled ? SHORT_DREAM_DEMO_S : SHORT_DREAM_S;
   _skateAwayS = _demo.enabled ? 8.0f : 40.0f;
+  _schoolHallLen = _demo.enabled ? SCHOOL_HALL_DEMO_S : SCHOOL_HALL_S;
+  _schoolPrevElapsed = -1.0f;
+  _mealType = MEAL_BREAKFAST;
+  _mealPrevElapsed = -1.0f;
+  _hallSpawnTimer = 0.0f;
+  _hallLastKid = 255;
+  _joeFace = 1;
+  _joeAction = 0;
+  _joeActionTimer = 0.0f;
+  _joeCooldown = 0.0f;
+  for (uint8_t i = 0; i < HALL_KID_COUNT; ++i) {
+    _hallKids[i].active = false;
+  }
+  for (uint8_t i = 0; i < HALL_LOCKER_COUNT; ++i) {
+    _lockers[i].openAmt = 0.0f;
+    _lockers[i].bookColA = COLOR_SCARF;
+    _lockers[i].bookColB = COLOR_BLANKET;
+  }
 
   _scene = SCENE_YARD;
   _lastSecond = -1;
@@ -1091,6 +1408,17 @@ void SnoopyClockface::updateParticles(float dt)
     p.y += p.vy * dt;
     if (p.type == P_Z || p.type == P_STINK || p.type == P_NOTE) {
       p.x += sinf((p.maxLife - p.life) * 4.0f + i) * 2.5f * dt;
+    } else if (p.type == P_PAPER) {
+      if (p.y < GROUND_Y) {
+        p.vy += 18.0f * dt;
+        if (p.vy > 14.0f) p.vy = 14.0f;
+        p.x += sinf((p.maxLife - p.life) * 7.0f + i * 1.9f) * 6.5f * dt;
+      }
+      if (p.y >= GROUND_Y) {
+        p.y = static_cast<float>(GROUND_Y);
+        p.vx *= 0.7f;
+        p.vy = 0.0f;
+      }
     }
   }
 }
@@ -1109,7 +1437,7 @@ float SnoopyClockface::dogHeadY() const
 
 bool SnoopyClockface::dogOnRoof() const
 {
-  return _dogMode == DOG_SLEEP || _dogMode == DOG_AWAKE;
+  return _dogMode == DOG_SLEEP || _dogMode == DOG_AWAKE || _dogMode == DOG_TYPING;
 }
 
 void SnoopyClockface::wakeDog(int8_t face)
@@ -1211,7 +1539,8 @@ void SnoopyClockface::updateVisitor(float dt, bool daytime)
 {
   if (_visitorPhase == V_IDLE) {
     // Kids only come over in the daytime; the countdown pauses at night.
-    if (!_demo.enabled && daytime && _dogMode == DOG_SLEEP && _critter == CRITTER_NONE && _decorStage == 0) {
+    if (!_demo.enabled && daytime && _dogMode == DOG_SLEEP && _critter == CRITTER_NONE &&
+        _decorStage == 0 && _writerStage == 0) {
       _visitCooldown -= dt;
       if (_visitCooldown <= 0.0f) {
         startVisit();
@@ -1914,6 +2243,7 @@ void SnoopyClockface::updateDog(float dt)
     case DOG_SNEAK:
     case DOG_STAND:
     case DOG_HUG:
+    case DOG_TYPING:
       break;
 
     case DOG_WALK_OFF: {
@@ -2287,6 +2617,17 @@ void SnoopyClockface::renderDog(int16_t shakeX)
       drawTail(x - f * 3, y - 4, f, 1.3f + 0.5f * sinf(_wagPhase));
       drawDogSprite(DOG_HIND, DOG_HIND_H, x, y, f);
       break;
+    case DOG_TYPING: {
+      drawTail(x - f * 3, y - 4, f, 1.25f + 0.45f * sinf(_wagPhase));
+      const char *const *spr = DOG_HIND;
+      if (_writerTyping) {
+        spr = (fmodf(_animTime, 0.16f) < 0.08f) ? DOG_TYPING_A : DOG_TYPING_B;
+      } else if (_writerStage == 5 && _writerReader != 2) {
+        spr = (fmodf(_animTime, 0.28f) < 0.14f) ? DOG_HIND : DOG_WALK_B;
+      }
+      drawDogSprite(spr, DOG_HIND_H, x, y, f);
+      break;
+    }
     case DOG_INSIDE:
       break;
     case DOG_SNEAK:
@@ -2708,6 +3049,13 @@ void SnoopyClockface::renderParticles()
         blendFbPixel(x, y, p.color, alpha);
         blendFbPixel(x, y + 1, COLOR_WHITE, alpha / 2);
         break;
+      case P_PAPER: {
+        bool flip = fmodf(_animTime * 9.0f + i, 2.0f) < 1.0f;
+        blendFbPixel(x, y, COLOR_WHITE, alpha);
+        blendFbPixel(x + (flip ? 1 : -1), y, DOG_SHADE, alpha);
+        blendFbPixel(x, y + 1, flip ? COLOR_WHITE : COLOR_INK, clampU8(alpha * 0.85f));
+        break;
+      }
       default:
         break;
     }
@@ -2841,14 +3189,14 @@ bool rivalPose(float e, float cycleS, float introS, float &x, float &y, int8_t &
   float t = fmodf(e - introS, cycleS);
   behind = false;
   if (t < 8.0f) {
-    // High pass from the right
+    // Close high pass from the right (large foreground perspective)
     face = -1;
-    x = 74.0f - (t / 8.0f) * 88.0f;
-    y = 8.0f + 2.0f * sinf(t * 2.0f);
+    x = 78.0f - (t / 8.0f) * 94.0f;
+    y = 10.0f + 2.0f * sinf(t * 2.0f);
     return true;
   }
   if (t >= 14.0f && t < 22.0f) {
-    // Swoops in from behind, guns blazing, and roars past
+    // Swoops in from behind (small & distant), guns blazing, and roars past
     float u = (t - 14.0f) / 8.0f;
     face = 1;
     behind = true;
@@ -2857,14 +3205,14 @@ bool rivalPose(float e, float cycleS, float introS, float &x, float &y, int8_t &
     return true;
   }
   if (t >= 22.0f && t < 30.0f) {
-    // Now he's the hunted one: weaving ahead, then escapes into the clouds
+    // Now he's the hunted one: weaving close in front, then escapes into the clouds
     float u = t - 22.0f;
     face = 1;
-    x = 74.0f + (52.0f - 74.0f) * smoothstep01(u) + 3.0f * sinf(u * 1.5f);
-    y = 12.0f + 4.0f * sinf(u * 1.1f);
+    x = 78.0f + (48.0f - 78.0f) * smoothstep01(u) + 3.0f * sinf(u * 1.5f);
+    y = 13.0f + 3.5f * sinf(u * 1.1f);
     if (u > 6.0f) {
-      x += (u - 6.0f) * 8.0f;
-      y -= (u - 6.0f) * 14.0f;
+      x += (u - 6.0f) * 10.0f;
+      y -= (u - 6.0f) * 16.0f;
     }
     return true;
   }
@@ -2913,6 +3261,14 @@ void SnoopyClockface::enterScene(Scene scene)
   _pmMarcieWalkPhase = 0.0f;
   _critter = CRITTER_NONE;
   _decorStage = 0;
+  _writerStage = 0;
+  _writerTyping = false;
+  _writerTypeAmt = 0.0f;
+  _writerPaperInMachine = false;
+  _writerPageFlying = false;
+  _writerKidVisible = false;
+  _writerKidHasPage = false;
+  _writerBirdVisible = false;
   _shortFxTimer = 0.0f;
   _dogMode = DOG_SLEEP;
   _dogTimer = 0.0f;
@@ -2927,7 +3283,14 @@ void SnoopyClockface::enterScene(Scene scene)
     _fieldScroll = 0.0f;
     _wakeBangShown = false;
     _suitUpShown = false;
-  } else if (scene == SCENE_YARD && (_scene == SCENE_DREAM || _scene == SCENE_SHORT)) {
+  } else if (scene == SCENE_SCHOOL) {
+    _schoolPrevElapsed = -1.0f;
+    initSchoolHall();
+  } else if (scene == SCENE_MEAL) {
+    _mealPrevElapsed = -1.0f;
+  } else if (scene == SCENE_YARD &&
+             (_scene == SCENE_DREAM || _scene == SCENE_SHORT ||
+              _scene == SCENE_SCHOOL || _scene == SCENE_MEAL)) {
     _visitCooldown = randFloat(VISIT_GAP_MIN_S, VISIT_GAP_MAX_S);
     _cloudSpeed = 0.9f;
   }
@@ -3045,24 +3408,27 @@ void SnoopyClockface::renderFields(int16_t topY)
   }
 }
 
-void SnoopyClockface::renderBiplane(int16_t cx, int16_t cy, int8_t face)
+void SnoopyClockface::renderBiplane(int16_t cx, int16_t cy, int8_t face, bool large)
 {
-  // Red Baron's Fokker Dr.I triplane
-  const int16_t w = 13;
+  // Red Baron's Fokker Dr.I triplane (small & distant behind Snoopy; large & close in front)
+  const char *const *rows = large ? BIPLANE_LARGE : BIPLANE;
+  const uint8_t h = large ? BIPLANE_LARGE_H : BIPLANE_H;
+  const int16_t w = large ? 25 : 13;
   int16_t left = cx - w / 2;
-  int16_t top = cy - 2;
+  int16_t top = cy - h / 2;
   bool propBlur = fmodf(_animTime, 0.1f) < 0.05f;
-  for (uint8_t r = 0; r < BIPLANE_H; ++r) {
+  for (uint8_t r = 0; r < h; ++r) {
     for (int16_t c = 0; c < w; ++c) {
-      char ch = BIPLANE[r][(face >= 0) ? c : (w - 1 - c)];
+      char ch = rows[r][(face >= 0) ? c : (w - 1 - c)];
       uint16_t col;
       switch (ch) {
         case 'w': col = COLOR_PLANE_WING; break;
+        case 'D': col = COLOR_HOUSE_SH;   break;
         case 'F': col = COLOR_PLANE_BODY; break;
-        case 'I': col = COLOR_WHITE; break;
+        case 'I': col = COLOR_WHITE;      break;
         case 'X':
         case 'O':
-        case 'H': col = COLOR_PLANE_DK; break;
+        case 'H': col = COLOR_PLANE_DK;   break;
         case 'P':
           if (!propBlur) continue;
           col = COLOR_PROP;
@@ -3141,7 +3507,7 @@ void SnoopyClockface::renderAir(float e)
   bool behind = false;
   bool rival = rivalPose(e, AIR_CYCLE_S, AIR_INTRO_S, rx, ry, rface, behind);
   if (rival && behind) {
-    renderBiplane(static_cast<int16_t>(roundf(rx)), static_cast<int16_t>(roundf(ry)), rface);
+    renderBiplane(static_cast<int16_t>(roundf(rx)), static_cast<int16_t>(roundf(ry)), rface, false);
   }
 
   renderDoghouse(hx, hy);
@@ -3170,7 +3536,7 @@ void SnoopyClockface::renderAir(float e)
   }
 
   if (rival && !behind) {
-    renderBiplane(static_cast<int16_t>(roundf(rx)), static_cast<int16_t>(roundf(ry)), rface);
+    renderBiplane(static_cast<int16_t>(roundf(rx)), static_cast<int16_t>(roundf(ry)), rface, true);
   }
 }
 
@@ -3313,7 +3679,9 @@ void SnoopyClockface::renderYardScene(int16_t shakeX)
 
   if (!pianoBehind && !patFront) renderVisitor();
   if (!dogBehind) renderDog(shakeX);
+  renderTypewriter(shakeX);
   if (patFront) renderVisitor();
+  renderWriter();
   // Foreground arm wrapping snugly around Snoopy's back during Lucy's kneeling hug
   if (_visitorPhase == V_PLAY && _visitorType == VISITOR_LUCY_HUG && _kidKneel) {
     int16_t lx = static_cast<int16_t>(roundf(_kidX));
@@ -3361,7 +3729,8 @@ void SnoopyClockface::startCritter(int forced)
 void SnoopyClockface::updateCritter(float dt, bool daytime)
 {
   if (_critter == CRITTER_NONE) {
-    if (!_demo.enabled && daytime && _visitorPhase == V_IDLE && _decorStage == 0 && _dogMode == DOG_SLEEP) {
+    if (!_demo.enabled && daytime && _visitorPhase == V_IDLE && _decorStage == 0 &&
+        _writerStage == 0 && _dogMode == DOG_SLEEP) {
       _critterCooldown -= dt;
       if (_critterCooldown <= 0.0f) startCritter();
     }
@@ -3611,7 +3980,7 @@ void SnoopyClockface::updateDecor(float dt, const TimeSnapshot &snap)
   if (_decorStage == 0) {
     if (!_demo.enabled && _decorKind != 0 && snap.day == 1 && snap.hour == 7 && snap.minute < 10 &&
         _decorDoneKey != key && _visitorPhase == V_IDLE && _critter == CRITTER_NONE &&
-        _dogMode == DOG_SLEEP) {
+        _writerStage == 0 && _dogMode == DOG_SLEEP) {
       // 7am on the 1st: time to decorate!
       _decorDoneKey = key;
       startDecor();
@@ -3718,7 +4087,7 @@ void SnoopyClockface::updateDecor(float dt, const TimeSnapshot &snap)
   }
 }
 
-void SnoopyClockface::renderDecorations(bool glowPass, int16_t shakeX)
+void SnoopyClockface::renderDecorations(bool glowPass, int16_t shakeX, int16_t worldOffsetX)
 {
   if (!_decorAllowed) return;
 
@@ -3729,17 +4098,18 @@ void SnoopyClockface::renderDecorations(bool glowPass, int16_t shakeX)
     static const uint16_t BULBS[4] = {
       rgb565(255, 50, 50), rgb565(60, 230, 80), rgb565(70, 120, 255), rgb565(255, 210, 40)
     };
+    const int16_t dx = shakeX + worldOffsetX;
     if (!glowPass) {
       // Wire along the eave between the hanging bulbs
       if (shown > 5) {
-        for (int16_t x = 20; x <= 44; ++x) setFbPixel(x + shakeX, ROOF_EAVE_Y + 1, COLOR_WIRE);
+        for (int16_t x = 20; x <= 44; ++x) setFbPixel(x + dx, ROOF_EAVE_Y + 1, COLOR_WIRE);
       }
     }
     for (uint8_t i = 0; i < shown; ++i) {
       uint16_t c = BULBS[i % 4];
       bool bright = sinf(_animTime * 2.6f + i * 1.7f) > -0.4f;
       if (!bright) c = blend565(c, COLOR_BLACK, 140);
-      int16_t lx = LIGHT_X[i] + shakeX;
+      int16_t lx = LIGHT_X[i] + dx;
       int16_t ly = LIGHT_Y[i];
       if (glowPass && bright) {
         blendFbPixel(lx - 1, ly, c, 70);
@@ -3755,7 +4125,7 @@ void SnoopyClockface::renderDecorations(bool glowPass, int16_t shakeX)
   if (_decorKind == 2) {
     bool visible = (_decorStage == 0) || (_decorStage >= 3 && _decorShown > 0);
     if (!visible) return;
-    int16_t cx = static_cast<int16_t>(roundf(_pumpkinX));
+    int16_t cx = static_cast<int16_t>(roundf(_pumpkinX)) + worldOffsetX;
     bool rolling = (_decorStage == 3 && _decorShown > 0);
     int16_t top = GROUND_Y - (PUMPKIN_H - 1) - ((rolling && fmodf(_animTime, 0.3f) < 0.15f) ? 1 : 0);
     int16_t left = cx - PUMPKIN_W / 2;
@@ -3790,10 +4160,16 @@ void SnoopyClockface::renderDecorations(bool glowPass, int16_t shakeX)
 // ===========================================================================
 // Short top-of-the-hour daydreams
 // ===========================================================================
-bool SnoopyClockface::isShortDreamTime(const TimeSnapshot &snap)
+bool SnoopyClockface::isShortDreamTime(const TimeSnapshot &snap, float frac, float &elapsed)
 {
-  if (snap.minute >= 2) return false;
-  return (snap.hour >= 8 && snap.hour <= 11) || (snap.hour >= 14 && snap.hour <= 19);
+  bool validHour = (snap.hour >= 8 && snap.hour <= 11) || (snap.hour >= 14 && snap.hour <= 19);
+  if (!validHour) return false;
+  // Breakfast (8am) and Dinner (6pm) play first, followed immediately by the daydream
+  float startOffset = (snap.hour == 8 || snap.hour == 18) ? MEAL_DURATION_S : 0.0f;
+  float e = snap.minute * 60.0f + snap.second + frac - startOffset;
+  if (e < 0.0f || e >= SHORT_DREAM_S) return false;
+  elapsed = e;
+  return true;
 }
 
 void SnoopyClockface::drawSeated(int16_t cx, int16_t seatY, uint8_t hat)
@@ -4160,6 +4536,1825 @@ void SnoopyClockface::renderShort(float s)
 }
 
 // ===========================================================================
+// Joe Cool goes to school (random hour 9am - 4pm, replacing a short daydream)
+// ===========================================================================
+uint8_t SnoopyClockface::schoolHourForDay(const TimeSnapshot &snap)
+{
+  // School-session hours (9am-4pm), excluding noon's hour-long Flying Ace
+  static const uint8_t SCHOOL_HOURS[7] = {9, 10, 11, 13, 14, 15, 16};
+  uint32_t h = static_cast<uint32_t>(snap.year) * 374761393U +
+               static_cast<uint32_t>(snap.month) * 668265263U +
+               static_cast<uint32_t>(snap.day) * 2147483647U;
+  h ^= h >> 13;
+  h *= 1274126177U;
+  h ^= h >> 16;
+  return SCHOOL_HOURS[h % 7];
+}
+
+bool SnoopyClockface::isSchoolTripTime(const TimeSnapshot &snap, float frac, float &elapsed) const
+{
+  if (snap.hour != schoolHourForDay(snap)) return false;
+  // At 1pm, let the 15s Noon Flying Ace dream reveal finish first
+  float startOffset = (snap.hour == 13) ? DREAM_FADE_IN_END_S : 0.0f;
+  float e = snap.minute * 60.0f + snap.second + frac - startOffset;
+  float totalS = SCHOOL_INTRO_S + SCHOOL_HALL_S + SCHOOL_OUTRO_S;
+  if (e < 0.0f || e >= totalS) return false;
+  elapsed = e;
+  return true;
+}
+
+bool SnoopyClockface::isMealTime(const TimeSnapshot &snap, float frac,
+                                 MealType &meal, float &elapsed) const
+{
+  float startOffset = 0.0f;
+  if (snap.hour == 8) {
+    meal = MEAL_BREAKFAST;
+    startOffset = 0.0f;
+  } else if (snap.hour == 13) {
+    meal = MEAL_LUNCH;
+    // After the 1pm dream reveal, and after Joe Cool if 1pm is today's school hour
+    startOffset = DREAM_FADE_IN_END_S;
+    if (schoolHourForDay(snap) == 13) {
+      startOffset += SCHOOL_INTRO_S + SCHOOL_HALL_S + SCHOOL_OUTRO_S;
+    }
+  } else if (snap.hour == 18) {
+    meal = MEAL_DINNER;
+    startOffset = 0.0f;
+  } else {
+    return false;
+  }
+  float e = snap.minute * 60.0f + snap.second + frac - startOffset;
+  if (e < 0.0f || e >= MEAL_DURATION_S) return false;
+  elapsed = e;
+  return true;
+}
+
+void SnoopyClockface::initSchoolHall()
+{
+  static const uint16_t BOOK_COLORS[6] = {
+    rgb565(220, 56, 56), rgb565(240, 198, 48), rgb565(68, 176, 86),
+    rgb565(76, 144, 232), rgb565(214, 106, 210), rgb565(242, 136, 44)
+  };
+  for (uint8_t i = 0; i < HALL_LOCKER_COUNT; ++i) {
+    _lockers[i].openAmt = 0.0f;
+    _lockers[i].bookColA = BOOK_COLORS[i % 6];
+    _lockers[i].bookColB = BOOK_COLORS[(i + 2) % 6];
+  }
+  for (uint8_t i = 0; i < HALL_KID_COUNT; ++i) {
+    _hallKids[i].active = false;
+  }
+  _hallLastKid = 255;
+  _joeFace = 1;
+  _joeAction = 0;
+  _joeActionTimer = 0.0f;
+  _joeCooldown = 0.6f;
+
+  // Seed the hallway immediately so kids are visible right as the fade-in finishes
+  spawnHallKid(true, 10.0f);
+  spawnHallKid(false, 2.0f);
+  _hallSpawnTimer = 1.6f;
+}
+
+void SnoopyClockface::spawnHallKid(bool forceLocker, float startOffset)
+{
+  static const VisitorType HALL_KID_POOL[] = {
+    VISITOR_STARE,        // Charlie Brown
+    VISITOR_SALLY,        // Sally Brown
+    VISITOR_TEDDY,        // Linus Van Pelt
+    VISITOR_LUCY_HUG,     // Lucy Van Pelt
+    VISITOR_STINKY,       // Pig-Pen
+    VISITOR_SKATER,       // Peppermint Patty
+    VISITOR_PIANO,        // Schroeder
+    VISITOR_PATTY_MARCIE  // Marcie
+  };
+  static const uint8_t POOL_COUNT = sizeof(HALL_KID_POOL) / sizeof(HALL_KID_POOL[0]);
+  static const uint16_t BOOK_COLS[5] = {
+    rgb565(230, 60, 60), rgb565(245, 206, 42), rgb565(62, 184, 88),
+    rgb565(78, 150, 240), rgb565(220, 110, 215)
+  };
+
+  int slot = -1;
+  for (uint8_t i = 0; i < HALL_KID_COUNT; ++i) {
+    if (!_hallKids[i].active) {
+      slot = i;
+      break;
+    }
+  }
+  if (slot < 0) return;
+
+  // Pick a kid that isn't currently on screen and wasn't the last spawned
+  uint8_t pick = 0;
+  for (uint8_t tries = 0; tries < 12; ++tries) {
+    uint8_t cand = static_cast<uint8_t>(random(0, POOL_COUNT));
+    if (cand == _hallLastKid) continue;
+    bool inUse = false;
+    for (uint8_t i = 0; i < HALL_KID_COUNT; ++i) {
+      if (_hallKids[i].active && _hallKids[i].type == HALL_KID_POOL[cand]) {
+        inUse = true;
+        break;
+      }
+    }
+    if (!inUse) {
+      pick = cand;
+      break;
+    }
+  }
+  _hallLastKid = pick;
+
+  // Find an unoccupied locker (never locker 2, where Joe Cool leans)
+  int8_t freeLockers[HALL_LOCKER_COUNT];
+  uint8_t freeCount = 0;
+  for (int8_t l = 0; l < HALL_LOCKER_COUNT; ++l) {
+    if (l == 2) continue;
+    bool taken = false;
+    for (uint8_t i = 0; i < HALL_KID_COUNT; ++i) {
+      if (_hallKids[i].active && _hallKids[i].usesLocker && _hallKids[i].lockerIdx == l) {
+        taken = true;
+        break;
+      }
+    }
+    if (!taken && _lockers[l].openAmt < 0.05f) {
+      freeLockers[freeCount++] = l;
+    }
+  }
+
+  bool usesLocker = (freeCount > 0) && (forceLocker || random(0, 100) < 62);
+  int8_t dir = (random(0, 2) == 0) ? 1 : -1;
+
+  HallKid &k = _hallKids[slot];
+  k.active = true;
+  k.type = HALL_KID_POOL[pick];
+  k.dir = dir;
+  k.face = dir;
+  k.x = (dir > 0) ? (-6.0f + startOffset) : (static_cast<float>(MATRIX_SIZE + 6) - startOffset);
+  k.speed = randFloat(10.5f, 13.5f);
+  k.walkPhase = randFloat(0.0f, 3.0f);
+  k.usesLocker = usesLocker;
+  k.lockerIdx = usesLocker ? freeLockers[random(0, freeCount)] : -1;
+  k.stage = 0;
+  k.timer = 0.0f;
+  k.hasBook = !usesLocker && (random(0, 100) < 55);
+  k.bookCol = BOOK_COLS[random(0, 5)];
+}
+
+void SnoopyClockface::updateSchoolHall(float dt)
+{
+  _hallSpawnTimer -= dt;
+  if (_hallSpawnTimer <= 0.0f) {
+    spawnHallKid();
+    _hallSpawnTimer = randFloat(1.9f, 3.6f);
+  }
+
+  for (uint8_t i = 0; i < HALL_KID_COUNT; ++i) {
+    HallKid &k = _hallKids[i];
+    if (!k.active) continue;
+
+    if (!k.usesLocker) {
+      // Walks straight through the schoolhouse, completely ignoring Joe Cool
+      k.x += k.dir * k.speed * dt;
+      k.walkPhase += dt * 6.5f;
+      if (k.x < -10.0f || k.x > MATRIX_SIZE + 10.0f) {
+        k.active = false;
+      }
+      continue;
+    }
+
+    const float lockerCx = 6.0f + k.lockerIdx * 10.0f;
+    // Lockers 0-1 hinge left (kid faces left); lockers 3-5 hinge right (kid faces right),
+    // standing squarely in front of their locker (clear of both Joe Cool and swinging doors).
+    const bool rightHinge = (k.lockerIdx >= 3);
+    const float stopX = lockerCx;
+
+    switch (k.stage) {
+      case 0: {
+        // Walk to their locker
+        float dx = stopX - k.x;
+        int8_t moveDir = (dx >= 0.0f) ? 1 : -1;
+        k.face = moveDir;
+        k.x += moveDir * k.speed * dt;
+        k.walkPhase += dt * 6.5f;
+        if ((moveDir > 0 && k.x >= stopX) || (moveDir < 0 && k.x <= stopX)) {
+          k.x = stopX;
+          k.face = rightHinge ? 1 : -1; // face their locker door
+          k.stage = 1;
+          k.timer = 0.0f;
+        }
+        break;
+      }
+      case 1: {
+        // Opening locker door
+        k.timer += dt;
+        float u = clamp01(k.timer / 0.45f);
+        _lockers[k.lockerIdx].openAmt = smoothstep01(u);
+        if (u >= 1.0f) {
+          k.stage = 2;
+          k.timer = 0.0f;
+        }
+        break;
+      }
+      case 2: {
+        // Looking inside locker & swapping a schoolbook
+        float prevT = k.timer;
+        k.timer += dt;
+        if (prevT < 0.85f && k.timer >= 0.85f) {
+          k.hasBook = !k.hasBook;
+          if (k.hasBook) {
+            k.bookCol = _lockers[k.lockerIdx].bookColA;
+          }
+        }
+        if (k.timer >= 1.85f) {
+          k.stage = 3;
+          k.timer = 0.0f;
+        }
+        break;
+      }
+      case 3: {
+        // Closing locker door
+        k.timer += dt;
+        float u = clamp01(k.timer / 0.4f);
+        _lockers[k.lockerIdx].openAmt = 1.0f - smoothstep01(u);
+        if (u >= 1.0f) {
+          _lockers[k.lockerIdx].openAmt = 0.0f;
+          k.stage = 4;
+          k.timer = 0.0f;
+          // Continue across the hallway (never stopping for Joe Cool)
+          k.face = k.dir;
+        }
+        break;
+      }
+      case 4:
+      default: {
+        k.x += k.dir * k.speed * dt;
+        k.walkPhase += dt * 6.5f;
+        if (k.x < -10.0f || k.x > MATRIX_SIZE + 10.0f) {
+          k.active = false;
+        }
+        break;
+      }
+    }
+  }
+
+  // Joe Cool tries to get kids' attention as they walk past or use nearby lockers
+  if (_joeCooldown > 0.0f) _joeCooldown -= dt;
+
+  if (_joeAction == 0) {
+    if (_joeCooldown <= 0.0f) {
+      float bestDist = 19.0f;
+      int bestIdx = -1;
+      for (uint8_t i = 0; i < HALL_KID_COUNT; ++i) {
+        if (!_hallKids[i].active) continue;
+        float d = fabsf(_hallKids[i].x - static_cast<float>(JOE_HALL_X));
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      if (bestIdx >= 0) {
+        _joeFace = (_hallKids[bestIdx].x >= static_cast<float>(JOE_HALL_X)) ? 1 : -1;
+        _joeAction = (random(0, 2) == 0) ? 1 : 2;
+        _joeActionTimer = 0.0f;
+        if (_joeAction == 1) {
+          spawnParticle(P_NOTE, JOE_HALL_X + _joeFace * 5.0f, JOE_HALL_Y - 17.0f,
+                        _joeFace * 2.5f, -5.0f, 1.3f, COLOR_BANG);
+        } else {
+          spawnParticle(P_SPARK, JOE_HALL_X + _joeFace * 2.0f, JOE_HALL_Y - 14.0f,
+                        0.0f, -2.5f, 0.8f, COLOR_WHITE);
+        }
+      }
+    }
+  } else if (_joeAction == 1 || _joeAction == 2) {
+    float prevT = _joeActionTimer;
+    _joeActionTimer += dt;
+    if (prevT < 0.55f && _joeActionTimer >= 0.55f) {
+      spawnParticle(P_SPARK, JOE_HALL_X + _joeFace * 1.0f, JOE_HALL_Y - 13.0f,
+                    0.0f, -2.0f, 0.65f, COLOR_WHITE);
+    }
+    if (_joeActionTimer >= 1.45f) {
+      // Completely ignored! Deadpan "..." reaction
+      _joeAction = 3;
+      _joeActionTimer = 0.0f;
+      spawnParticle(P_DOTS, JOE_HALL_X - 2.0f, JOE_HALL_Y - 19.0f,
+                    0.0f, -1.5f, 1.4f, COLOR_DOTS);
+    }
+  } else {
+    _joeActionTimer += dt;
+    if (_joeActionTimer >= 1.25f) {
+      _joeAction = 0;
+      _joeActionTimer = 0.0f;
+      _joeCooldown = 1.5f;
+    }
+  }
+}
+
+void SnoopyClockface::updateSchool(float dt, float e)
+{
+  const float hallStart = SCHOOL_INTRO_S;
+  const float outroStart = hallStart + _schoolHallLen;
+
+  // If the face was selected mid-scene, don't fire stale earlier one-shot FX
+  if (_schoolPrevElapsed < 0.0f && e > 1.0f) {
+    _schoolPrevElapsed = e;
+  }
+  auto crossed = [&](float t) -> bool {
+    return _schoolPrevElapsed < t && e >= t;
+  };
+
+  if (e < hallStart) {
+    // Intro: wake up, enter doghouse, put on Joe Cool outfit, walk to school
+    if (crossed(0.0f)) {
+      spawnParticle(P_BANG, HOUSE_CX + 1.0f, DOG_ROOF_Y - 17.0f, 0.0f, -2.5f, 1.1f, COLOR_BANG);
+    }
+    if (crossed(3.4f) || crossed(3.9f) || crossed(4.35f)) {
+      _shakeTimer = 0.14f;
+      spawnParticle(P_POW, HOUSE_CX + randFloat(-3.0f, 3.0f), GROUND_Y - 6.0f,
+                    0.0f, -2.0f, 0.35f, COLOR_WHITE);
+      spawnParticle(P_SPARK, HOUSE_CX + randFloat(-5.0f, 5.0f), GROUND_Y - 11.0f,
+                    0.0f, -3.5f, 0.65f, COLOR_BANG);
+    }
+    if (crossed(6.25f)) {
+      // Cool sunglasses glint before strutting off to school
+      spawnParticle(P_SPARK, 13.0f, GROUND_Y - 13.0f, 0.0f, -2.0f, 0.7f, COLOR_WHITE);
+    }
+  } else if (e < outroStart) {
+    if (crossed(hallStart)) {
+      for (uint8_t i = 0; i < PARTICLE_COUNT; ++i) _particles[i].type = P_NONE;
+      initSchoolHall();
+    }
+    updateSchoolHall(dt);
+  } else {
+    if (crossed(outroStart)) {
+      for (uint8_t i = 0; i < PARTICLE_COUNT; ++i) _particles[i].type = P_NONE;
+    }
+    const float ot = e - outroStart;
+    auto crossedOut = [&](float t) -> bool {
+      return (_schoolPrevElapsed - outroStart) < t && ot >= t;
+    };
+    if (crossedOut(0.6f)) {
+      // Thrown right out the front doors of the school!
+      const float doorScreenX = SCHOOL_DOOR_WORLD_X - SCHOOL_CAM_MAX;
+      spawnParticle(P_POW, doorScreenX - 2.0f, GROUND_Y - 10.0f, -4.0f, -2.0f, 0.45f, COLOR_POW);
+      spawnParticle(P_BANG, doorScreenX - 4.0f, GROUND_Y - 18.0f, -2.0f, -3.0f, 0.9f, COLOR_BANG);
+    }
+    if (crossedOut(1.5f)) {
+      // Landing dust puff on the sidewalk/grass
+      spawnParticle(P_SMOKE, 18.0f, GROUND_Y - 1.0f, -4.0f, -2.0f, 0.8f, COLOR_DUST);
+      spawnParticle(P_SMOKE, 21.0f, GROUND_Y - 1.0f, 3.0f, -1.5f, 0.7f, COLOR_DUST);
+    }
+    if (crossedOut(3.15f) || crossedOut(3.55f)) {
+      // Tucking the Joe Cool outfit back into his white fur
+      spawnParticle(P_SPARK, 18.0f + randFloat(-3.0f, 3.0f), GROUND_Y - 8.0f,
+                    randFloat(-2.0f, 2.0f), -4.0f, 0.6f, COLOR_WHITE);
+    }
+    if (crossedOut(3.9f)) {
+      spawnParticle(P_DOTS, 16.0f, GROUND_Y - 19.0f, 0.0f, -1.5f, 1.4f, COLOR_DOTS);
+    }
+    if (crossedOut(13.3f)) {
+      spawnParticle(P_Z, HOUSE_CX - 5.0f, DOG_ROOF_Y - 11.0f, -1.0f, -4.0f, 2.4f, COLOR_Z);
+    }
+  }
+
+  _schoolPrevElapsed = e;
+}
+
+void SnoopyClockface::drawSchoolBuilding(int16_t leftX, float doorOpen)
+{
+  // Classic red-brick elementary schoolhouse: 42px wide (leftX .. leftX+41)
+  const int16_t wallL = leftX + 2;
+  const int16_t wallR = leftX + 39;
+  const int16_t centerX = leftX + 21;
+
+  // Bell cupola & golden school bell on the peak
+  for (int16_t y = 10; y <= 15; ++y) {
+    for (int16_t x = centerX - 3; x <= centerX + 3; ++x) {
+      bool post = (x == centerX - 3 || x == centerX + 3 || y == 15);
+      setFbPixel(x, y, post ? COLOR_STONE_TRIM : COLOR_SCHOOL_ROOF2);
+    }
+  }
+  // Cupola mini peaked cap
+  for (int16_t i = 0; i < 4; ++i) {
+    for (int16_t x = centerX - (3 - i); x <= centerX + (3 - i); ++x) {
+      setFbPixel(x, 9 - i, COLOR_SCHOOL_ROOF);
+    }
+  }
+  setFbPixel(centerX, 12, COLOR_BRASS_HI);
+  setFbPixel(centerX, 13, COLOR_BRASS);
+  setFbPixel(centerX - 1, 13, COLOR_BRASS_DK);
+  setFbPixel(centerX + 1, 13, COLOR_BRASS_DK);
+
+  // Peaked main roof (y = 15..23)
+  for (int16_t y = 15; y <= 23; ++y) {
+    int16_t inset = (23 - y) * 2;
+    int16_t rxL = leftX + inset;
+    int16_t rxR = leftX + 41 - inset;
+    if (rxL > rxR) continue;
+    for (int16_t x = rxL; x <= rxR; ++x) {
+      uint16_t col = (y == 23) ? COLOR_STONE_TRIM
+                   : ((y % 2) ? COLOR_SCHOOL_ROOF : COLOR_SCHOOL_ROOF2);
+      setFbPixel(x, y, col);
+    }
+  }
+
+  // Red brick facade (y = 24..51)
+  for (int16_t y = 24; y <= 51; ++y) {
+    for (int16_t x = wallL; x <= wallR; ++x) {
+      uint16_t col = COLOR_BRICK;
+      if (x == wallL || x == wallR) {
+        col = COLOR_BRICK_DK;
+      } else if ((y % 3 == 0) || (((x + (y / 3) * 2) % 5) == 0)) {
+        col = COLOR_BRICK_DK;
+      }
+      setFbPixel(x, y, col);
+    }
+  }
+
+  // Pale limestone frieze + crisp "SCHOOL" sign (y = 25..31)
+  for (int16_t y = 25; y <= 31; ++y) {
+    for (int16_t x = leftX + 7; x <= leftX + 35; ++x) {
+      bool border = (y == 25 || y == 31 || x == leftX + 7 || x == leftX + 35);
+      setFbPixel(x, y, border ? COLOR_STONE_DK : COLOR_STONE_TRIM);
+    }
+  }
+  drawGlyph(SCHOOL_SIGN, 5, leftX + 10, 26, rgb565(46, 20, 16), 255);
+
+  // Flanking tall multi-pane school windows
+  const int16_t winXs[2] = {
+    static_cast<int16_t>(leftX + 4),
+    static_cast<int16_t>(leftX + 31)
+  };
+  for (uint8_t w = 0; w < 2; ++w) {
+    int16_t wx = winXs[w];
+    for (int16_t y = 34; y <= 44; ++y) {
+      for (int16_t x = wx; x <= wx + 6; ++x) {
+        bool frame = (x == wx || x == wx + 6 || y == 34 || y == 44 ||
+                      x == wx + 3 || y == 39);
+        uint16_t col = frame ? COLOR_STONE_TRIM
+                             : ((y < 39) ? COLOR_SCHOOL_WIN : COLOR_SCHOOL_WIN2);
+        setFbPixel(x, y, col);
+      }
+    }
+  }
+
+  // Double entrance doors (centerX - 5 .. centerX + 5, y = 35..50)
+  const int16_t doorL = centerX - 5;
+  const int16_t doorR = centerX + 5;
+  // Stone doorway frame
+  for (int16_t y = 34; y <= 50; ++y) {
+    setFbPixel(doorL - 1, y, COLOR_STONE_TRIM);
+    setFbPixel(doorR + 1, y, COLOR_STONE_TRIM);
+  }
+  for (int16_t x = doorL - 1; x <= doorR + 1; ++x) {
+    setFbPixel(x, 34, COLOR_STONE_TRIM);
+  }
+  // Dark interior behind doors
+  for (int16_t y = 35; y <= 50; ++y) {
+    for (int16_t x = doorL; x <= doorR; ++x) {
+      setFbPixel(x, y, COLOR_LOCKER_IN);
+    }
+  }
+  // Swinging double door leaves (each 5px wide when closed, retracting outward as doorOpen -> 1)
+  int16_t leafW = static_cast<int16_t>(roundf(5.0f * (1.0f - clamp01(doorOpen))));
+  if (leafW > 0) {
+    for (int16_t y = 35; y <= 50; ++y) {
+      for (int16_t i = 0; i < leafW; ++i) {
+        bool border = (y == 35 || y == 50 || i == 0 || i == leafW - 1);
+        uint16_t col = border ? COLOR_DOOR_DK : COLOR_DOOR;
+        setFbPixel(doorL + i, y, col);
+        setFbPixel(doorR - i, y, col);
+      }
+    }
+    if (leafW >= 3) {
+      // Brass door handles
+      setFbPixel(doorL + leafW - 2, 43, COLOR_BRASS_HI);
+      setFbPixel(doorR - leafW + 2, 43, COLOR_BRASS_HI);
+    }
+  }
+
+  // Stone entrance steps
+  for (int16_t x = doorL - 2; x <= doorR + 2; ++x) {
+    setFbPixel(x, 51, COLOR_STONE_TRIM);
+    setFbPixel(x, 52, COLOR_STONE_DK);
+  }
+}
+
+void SnoopyClockface::renderSchoolOutside(float camX, float doorOpen)
+{
+  const int16_t camXi = static_cast<int16_t>(roundf(camX));
+  renderSky();
+
+  // Open grass extending smoothly from the sky horizon
+  for (int16_t y = GRASS_TOP_Y; y < MATRIX_SIZE; ++y) {
+    float t = static_cast<float>(y - GRASS_TOP_Y) / static_cast<float>(MATRIX_SIZE - 1 - GRASS_TOP_Y);
+    uint16_t col = blend565(COLOR_GRASS_TOP, COLOR_GRASS_BOT, clampU8(t * 255.0f));
+    for (int16_t x = 0; x < MATRIX_SIZE; ++x) {
+      _fb[y * MATRIX_SIZE + x] = col;
+    }
+  }
+  for (int16_t x = 0; x < MATRIX_SIZE; ++x) {
+    if (((x + camXi) % 3) == 0) {
+      setFbPixel(x, GRASS_TOP_Y - 1, COLOR_GRASS_TOP);
+    }
+  }
+
+  // Original yard tufts (pixel-for-pixel identical to renderYard at camX = 0)
+  static const uint16_t FLOWERS[3] = {
+    rgb565(255, 240, 80), rgb565(255, 255, 255), rgb565(255, 120, 170)
+  };
+  for (uint8_t i = 0; i < TUFT_COUNT; ++i) {
+    const Tuft &t = _tufts[i];
+    int16_t sx = t.x - camXi;
+    if (sx < -2 || sx >= MATRIX_SIZE + 2) continue;
+    if (t.kind == 0) {
+      setFbPixel(sx, t.y, COLOR_GRASS_DK);
+      setFbPixel(sx + 1, t.y - 1, COLOR_GRASS_DK);
+    } else if (t.kind == 1) {
+      setFbPixel(sx, t.y, COLOR_GRASS_LT);
+    } else {
+      setFbPixel(sx, t.y, FLOWERS[t.kind - 2]);
+    }
+  }
+
+  // Neighborhood picket fence along the middle stretch (world x = 66..126)
+  for (int16_t wx = 66; wx <= 126; ++wx) {
+    int16_t sx = wx - camXi;
+    if (sx < 0 || sx >= MATRIX_SIZE) continue;
+    setFbPixel(sx, GRASS_TOP_Y - 4, COLOR_FENCE_SH);
+    setFbPixel(sx, GRASS_TOP_Y - 1, COLOR_FENCE_SH);
+    if ((wx % 4) == 0) {
+      for (int16_t y = GRASS_TOP_Y - 6; y <= GRASS_TOP_Y; ++y) {
+        setFbPixel(sx, y, COLOR_FENCE);
+      }
+      setFbPixel(sx + 1, GRASS_TOP_Y - 5, COLOR_FENCE_SH);
+      setFbPixel(sx + 1, GRASS_TOP_Y - 4, COLOR_FENCE_SH);
+      setFbPixel(sx + 1, GRASS_TOP_Y - 3, COLOR_FENCE_SH);
+      setFbPixel(sx + 1, GRASS_TOP_Y - 2, COLOR_FENCE_SH);
+      setFbPixel(sx + 1, GRASS_TOP_Y - 1, COLOR_FENCE_SH);
+      setFbPixel(sx + 1, GRASS_TOP_Y,     COLOR_FENCE_SH);
+    }
+  }
+
+  // Leafy neighborhood trees between the backyard and the schoolhouse
+  static const int16_t TREE_WX[2] = {80, 114};
+  for (uint8_t i = 0; i < 2; ++i) {
+    int16_t tx = TREE_WX[i] - camXi;
+    if (tx < -12 || tx >= MATRIX_SIZE + 12) continue;
+    for (int16_t y = GRASS_TOP_Y - 12; y <= GRASS_TOP_Y + 1; ++y) {
+      setFbPixel(tx - 1, y, COLOR_TRUNK);
+      setFbPixel(tx,     y, COLOR_TRUNK);
+      setFbPixel(tx + 1, y, COLOR_TRUNK);
+    }
+    fillCircle(tx, GRASS_TOP_Y - 16, 7, COLOR_LEAF, 255);
+    fillCircle(tx - 4, GRASS_TOP_Y - 13, 5, COLOR_LEAF, 255);
+    fillCircle(tx + 4, GRASS_TOP_Y - 13, 5, COLOR_LEAF, 255);
+    fillCircle(tx - 2, GRASS_TOP_Y - 19, 4, COLOR_LEAF_HI, 255);
+  }
+
+  // Concrete sidewalk leading up to the schoolhouse (world x = 112..192)
+  for (int16_t wx = 112; wx <= 192; ++wx) {
+    int16_t sx = wx - camXi;
+    if (sx < 0 || sx >= MATRIX_SIZE) continue;
+    bool seam = ((wx % 10) == 0);
+    setFbPixel(sx, GROUND_Y - 1, COLOR_SIDEWALK_DK);
+    setFbPixel(sx, GROUND_Y,     seam ? COLOR_SIDEWALK_DK : COLOR_SIDEWALK);
+    setFbPixel(sx, GROUND_Y + 1, seam ? COLOR_SIDEWALK_DK : COLOR_SIDEWALK);
+    setFbPixel(sx, GROUND_Y + 2, COLOR_SIDEWALK_DK);
+  }
+
+  // Match renderYardScene's exact backdrop dim & warm/cool sky tint
+  float backdropDim = (_skyMode == SKY_MIDDAY) ? 0.36f : 0.42f;
+  fadeToBlack(backdropDim);
+  if (_skyMode == SKY_SUNRISE || _skyMode == SKY_LOWSUN || _skyMode == SKY_SUNSET) {
+    uint16_t tint;
+    uint8_t alpha;
+    switch (_skyMode) {
+      case SKY_SUNRISE: tint = rgb565(255, 150, 120); alpha = 35; break;
+      case SKY_LOWSUN:  tint = rgb565(255, 190, 90);  alpha = 30; break;
+      case SKY_SUNSET:
+      default:          tint = rgb565(140, 50, 60);   alpha = 65; break;
+    }
+    for (int16_t i = 0; i < MATRIX_SIZE * MATRIX_SIZE; ++i) {
+      _fb[i] = blend565(_fb[i], tint, alpha);
+    }
+  }
+
+  // Schoolhouse building (offscreen to the right at camX=0)
+  int16_t schoolLeft = SCHOOL_WORLD_LEFT - camXi;
+  if (schoolLeft < MATRIX_SIZE + 4 && schoolLeft + 44 > -4) {
+    drawSchoolBuilding(schoolLeft, doorOpen);
+  }
+}
+
+void SnoopyClockface::renderSchoolHall()
+{
+  // Upper hallway wall (y = 0..15)
+  for (int16_t y = 0; y < 16; ++y) {
+    uint8_t blendA = static_cast<uint8_t>((y * 255) / 15);
+    uint16_t col = blend565(COLOR_HALL_WALL, COLOR_HALL_WALL_LO, blendA);
+    for (int16_t x = 0; x < MATRIX_SIZE; ++x) {
+      _fb[y * MATRIX_SIZE + x] = col;
+    }
+  }
+  // Overhead hallway lights with gentle downward glow
+  const int16_t lightXs[2] = {16, 48};
+  for (uint8_t l = 0; l < 2; ++l) {
+    int16_t lx = lightXs[l];
+    for (int16_t x = lx - 4; x <= lx + 4; ++x) {
+      setFbPixel(x, 1, rgb565(230, 232, 218));
+      blendFbPixel(x, 2, rgb565(200, 210, 200), 90);
+      blendFbPixel(x, 3, rgb565(180, 190, 190), 40);
+    }
+  }
+  // Left hallway notice/chalkboard & right EXIT sign up high
+  for (int16_t y = 5; y <= 11; ++y) {
+    for (int16_t x = 4; x <= 14; ++x) {
+      bool edge = (x == 4 || x == 14 || y == 5 || y == 11);
+      setFbPixel(x, y, edge ? COLOR_TRUNK : rgb565(34, 72, 48));
+    }
+  }
+  setFbPixel(6, 7, COLOR_STONE_TRIM);
+  setFbPixel(7, 7, COLOR_STONE_TRIM);
+  setFbPixel(9, 7, COLOR_STONE_TRIM);
+  setFbPixel(6, 9, COLOR_STONE_TRIM);
+  setFbPixel(8, 9, COLOR_STONE_TRIM);
+  setFbPixel(10, 9, COLOR_STONE_TRIM);
+  for (int16_t y = 6; y <= 9; ++y) {
+    for (int16_t x = 51; x <= 58; ++x) {
+      setFbPixel(x, y, (y == 6 || y == 9 || x == 51 || x == 58) ? COLOR_HALL_TRIM : rgb565(150, 32, 32));
+    }
+  }
+  setFbPixel(53, 7, COLOR_WHITE);
+  setFbPixel(55, 7, COLOR_WHITE);
+  setFbPixel(56, 8, COLOR_WHITE);
+
+  // Classic round school wall clock centered above the lockers
+  const int16_t clkX = 32, clkY = 7;
+  fillCircle(clkX, clkY, 4, COLOR_HALL_TRIM, 255);
+  fillCircle(clkX, clkY, 3, rgb565(214, 210, 196), 255);
+  float hrAng = (_skyHour / 12.0f) * 2.0f * PI_F - PI_F * 0.5f;
+  float minAng = fmodf(_skyHour, 1.0f) * 2.0f * PI_F - PI_F * 0.5f;
+  setFbPixel(clkX, clkY, COLOR_BLACK);
+  setFbPixel(clkX + static_cast<int16_t>(roundf(cosf(hrAng) * 1.6f)),
+             clkY + static_cast<int16_t>(roundf(sinf(hrAng) * 1.6f)), COLOR_BLACK);
+  setFbPixel(clkX + static_cast<int16_t>(roundf(cosf(minAng) * 2.5f)),
+             clkY + static_cast<int16_t>(roundf(sinf(minAng) * 2.5f)), COLOR_BLACK);
+
+  // Locker bank backdrop & top cornice (y = 16..45)
+  for (int16_t y = 16; y <= 45; ++y) {
+    for (int16_t x = 0; x < MATRIX_SIZE; ++x) {
+      _fb[y * MATRIX_SIZE + x] = COLOR_HALL_TRIM;
+    }
+  }
+
+  // Pass 1: closed lockers & open locker interiors
+  for (uint8_t i = 0; i < HALL_LOCKER_COUNT; ++i) {
+    int16_t lx = 2 + i * 10;
+    bool open = (_lockers[i].openAmt > 0.05f);
+    if (!open) {
+      for (int16_t y = 17; y <= 43; ++y) {
+        for (int16_t x = lx; x <= lx + 8; ++x) {
+          uint16_t col = COLOR_LOCKER;
+          if (x == lx || y == 17) col = COLOR_LOCKER_HI;
+          else if (x == lx + 8 || y == 43) col = COLOR_LOCKER_DK;
+          setFbPixel(x, y, col);
+        }
+      }
+      // Top louver vents
+      for (int16_t x = lx + 2; x <= lx + 6; ++x) {
+        setFbPixel(x, 19, COLOR_LOCKER_DK);
+        setFbPixel(x, 21, COLOR_LOCKER_DK);
+      }
+      // Locker latch handle (opposite the hinge side)
+      int16_t handleX = (i >= 3) ? (lx + 1) : (lx + 7);
+      setFbPixel(handleX, 30, COLOR_STONE_TRIM);
+      setFbPixel(handleX, 31, COLOR_STONE_DK);
+    } else {
+      // Open locker dark interior + shelves + colorful books
+      for (int16_t y = 17; y <= 43; ++y) {
+        for (int16_t x = lx; x <= lx + 8; ++x) {
+          bool rim = (x == lx || x == lx + 8 || y == 17 || y == 43);
+          setFbPixel(x, y, rim ? COLOR_LOCKER_DK : COLOR_LOCKER_IN);
+        }
+      }
+      for (int16_t x = lx + 1; x <= lx + 7; ++x) {
+        setFbPixel(x, 25, COLOR_LOCKER_DK);
+        setFbPixel(x, 35, COLOR_LOCKER_DK);
+      }
+      // Stacked books inside the locker
+      for (int16_t y = 21; y <= 24; ++y) {
+        setFbPixel(lx + 2, y, _lockers[i].bookColA);
+        setFbPixel(lx + 3, y, _lockers[i].bookColA);
+        setFbPixel(lx + 5, y, _lockers[i].bookColB);
+        setFbPixel(lx + 6, y, COLOR_STONE_TRIM);
+      }
+      for (int16_t x = lx + 2; x <= lx + 6; ++x) {
+        setFbPixel(x, 34, _lockers[i].bookColB);
+        setFbPixel(x, 33, _lockers[i].bookColA);
+      }
+    }
+  }
+
+  // Pass 2: swinging locker doors drawn on top of neighboring locker edge
+  for (uint8_t i = 0; i < HALL_LOCKER_COUNT; ++i) {
+    if (_lockers[i].openAmt <= 0.05f) continue;
+    int16_t lx = 2 + i * 10;
+    bool rightHinge = (i >= 3);
+    int16_t hingeX = rightHinge ? (lx + 8) : lx;
+    int16_t swingDir = rightHinge ? 1 : -1;
+    int16_t swingW = 1 + static_cast<int16_t>(roundf(_lockers[i].openAmt * 3.0f));
+    for (int16_t y = 17; y <= 43; ++y) {
+      for (int16_t d = 0; d <= swingW; ++d) {
+        int16_t dx = hingeX + swingDir * d;
+        uint16_t col = (d == swingW) ? COLOR_LOCKER_HI
+                     : (d == 0)      ? COLOR_LOCKER_DK
+                                     : COLOR_LOCKER;
+        setFbPixel(dx, y, col);
+      }
+    }
+  }
+
+  // Hallway tiled floor (y = 46..63)
+  for (int16_t x = 0; x < MATRIX_SIZE; ++x) {
+    setFbPixel(x, 45, COLOR_HALL_TRIM);
+  }
+  for (int16_t y = 46; y < MATRIX_SIZE; ++y) {
+    int16_t tileRow = (y - 46) / 4;
+    for (int16_t x = 0; x < MATRIX_SIZE; ++x) {
+      int16_t tileCol = x / 8;
+      _fb[y * MATRIX_SIZE + x] = ((tileRow + tileCol) % 2 == 0) ? COLOR_FLOOR_A : COLOR_FLOOR_B;
+    }
+  }
+
+  auto drawHallKid = [&](const HallKid &k, int16_t footY) {
+    int16_t kx = static_cast<int16_t>(roundf(k.x));
+    bool walking = !k.usesLocker || (k.stage == 0 || k.stage == 4);
+    bool armFwd = k.usesLocker && (k.stage == 1 || k.stage == 2 || k.stage == 3);
+    drawKid(kx, footY, k.face, k.type, k.walkPhase, walking, false, false, armFwd);
+    // Schoolbook held against chest/arm
+    if (k.hasBook) {
+      int16_t bob = (walking && (static_cast<int>(k.walkPhase) % 2 == 0)) ? 1 : 0;
+      int16_t bx = kx + k.face * 3;
+      int16_t by = footY - 8 + bob;
+      for (int16_t r = 0; r < 4; ++r) {
+        setFbPixel(bx, by + r, k.bookCol);
+        setFbPixel(bx + k.face, by + r, (r == 1 || r == 2) ? COLOR_WHITE : k.bookCol);
+      }
+    }
+    // Subtle dust motes around Pig-Pen
+    if (k.type == VISITOR_STINKY) {
+      for (uint8_t d = 0; d < 4; ++d) {
+        float ang = _animTime * (3.0f + d * 0.7f) + d * 1.5f;
+        int16_t ox = static_cast<int16_t>(roundf(cosf(ang) * 5.0f));
+        int16_t oy = -3 - static_cast<int16_t>(d * 4);
+        blendFbPixel(kx + ox, footY + oy, COLOR_DUST, 175);
+      }
+    }
+  };
+
+  // Back layer: kids currently opening/using/closing lockers (y = 50)
+  for (uint8_t i = 0; i < HALL_KID_COUNT; ++i) {
+    const HallKid &k = _hallKids[i];
+    if (!k.active) continue;
+    if (k.usesLocker && (k.stage == 1 || k.stage == 2 || k.stage == 3)) {
+      drawHallKid(k, 50);
+    }
+  }
+
+  // Joe Cool leaning against Locker 2 (x = 26, y = 50), trying to get attention
+  {
+    int16_t jx = JOE_HALL_X;
+    int16_t jy = JOE_HALL_Y;
+    const char *const *spr = DOG_JOE_LEAN;
+    if (_joeAction == 1) {
+      spr = DOG_JOE_WAVE;
+      jy -= static_cast<int16_t>(roundf(sinf(clamp01(_joeActionTimer / 0.5f) * PI_F) * 1.5f));
+    } else if (_joeAction == 2) {
+      // Cool swagger dance/bounce trying to impress passing kids
+      bool step = fmodf(_joeActionTimer, 0.36f) < 0.18f;
+      spr = step ? DOG_JOE_STAND : DOG_JOE_WALK_B;
+      jy -= static_cast<int16_t>(roundf(fabsf(sinf(_joeActionTimer * 7.5f)) * 2.0f));
+    } else if (_joeAction == 3) {
+      spr = DOG_JOE_STAND;
+    }
+    drawTail(jx - _joeFace * 3, jy - 4, _joeFace,
+             (_joeAction == 3) ? 1.0f : (1.3f + 0.35f * sinf(_animTime * 8.0f)));
+    drawDogSprite(spr, DOG_HIND_H, jx, jy, _joeFace);
+  }
+
+  // Front layer: kids walking through the schoolhouse hallway (y = 52)
+  for (uint8_t i = 0; i < HALL_KID_COUNT; ++i) {
+    const HallKid &k = _hallKids[i];
+    if (!k.active) continue;
+    if (!k.usesLocker || k.stage == 0 || k.stage == 4) {
+      drawHallKid(k, GROUND_Y);
+    }
+  }
+}
+
+void SnoopyClockface::renderSchool(float e)
+{
+  const float hallStart = SCHOOL_INTRO_S;
+  const float outroStart = hallStart + _schoolHallLen;
+  int16_t houseShakeX = (_shakeTimer > 0.0f)
+                      ? ((fmodf(_shakeTimer, 0.07f) < 0.035f) ? 1 : -1)
+                      : 0;
+
+  if (e >= hallStart && e < outroStart) {
+    float ht = e - hallStart;
+    renderSchoolHall();
+    renderParticles();
+    if (ht < 0.6f) {
+      fadeToBlack(1.0f - ht / 0.6f);
+    } else if (ht > _schoolHallLen - 0.6f) {
+      fadeToBlack((ht - (_schoolHallLen - 0.6f)) / 0.6f);
+    }
+    return;
+  }
+
+  float camX = 0.0f;
+  float doorOpen = 0.0f;
+  float dogWorldX = static_cast<float>(HOUSE_CX);
+  float dogY = static_cast<float>(DOG_ROOF_Y);
+  int8_t dogFace = 1;
+  bool dogBehindHouse = false;
+  bool dogHidden = false;
+  bool dogSleeping = false;
+  bool dogTumbling = false;
+  const char *const *dogSpr = DOG_HIND;
+  float fadeAmt = 0.0f;
+
+  if (e < hallStart) {
+    // INTRO: wake -> jump off roof -> into doghouse -> Joe Cool -> walk & scroll to school
+    if (e < 0.8f) {
+      dogWorldX = static_cast<float>(HOUSE_CX);
+      float hop = (e < 0.35f) ? sinf((e / 0.35f) * PI_F) * 3.0f : 0.0f;
+      dogY = DOG_ROOF_Y - hop;
+      dogFace = 1;
+      dogSpr = DOG_HIND;
+    } else if (e < 1.6f) {
+      float t = clamp01((e - 0.8f) / 0.8f);
+      dogWorldX = HOUSE_CX + 20.0f * smoothstep01(t);
+      dogY = DOG_ROOF_Y + (GROUND_Y - DOG_ROOF_Y) * t - sinf(t * PI_F) * 8.0f;
+      dogFace = 1;
+      dogSpr = DOG_WALK_B;
+    } else if (e < 1.8f) {
+      dogWorldX = HOUSE_CX + 20.0f;
+      dogY = static_cast<float>(GROUND_Y);
+      dogFace = -1;
+      dogSpr = DOG_HIND;
+    } else if (e < 3.2f) {
+      float t = clamp01((e - 1.8f) / 1.4f);
+      dogWorldX = (HOUSE_CX + 20.0f) - 20.0f * t;
+      dogY = static_cast<float>(GROUND_Y);
+      dogFace = -1;
+      dogBehindHouse = true;
+      dogSpr = (fmodf(e * 7.0f, 2.0f) < 1.0f) ? DOG_HIND : DOG_WALK_B;
+    } else if (e < 4.7f) {
+      dogHidden = true;
+    } else if (e < 6.1f) {
+      // Comes out of his doghouse wearing the Joe Cool outfit!
+      float t = clamp01((e - 4.7f) / 1.4f);
+      dogWorldX = static_cast<float>(HOUSE_CX) - 20.0f * t;
+      dogY = static_cast<float>(GROUND_Y);
+      dogFace = -1;
+      dogBehindHouse = true;
+      dogSpr = (fmodf(e * 7.0f, 2.0f) < 1.0f) ? DOG_JOE_STAND : DOG_JOE_WALK_B;
+    } else if (e < 6.9f) {
+      // Turns right on the grass and strikes his cool pose
+      dogWorldX = static_cast<float>(HOUSE_CX - 20);
+      dogY = static_cast<float>(GROUND_Y);
+      dogFace = 1;
+      dogSpr = DOG_JOE_LEAN;
+    } else if (e < 13.5f) {
+      // Walks to the school while background scrolls smoothly from doghouse to schoolhouse
+      float u = clamp01((e - 6.9f) / 6.6f);
+      dogWorldX = 12.0f + (SCHOOL_DOOR_WORLD_X - 12.0f) * u;
+      camX = dogWorldX - 24.0f;
+      if (camX < 0.0f) camX = 0.0f;
+      if (camX > SCHOOL_CAM_MAX) camX = SCHOOL_CAM_MAX;
+      dogY = static_cast<float>(GROUND_Y);
+      dogFace = 1;
+      dogSpr = (fmodf(e * 7.5f, 2.0f) < 1.0f) ? DOG_JOE_STAND : DOG_JOE_WALK_B;
+    } else if (e < 14.3f) {
+      // Doors open, Joe Cool steps inside the schoolhouse
+      float u = clamp01((e - 13.5f) / 0.8f);
+      camX = SCHOOL_CAM_MAX;
+      doorOpen = (u < 0.4f) ? smoothstep01(u / 0.4f)
+               : (u < 0.7f) ? 1.0f
+                            : (1.0f - smoothstep01((u - 0.7f) / 0.3f));
+      dogWorldX = SCHOOL_DOOR_WORLD_X;
+      dogY = static_cast<float>(GROUND_Y);
+      dogFace = 1;
+      dogHidden = (u >= 0.45f);
+      dogSpr = DOG_JOE_STAND;
+    } else {
+      camX = SCHOOL_CAM_MAX;
+      dogHidden = true;
+      fadeAmt = clamp01((e - 14.3f) / 0.7f);
+    }
+  } else {
+    // OUTRO: fade back outside -> thrown out -> tuck outfit into fur -> walk home -> sleep
+    const float ot = e - outroStart;
+    if (ot < 0.6f) {
+      camX = SCHOOL_CAM_MAX;
+      dogHidden = true;
+      fadeAmt = 1.0f - clamp01(ot / 0.6f);
+    } else if (ot < 1.5f) {
+      // Thrown flying out of the school doors!
+      float u = clamp01((ot - 0.6f) / 0.9f);
+      camX = SCHOOL_CAM_MAX;
+      doorOpen = (u < 0.65f) ? 1.0f : (1.0f - smoothstep01((u - 0.65f) / 0.35f));
+      dogWorldX = SCHOOL_DOOR_WORLD_X + (138.0f - SCHOOL_DOOR_WORLD_X) * u;
+      dogY = (GROUND_Y - 7.0f) + 7.0f * u - sinf(u * PI_F) * 10.0f;
+      dogFace = -1;
+      dogTumbling = true;
+    } else if (ot < 1.9f) {
+      // Small landing bounce
+      float u = clamp01((ot - 1.5f) / 0.4f);
+      camX = SCHOOL_CAM_MAX;
+      dogWorldX = 138.0f;
+      dogY = GROUND_Y - sinf(u * PI_F) * 3.0f;
+      dogFace = -1;
+      dogTumbling = (u < 0.6f);
+      dogSpr = DOG_JOE_STAND;
+    } else if (ot < 2.5f) {
+      // Gets back up on his feet facing the school
+      camX = SCHOOL_CAM_MAX;
+      dogWorldX = 138.0f;
+      dogY = static_cast<float>(GROUND_Y);
+      dogFace = 1;
+      dogSpr = DOG_JOE_STAND;
+    } else if (ot < 3.1f) {
+      // Pulls off sunglasses
+      camX = SCHOOL_CAM_MAX;
+      dogWorldX = 138.0f;
+      dogY = static_cast<float>(GROUND_Y);
+      dogFace = 1;
+      dogSpr = DOG_JOE_NO_SHADES;
+    } else if (ot < 3.8f) {
+      // Tucks the Joe Cool sweater right back into his white fur
+      camX = SCHOOL_CAM_MAX;
+      dogWorldX = 138.0f;
+      dogY = static_cast<float>(GROUND_Y);
+      dogFace = 1;
+      dogSpr = DOG_JOE_TUCK;
+    } else if (ot < 4.5f) {
+      // Plain classic Snoopy again, sighs and turns toward home
+      camX = SCHOOL_CAM_MAX;
+      dogWorldX = 138.0f;
+      dogY = static_cast<float>(GROUND_Y);
+      dogFace = (ot < 4.15f) ? 1 : -1;
+      dogSpr = DOG_HIND;
+    } else if (ot < 11.0f) {
+      // Walks back to his doghouse while background scrolls smoothly back left
+      float u = clamp01((ot - 4.5f) / 6.5f);
+      dogWorldX = 138.0f + (12.0f - 138.0f) * u;
+      camX = dogWorldX - 18.0f;
+      if (camX < 0.0f) camX = 0.0f;
+      if (camX > SCHOOL_CAM_MAX) camX = SCHOOL_CAM_MAX;
+      dogY = static_cast<float>(GROUND_Y);
+      dogFace = -1;
+      dogSpr = (fmodf(ot * 7.5f, 2.0f) < 1.0f) ? DOG_HIND : DOG_WALK_B;
+    } else if (ot < 11.4f) {
+      // Stops beside doghouse and looks up at the roof
+      camX = 0.0f;
+      dogWorldX = 12.0f;
+      dogY = static_cast<float>(GROUND_Y);
+      dogFace = 1;
+      dogSpr = DOG_HIND;
+    } else if (ot < 12.3f) {
+      // Jumps back up onto the roof ridge
+      float t = clamp01((ot - 11.4f) / 0.9f);
+      camX = 0.0f;
+      dogWorldX = 12.0f + (static_cast<float>(HOUSE_CX) - 12.0f) * smoothstep01(t);
+      dogY = GROUND_Y + (DOG_ROOF_Y - GROUND_Y) * t - sinf(t * PI_F) * 8.0f;
+      dogFace = 1;
+      dogSpr = DOG_WALK_B;
+    } else if (ot < 13.1f) {
+      // Settles on roof
+      camX = 0.0f;
+      dogWorldX = static_cast<float>(HOUSE_CX);
+      float bounce = (ot - 12.3f < 0.3f) ? sinf(((ot - 12.3f) / 0.3f) * PI_F) * 2.0f : 0.0f;
+      dogY = DOG_ROOF_Y - bounce;
+      dogFace = 1;
+      dogSpr = DOG_HIND;
+    } else {
+      // Back belly-up asleep on the roof!
+      camX = 0.0f;
+      dogWorldX = static_cast<float>(HOUSE_CX);
+      dogY = static_cast<float>(DOG_ROOF_Y);
+      dogSleeping = true;
+    }
+  }
+
+  renderSchoolOutside(camX, doorOpen);
+  const int16_t camXi = static_cast<int16_t>(roundf(camX));
+  const int16_t dogSx = static_cast<int16_t>(roundf(dogWorldX - camX));
+  const int16_t dogSy = static_cast<int16_t>(roundf(dogY));
+
+  auto drawActiveDog = [&]() {
+    if (dogHidden) return;
+    if (dogSleeping) {
+      drawDogSprite(DOG_LIE_SLEEP, DOG_LIE_SLEEP_H, dogSx, dogSy + DOG_SLEEP_OVERHANG, 1);
+      if (sinf(_animTime * 1.6f) > 0.5f) {
+        for (int16_t dx = 2; dx <= 4; ++dx) setFbPixel(dogSx + dx, dogSy - 5, DOG_WHITE);
+      }
+    } else if (dogTumbling) {
+      drawDogSprite(DOG_JOE_TUMBLE, DOG_JOE_TUMBLE_H, dogSx, dogSy, dogFace);
+    } else {
+      drawTail(dogSx - dogFace * 3, dogSy - 4, dogFace, 1.25f + 0.4f * sinf(_animTime * 12.0f));
+      drawDogSprite(dogSpr, DOG_HIND_H, dogSx, dogSy, dogFace);
+    }
+  };
+
+  if (dogBehindHouse) drawActiveDog();
+  if (HOUSE_CX + 22 - camXi >= 0 && HOUSE_CX - 22 - camXi < MATRIX_SIZE) {
+    renderDoghouse(houseShakeX - camXi, 0);
+    renderDecorations(false, houseShakeX, -camXi);
+  }
+  if (!dogBehindHouse) drawActiveDog();
+
+  renderParticles();
+  if (fadeAmt > 0.0f) fadeToBlack(fadeAmt);
+}
+
+// ===========================================================================
+// World-Famous Author (Woodstock wakes Snoopy, typewriter story, Charlie/Linus/Lucy)
+// ===========================================================================
+void SnoopyClockface::startWriter(int forcedReader)
+{
+  uint8_t reader;
+  if (forcedReader >= 0 && forcedReader <= 2) {
+    reader = static_cast<uint8_t>(forcedReader);
+  } else {
+    do {
+      reader = static_cast<uint8_t>(random(0, 3));
+    } while (reader == _writerLastReader);
+  }
+  _writerLastReader = reader;
+  _writerReader = reader;
+  _writerStage = 1;
+  _writerSub = 0;
+  _writerTimer = 0.0f;
+  _writerFxTimer = 0.0f;
+  _writerTypeAmt = 0.0f;
+  _writerPaperAmt = 0.0f;
+  _writerTyping = false;
+  _writerPaperInMachine = false;
+  _writerPageFlying = false;
+  _writerKidVisible = false;
+  _writerKidHasPage = false;
+  _writerKidX = 70.0f;
+  _writerKidFace = -1;
+  _writerKidWalkPhase = 0.0f;
+  _writerKidHop = 0.0f;
+  _writerBirdVisible = true;
+  _writerBirdX = -5.0f;
+  _writerBirdY = 10.0f;
+  _writerBirdFace = 1;
+  _writerBirdFlap = true;
+}
+
+void SnoopyClockface::updateWriter(float dt, bool daytime)
+{
+  if (_writerStage == 0) {
+    if (!_demo.enabled && daytime && _dogMode == DOG_SLEEP && _visitorPhase == V_IDLE &&
+        _critter == CRITTER_NONE && _decorStage == 0) {
+      _writerCooldown -= dt;
+      if (_writerCooldown <= 0.0f) {
+        startWriter();
+      }
+    }
+    return;
+  }
+
+  const float prevT = _writerTimer;
+  _writerTimer += dt;
+  _writerKidHop = 0.0f;
+
+  auto crossed = [&](float t) -> bool {
+    return prevT < t && _writerTimer >= t;
+  };
+
+  switch (_writerStage) {
+    case 1: {
+      // Woodstock flies in from the left sky and chirps Snoopy awake
+      if (_writerTimer < 1.45f) {
+        float u = clamp01(_writerTimer / 1.45f);
+        float e = smoothstep01(u);
+        _writerBirdX = -5.0f + (44.0f + 5.0f) * e;
+        _writerBirdY = 10.0f + (28.0f - 10.0f) * e + sinf(_writerTimer * 9.0f) * 1.6f * (1.0f - u);
+        _writerBirdFace = 1;
+        _writerBirdFlap = fmodf(_animTime, 0.18f) < 0.09f;
+      } else {
+        _writerBirdX = 44.0f;
+        _writerBirdY = 28.0f;
+        _writerBirdFace = -1;
+        bool chirpBeat = _writerTimer < 2.4f;
+        _writerBirdFlap = chirpBeat && (fmodf(_animTime, 0.22f) < 0.11f);
+        if (chirpBeat) {
+          _writerFxTimer -= dt;
+          if (_writerFxTimer <= 0.0f) {
+            _writerFxTimer = 0.42f;
+            spawnParticle(P_NOTE, _writerBirdX - 1.0f, _writerBirdY - 5.0f,
+                          -2.0f, -6.0f, 1.3f, COLOR_WHITE);
+          }
+        }
+        if (crossed(2.15f)) {
+          wakeDog(1);
+        }
+        if (_writerTimer >= 2.75f) {
+          _writerStage = 2;
+          _writerTimer = 0.0f;
+          _writerFxTimer = 0.0f;
+          _dogMode = DOG_TYPING;
+          _dogFace = 1;
+          _sleepDelay = -1.0f;
+        }
+      }
+      break;
+    }
+
+    case 2: {
+      // Snoopy pulls out his typewriter on the roof and types a story
+      if (_writerTimer < 0.85f) {
+        float u = smoothstep01(clamp01(_writerTimer / 0.85f));
+        _dogX = static_cast<float>(HOUSE_CX) - 4.0f * u; // 32 -> 28
+        _writerTypeAmt = u;
+        _writerPaperInMachine = (u > 0.55f);
+        _writerPaperAmt = 0.0f;
+        _writerTyping = false;
+        // Woodstock hops down to the right roof eave to cheer him on
+        _writerBirdX = 44.0f + 1.0f * u;
+        _writerBirdY = 28.0f + (39.0f - 28.0f) * u - sinf(u * PI_F) * 4.0f;
+        _writerBirdFace = -1;
+        _writerBirdFlap = (u > 0.1f && u < 0.9f) && (fmodf(_animTime, 0.18f) < 0.09f);
+        if (crossed(0.55f)) {
+          spawnParticle(P_SPARK, 37.0f, 25.0f, 0.0f, -2.5f, 0.6f, COLOR_WHITE);
+        }
+      } else if (_writerTimer < 4.45f) {
+        _dogX = 28.0f;
+        _writerTypeAmt = 1.0f;
+        _writerPaperInMachine = true;
+        _writerTyping = true;
+        _writerPaperAmt = clamp01((_writerTimer - 0.85f) / 3.4f);
+        _writerBirdX = 45.0f;
+        _writerBirdY = 39.0f;
+        _writerBirdFace = -1;
+        // Carriage return DING! sparkles & Woodstock chirps
+        if (crossed(1.9f) || crossed(3.0f) || crossed(4.1f)) {
+          spawnParticle(P_SPARK, 37.0f, 19.0f, 0.0f, -3.5f, 0.65f, COLOR_BANG);
+        }
+        bool chirp = (_writerTimer > 2.2f && _writerTimer < 2.8f);
+        _writerBirdFlap = chirp && (fmodf(_animTime, 0.22f) < 0.11f);
+        if (crossed(2.3f)) {
+          spawnParticle(P_NOTE, _writerBirdX, _writerBirdY - 5.0f, -1.5f, -5.5f, 1.3f, COLOR_WHITE);
+        }
+      } else {
+        _writerTyping = false;
+        _writerPaperAmt = 1.0f;
+        _writerBirdFlap = false;
+        if (_writerTimer >= 4.95f) {
+          _writerStage = 3;
+          _writerSub = 0;
+          _writerTimer = 0.0f;
+          _writerFxTimer = 0.0f;
+        }
+      }
+      break;
+    }
+
+    case 3: {
+      // Woodstock flies off-screen right to fetch Charlie Brown, Linus, or Lucy
+      if (_writerSub == 0) {
+        float u = clamp01(_writerTimer / 1.15f);
+        _writerBirdFace = 1;
+        _writerBirdFlap = fmodf(_animTime, 0.16f) < 0.08f;
+        _writerBirdX = 45.0f + 26.0f * u;
+        _writerBirdY = 39.0f - 20.0f * smoothstep01(u) + sinf(_writerTimer * 10.0f) * 1.4f;
+        if (u >= 1.0f) {
+          _writerSub = 1;
+          _writerTimer = 0.0f;
+          _writerBirdVisible = false;
+        }
+      } else if (_writerSub == 1) {
+        // Brief pause off-screen while Woodstock fetches the reader
+        if (_writerTimer >= 0.45f) {
+          _writerSub = 2;
+          _writerTimer = 0.0f;
+          _writerFxTimer = 0.2f;
+          _writerKidVisible = true;
+          _writerKidX = static_cast<float>(MATRIX_SIZE + 6);
+          _writerKidFace = -1;
+          _writerKidWalkPhase = 0.0f;
+          _writerBirdVisible = true;
+          _writerBirdFace = -1;
+          _writerBirdX = _writerKidX - 7.0f;
+          _writerBirdY = 23.0f;
+        }
+      } else {
+        // Woodstock leads Charlie Brown / Linus / Lucy in from the right
+        const float stopX = 50.0f;
+        _writerKidWalkPhase += dt * 6.2f;
+        _writerKidX -= (KID_SPEED * 1.05f) * dt;
+        _writerBirdX = _writerKidX - 7.0f;
+        _writerBirdY = 23.0f + sinf(_animTime * 9.0f) * 1.8f;
+        _writerBirdFace = -1;
+        _writerBirdFlap = fmodf(_animTime, 0.18f) < 0.09f;
+        _writerFxTimer -= dt;
+        if (_writerFxTimer <= 0.0f) {
+          _writerFxTimer = 0.55f;
+          spawnParticle(P_NOTE, _writerBirdX, _writerBirdY - 4.0f, 1.0f, -5.0f, 1.1f, COLOR_WHITE);
+        }
+        if (_writerKidX <= stopX) {
+          _writerKidX = stopX;
+          _writerStage = 4;
+          _writerTimer = 0.0f;
+          _writerFxTimer = 0.0f;
+          _writerPaperInMachine = false;
+          _writerPageFlying = true;
+          _writerPageX = 37.0f;
+          _writerPageY = 21.0f;
+        }
+      }
+      break;
+    }
+
+    case 4: {
+      // Woodstock perches on the eave; the finished story flutters down to the kid to read
+      if (_writerTimer < 0.65f) {
+        float bu = smoothstep01(clamp01(_writerTimer / 0.65f));
+        _writerBirdX = 43.0f + 2.0f * bu;
+        _writerBirdY = 23.0f + (39.0f - 23.0f) * bu;
+        _writerBirdFace = 1;
+        _writerBirdFlap = fmodf(_animTime, 0.18f) < 0.09f;
+      } else {
+        _writerBirdX = 45.0f;
+        _writerBirdY = 39.0f;
+        _writerBirdFace = 1;
+        _writerBirdFlap = false;
+      }
+
+      if (_writerTimer < 1.05f) {
+        float u = clamp01(_writerTimer / 1.05f);
+        float e = smoothstep01(u);
+        _writerPageFlying = true;
+        _writerPageX = 37.0f + (45.0f - 37.0f) * e + sinf(u * PI_F * 2.5f) * 2.0f * (1.0f - u);
+        _writerPageY = 21.0f + (40.0f - 21.0f) * u;
+      } else {
+        _writerPageFlying = false;
+        _writerKidHasPage = true;
+      }
+
+      if (_writerTimer >= 2.95f) {
+        _writerStage = 5;
+        _writerTimer = 0.0f;
+        _writerFxTimer = 0.0f;
+        if (_writerReader == 2) {
+          // Lucy HATES the story! Rips it into flying paper scraps immediately!
+          _writerKidHasPage = false;
+          spawnParticle(P_BANG, _writerKidX - 4.0f, GROUND_Y - 22.0f, 0.0f, -3.0f, 1.1f, COLOR_BANG);
+          spawnParticle(P_POW, _writerKidX - 5.0f, GROUND_Y - 12.0f, 0.0f, -2.0f, 0.4f, COLOR_POW);
+          for (uint8_t i = 0; i < 8; ++i) {
+            spawnParticle(P_PAPER, _writerKidX - 4.0f + randFloat(-2.0f, 2.0f),
+                          GROUND_Y - 11.0f + randFloat(-2.0f, 2.0f),
+                          randFloat(-12.0f, 10.0f), randFloat(-14.0f, -5.0f),
+                          randFloat(2.0f, 2.9f), COLOR_WHITE);
+          }
+        } else {
+          // Charlie Brown or Linus LOVES the story!
+          spawnParticle(P_HEART, _writerKidX, GROUND_Y - 22.0f, 0.0f, -4.5f, 1.6f, COLOR_HEART);
+          spawnParticle(P_SPARK, _writerKidX - 4.0f, GROUND_Y - 19.0f, -1.5f, -4.0f, 1.0f, COLOR_BANG);
+        }
+      }
+      break;
+    }
+
+    case 5: {
+      // Reaction beat!
+      if (_writerReader != 2) {
+        // Charlie Brown or Linus likes it: smiling, hopping, hearts & sparkles!
+        _writerKidHop = fabsf(sinf(_writerTimer * 7.0f)) * 2.5f;
+        _dogHop = fabsf(sinf(_writerTimer * 7.5f)) * 2.5f;
+        _writerBirdFlap = fmodf(_animTime, 0.24f) < 0.12f;
+        if (crossed(0.65f)) {
+          spawnParticle(P_HEART, _dogX, DOG_ROOF_Y - 18.0f, 0.0f, -4.5f, 1.6f, COLOR_HEART);
+        }
+        if (crossed(1.0f) || crossed(2.1f)) {
+          spawnParticle(P_NOTE, _writerBirdX, _writerBirdY - 5.0f, 1.0f, -5.5f, 1.3f, COLOR_WHITE);
+        }
+        if (crossed(1.35f)) {
+          spawnParticle(P_SPARK, _writerKidX + 3.0f, GROUND_Y - 21.0f, 1.5f, -4.0f, 1.0f, COLOR_BANG);
+        }
+        if (crossed(2.3f)) {
+          spawnParticle(P_HEART, _writerKidX, GROUND_Y - 22.0f, 0.0f, -4.5f, 1.5f, COLOR_HEART);
+        }
+        if (_writerTimer >= 3.5f) {
+          _dogHop = 0.0f;
+          _writerStage = 6;
+          _writerSub = 0;
+          _writerTimer = 0.0f;
+          _writerKidFace = 1;
+        }
+      } else {
+        // Lucy hates it: stomping in fury while Snoopy & Woodstock stare deadpan
+        _writerKidHop = fabsf(sinf(_writerTimer * 10.5f)) * 3.0f;
+        _dogHop = 0.0f;
+        _writerBirdFlap = false;
+        if (crossed(0.7f)) {
+          spawnParticle(P_DOTS, _dogX - 2.0f, DOG_ROOF_Y - 19.0f, 0.0f, -1.2f, 1.6f, COLOR_DOTS);
+        }
+        if (crossed(1.25f)) {
+          spawnParticle(P_BANG, _writerKidX + 4.0f, GROUND_Y - 22.0f, 1.0f, -3.0f, 0.9f, COLOR_BANG);
+        }
+        if (crossed(2.2f)) {
+          spawnParticle(P_DOTS, _writerBirdX - 3.0f, _writerBirdY - 6.0f, 0.0f, -1.2f, 1.4f, COLOR_DOTS);
+        }
+        if (_writerTimer >= 3.2f) {
+          _writerStage = 6;
+          _writerSub = 0;
+          _writerTimer = 0.0f;
+          _writerKidFace = 1;
+        }
+      }
+      break;
+    }
+
+    case 6: {
+      // Reader exits right, Snoopy tucks away typewriter, Woodstock flies off, back to sleep
+      if (_writerKidVisible) {
+        bool angry = (_writerReader == 2);
+        float speed = angry ? (KID_SPEED * 1.65f) : KID_SPEED;
+        _writerKidWalkPhase += dt * (angry ? 10.0f : 6.0f);
+        if (angry) {
+          _writerKidHop = fabsf(sinf(_writerTimer * 11.0f)) * 1.5f;
+        }
+        _writerKidX += speed * dt;
+        const float exitMargin = (_writerReader == 1) ? 14.0f : 10.0f;
+        if (_writerKidX > MATRIX_SIZE + exitMargin) {
+          _writerKidVisible = false;
+          _writerKidHasPage = false;
+          _writerSub = 1;
+          _writerTimer = 0.0f;
+        }
+      } else {
+        // Tuck typewriter away & walk back to center of roof while Woodstock flies off
+        float u = clamp01(_writerTimer / 0.75f);
+        float e = smoothstep01(u);
+        _writerTypeAmt = 1.0f - e;
+        _dogX = 28.0f + 4.0f * e; // 28 -> 32
+        if (_writerBirdVisible) {
+          _writerBirdFace = 1;
+          _writerBirdFlap = fmodf(_animTime, 0.16f) < 0.08f;
+          _writerBirdX += 20.0f * dt;
+          _writerBirdY -= 16.0f * dt;
+          if (_writerBirdX > MATRIX_SIZE + 6.0f || _writerBirdY < -5.0f) {
+            _writerBirdVisible = false;
+          }
+        }
+        if (u >= 1.0f && !_writerBirdVisible) {
+          _dogX = static_cast<float>(HOUSE_CX);
+          _dogMode = DOG_AWAKE;
+          _dogFace = 1;
+          _dogTimer = 0.4f;
+          _sleepDelay = 1.6f;
+          _writerTypeAmt = 0.0f;
+          _writerStage = 0;
+          _writerCooldown = randFloat(WRITER_GAP_MIN_S, WRITER_GAP_MAX_S);
+        }
+      }
+      break;
+    }
+
+    default:
+      _writerStage = 0;
+      break;
+  }
+}
+
+void SnoopyClockface::renderTypewriter(int16_t shakeX)
+{
+  if (_writerTypeAmt <= 0.01f) return;
+
+  // Vintage dark-metal typewriter resting on the flat roof ridge (x = 33..40, y = 24..30)
+  const int16_t bx = 33 + shakeX;
+  const int16_t yOff = static_cast<int16_t>(roundf((1.0f - _writerTypeAmt) * 7.0f));
+  const int16_t baseY = DOG_ROOF_Y + yOff;
+  int16_t carriageDx = 0;
+  if (_writerTyping) {
+    float lineU = fmodf(_writerTimer, 1.1f) / 1.1f;
+    carriageDx = static_cast<int16_t>(roundf(-1.0f + lineU * 2.0f));
+  }
+
+  auto putClip = [&](int16_t x, int16_t y, uint16_t col) {
+    if (y <= DOG_ROOF_Y) setFbPixel(x, y, col);
+  };
+
+  // White paper sheet rising out of the roller carriage
+  if (_writerPaperInMachine) {
+    int16_t paperH = 2 + static_cast<int16_t>(roundf(_writerPaperAmt * 3.0f));
+    int16_t px = bx + 3 + carriageDx;
+    for (int16_t r = 0; r < paperH; ++r) {
+      int16_t py = baseY - 6 - r;
+      for (int16_t c = 0; c < 4; ++c) {
+        bool ink = (r > 0 && (r % 2 == 1) && (c == 1 || c == 2));
+        putClip(px + c, py, ink ? COLOR_INK : COLOR_WHITE);
+      }
+    }
+  }
+
+  // Platen roller & silver carriage return lever
+  for (int16_t c = 2; c <= 7; ++c) {
+    putClip(bx + c + carriageDx, baseY - 5, (c == 2 || c == 7) ? COLOR_TW_METAL : COLOR_TW_DARK);
+  }
+  putClip(bx + 1 + carriageDx, baseY - 6, COLOR_TW_METAL);
+
+  // Main typewriter chassis (dark charcoal body + highlight edge)
+  for (int16_t c = 1; c <= 7; ++c) {
+    putClip(bx + c, baseY - 4, COLOR_TW_BODY);
+    putClip(bx + c, baseY - 3, (c == 7) ? COLOR_TW_DARK : COLOR_TW_BODY);
+  }
+  for (int16_t c = 0; c <= 7; ++c) {
+    putClip(bx + c, baseY - 2, COLOR_TW_BODY);
+    putClip(bx + c, baseY - 1, COLOR_TW_DARK);
+    putClip(bx + c, baseY,     COLOR_TW_DARK);
+  }
+  // Sloped white/light-gray typewriter keys facing Snoopy
+  putClip(bx + 1, baseY - 3, COLOR_TW_KEYS);
+  putClip(bx + 3, baseY - 3, COLOR_TW_KEYS);
+  putClip(bx + 0, baseY - 2, COLOR_TW_KEYS);
+  putClip(bx + 2, baseY - 2, COLOR_TW_KEYS);
+  putClip(bx + 4, baseY - 2, COLOR_TW_KEYS);
+}
+
+void SnoopyClockface::renderWriter()
+{
+  if (_writerStage == 0) return;
+
+  // Visiting reader kid (Charlie Brown, Linus with blue blanket, or Lucy)
+  if (_writerKidVisible) {
+    VisitorType kidType = (_writerReader == 0) ? VISITOR_STARE
+                        : (_writerReader == 1) ? VISITOR_TEDDY
+                                               : VISITOR_LUCY_HUG;
+    int16_t kx = static_cast<int16_t>(roundf(_writerKidX));
+    int16_t ky = GROUND_Y - static_cast<int16_t>(roundf(_writerKidHop));
+    bool walking = (_writerStage == 3 || _writerStage == 6);
+    bool angry = (_writerReader == 2) && (_writerStage == 5 || _writerStage == 6);
+    bool happy = (_writerReader != 2) && (_writerStage == 5 || _writerStage == 6);
+    bool reading = (_writerStage == 4 && _writerKidHasPage);
+
+    if (kidType == VISITOR_TEDDY) {
+      drawBlanket(kx, _writerKidFace);
+    }
+    drawKid(kx, ky, _writerKidFace, kidType, _writerKidWalkPhase, walking,
+            angry, happy || (angry && _writerStage == 6), reading,
+            angry, happy, false, false);
+
+    // Crisp 4x5 white manuscript page held in their hands
+    if (_writerKidHasPage) {
+      int16_t px = kx + _writerKidFace * 5 - 1;
+      int16_t py = ky - (happy ? 14 : 12);
+      for (int16_t r = 0; r < 5; ++r) {
+        for (int16_t c = 0; c < 4; ++c) {
+          bool ink = ((r == 1 || r == 3) && (c == 1 || c == 2));
+          setFbPixel(px + c, py + r, ink ? COLOR_INK : COLOR_WHITE);
+        }
+      }
+    }
+  }
+
+  // Manuscript page fluttering down from the doghouse roof into the reader's hands
+  if (_writerPageFlying) {
+    int16_t px = static_cast<int16_t>(roundf(_writerPageX));
+    int16_t py = static_cast<int16_t>(roundf(_writerPageY));
+    for (int16_t r = 0; r < 4; ++r) {
+      for (int16_t c = 0; c < 4; ++c) {
+        bool ink = (r == 1 && (c == 1 || c == 2));
+        setFbPixel(px + c - 1, py + r - 1, ink ? COLOR_INK : COLOR_WHITE);
+      }
+    }
+  }
+
+  // Woodstock flying or perched on the doghouse roof/eave
+  if (_writerBirdVisible) {
+    renderBird(static_cast<int16_t>(roundf(_writerBirdX)),
+               static_cast<int16_t>(roundf(_writerBirdY)),
+               _writerBirdFace, _writerBirdFlap);
+  }
+}
+
+// ===========================================================================
+// Mealtime (Breakfast 8:00am, Lunch 1:00pm, Dinner 6:00pm)
+// ===========================================================================
+void SnoopyClockface::drawFoodBowl(int16_t cx, int16_t bottomY, uint8_t foodLevel, MealType meal)
+{
+  // Classic red dog dish with silver rim (7px wide x 4px tall) + heaped food mound
+  uint16_t foodCol = (meal == MEAL_BREAKFAST) ? COLOR_FOOD_BRK
+                   : (meal == MEAL_LUNCH)     ? COLOR_FOOD_LUNCH
+                                              : COLOR_FOOD_DIN;
+  if (foodLevel > 0) {
+    // Base layer of food inside the rim
+    for (int16_t dx = -2; dx <= 2; ++dx) {
+      setFbPixel(cx + dx, bottomY - 3, (dx == 0) ? COLOR_FOOD_HI : foodCol);
+    }
+    if (foodLevel >= 2) {
+      for (int16_t dx = -2; dx <= 2; ++dx) {
+        if (abs(dx) <= 1 || meal == MEAL_DINNER) {
+          setFbPixel(cx + dx, bottomY - 4, (dx == -1) ? COLOR_FOOD_HI : foodCol);
+        }
+      }
+    }
+    if (foodLevel >= 3) {
+      // Extra heaped top peak (and tiny breakfast egg-white/gold accent or dinner mound)
+      setFbPixel(cx, bottomY - 5, (meal == MEAL_BREAKFAST) ? COLOR_WHITE : COLOR_FOOD_HI);
+      setFbPixel(cx - 1, bottomY - 5, foodCol);
+      if (meal == MEAL_DINNER) setFbPixel(cx + 1, bottomY - 5, foodCol);
+    }
+  }
+
+  // Silver rim & tapered red bowl body
+  for (int16_t dx = -3; dx <= 3; ++dx) {
+    setFbPixel(cx + dx, bottomY - 2, (abs(dx) == 3) ? COLOR_BOWL_DK : COLOR_BOWL_RIM);
+    setFbPixel(cx + dx, bottomY - 1, (dx >= 2) ? COLOR_BOWL_DK : COLOR_BOWL);
+  }
+  for (int16_t dx = -2; dx <= 2; ++dx) {
+    setFbPixel(cx + dx, bottomY, (dx >= 1) ? COLOR_BOWL_DK : COLOR_BOWL);
+  }
+  // Tiny bone highlight in the center of the dish
+  setFbPixel(cx, bottomY - 1, COLOR_WHITE);
+}
+
+void SnoopyClockface::updateMeal(float dt, float e)
+{
+  if (_mealPrevElapsed < 0.0f && e > 1.0f) {
+    _mealPrevElapsed = e;
+  }
+  auto crossed = [&](float t) -> bool {
+    return _mealPrevElapsed < t && e >= t;
+  };
+
+  if (crossed(0.1f)) {
+    spawnParticle(P_Z, HOUSE_CX - 5.0f, DOG_ROOF_Y - 11.0f, -1.0f, -4.0f, 2.2f, COLOR_Z);
+  }
+  // Rising warm breakfast/dinner aroma wisps from the fresh dish
+  if ((_mealType == MEAL_BREAKFAST || _mealType == MEAL_DINNER) &&
+      (crossed(2.8f) || crossed(4.0f) || crossed(5.2f))) {
+    spawnParticle(P_SMOKE, 16.0f + randFloat(-1.5f, 1.5f), GROUND_Y - 6.0f,
+                  randFloat(-1.0f, 1.0f), -4.5f, 1.1f, COLOR_WHITE);
+  }
+  if (crossed(2.6f)) {
+    // Snoopy smells food and wakes up!
+    spawnParticle(P_BANG, HOUSE_CX - 2.0f, DOG_ROOF_Y - 17.0f, 0.0f, -2.5f, 1.1f, COLOR_BANG);
+  }
+  // Suppertime Happy Dance music notes & hearts!
+  if (crossed(4.1f) || crossed(5.0f) || crossed(5.8f)) {
+    spawnParticle(P_NOTE, 26.0f + randFloat(-4.0f, 4.0f), GROUND_Y - 19.0f,
+                  randFloat(-2.5f, 2.5f), -6.0f, 1.3f, COLOR_BANG);
+  }
+  if (crossed(4.6f) || (_mealType == MEAL_DINNER && crossed(5.4f))) {
+    spawnParticle(P_HEART, 26.0f, GROUND_Y - 20.0f, 0.0f, -5.0f, 1.4f, COLOR_HEART);
+  }
+  // Chomping crumbs flying up from the bowl!
+  if (crossed(7.5f) || crossed(8.8f) || crossed(10.1f) || crossed(11.4f)) {
+    uint16_t crumbCol = (_mealType == MEAL_BREAKFAST) ? COLOR_FOOD_BRK : COLOR_FOOD_HI;
+    spawnParticle(P_POW, 16.0f + randFloat(-2.0f, 2.0f), GROUND_Y - 6.0f,
+                  randFloat(-5.0f, 4.0f), -6.0f, 0.45f, crumbCol);
+  }
+  if (crossed(9.4f)) {
+    spawnParticle(P_HEART, 22.0f, GROUND_Y - 15.0f, 0.0f, -4.5f, 1.5f, COLOR_HEART);
+  }
+  if (crossed(12.8f)) {
+    // Dish licked sparkling clean!
+    spawnParticle(P_SPARK, 16.0f, GROUND_Y - 5.0f, 0.0f, -3.0f, 0.8f, COLOR_WHITE);
+    spawnParticle(P_HEART, 22.0f, GROUND_Y - 18.0f, 0.0f, -4.5f, 1.5f, COLOR_HEART);
+  }
+  if (crossed(18.1f)) {
+    spawnParticle(P_HEART, HOUSE_CX, DOG_ROOF_Y - 17.0f, 0.0f, -4.5f, 1.4f, COLOR_HEART);
+  }
+  if (crossed(18.9f)) {
+    spawnParticle(P_Z, HOUSE_CX - 5.0f, DOG_ROOF_Y - 11.0f, -1.0f, -4.0f, 2.2f, COLOR_Z);
+  }
+
+  _mealPrevElapsed = e;
+  (void)dt;
+}
+
+void SnoopyClockface::renderMeal(float e)
+{
+  // Same yard backdrop as renderYardScene so transitions to/from yard & daydreams are seamless
+  renderSky();
+  renderYard();
+  float backdropDim = (_skyMode == SKY_MIDDAY) ? 0.36f : 0.42f;
+  fadeToBlack(backdropDim);
+  if (_skyMode == SKY_SUNRISE || _skyMode == SKY_LOWSUN || _skyMode == SKY_SUNSET) {
+    uint16_t tint;
+    uint8_t alpha;
+    switch (_skyMode) {
+      case SKY_SUNRISE: tint = rgb565(255, 150, 120); alpha = 35; break;
+      case SKY_LOWSUN:  tint = rgb565(255, 190, 90);  alpha = 30; break;
+      case SKY_SUNSET:
+      default:          tint = rgb565(140, 50, 60);   alpha = 65; break;
+    }
+    for (int16_t i = 0; i < MATRIX_SIZE * MATRIX_SIZE; ++i) {
+      _fb[i] = blend565(_fb[i], tint, alpha);
+    }
+  }
+
+  // Charlie Brown state (walks in from left with the bowl, sets it down, waves, leaves)
+  bool charlieVisible = (e < 4.8f);
+  float charlieX = -6.0f;
+  int8_t charlieFace = 1;
+  bool charlieWalk = false;
+  bool charlieArmFwd = false;
+  bool charlieWave = false;
+  bool charlieSmile = false;
+  float charliePhase = 0.0f;
+
+  if (e < 2.2f) {
+    float u = clamp01(e / 2.2f);
+    charlieX = -6.0f + 18.0f * u; // -6 -> 12
+    charlieFace = 1;
+    charlieWalk = true;
+    charlieArmFwd = true;
+    charliePhase = e * 6.0f;
+  } else if (e < 2.7f) {
+    charlieX = 12.0f;
+    charlieFace = 1;
+    charlieArmFwd = true;
+    charlieSmile = true;
+  } else if (e < 3.0f) {
+    charlieX = 12.0f;
+    charlieFace = 1;
+    charlieWave = true;
+    charlieSmile = true;
+  } else if (e < 4.8f) {
+    float u = clamp01((e - 3.0f) / 1.8f);
+    charlieX = 12.0f - 22.0f * u; // 12 -> -10
+    charlieFace = -1;
+    charlieWalk = true;
+    charlieSmile = true;
+    charliePhase = (e - 3.0f) * 6.0f;
+  }
+
+  // Snoopy state
+  float dogX = static_cast<float>(HOUSE_CX);
+  float dogY = static_cast<float>(DOG_ROOF_Y);
+  int8_t dogFace = 1;
+  bool dogSleeping = false;
+  bool dogHidden = false;
+  bool dogBehindHouse = false;
+  const char *const *dogSpr = DOG_HIND;
+
+  if (e < 2.6f) {
+    dogSleeping = true;
+  } else if (e < 3.0f) {
+    float hop = sinf(clamp01((e - 2.6f) / 0.35f) * PI_F) * 3.0f;
+    dogY = DOG_ROOF_Y - hop;
+    dogFace = -1;
+    dogSpr = DOG_HIND;
+  } else if (e < 3.9f) {
+    float t = clamp01((e - 3.0f) / 0.9f);
+    dogX = HOUSE_CX + (26.0f - HOUSE_CX) * smoothstep01(t);
+    dogY = DOG_ROOF_Y + (GROUND_Y - DOG_ROOF_Y) * t - sinf(t * PI_F) * 8.0f;
+    dogFace = -1;
+    dogSpr = DOG_WALK_B;
+  } else if (e < 6.2f) {
+    // Iconic Suppertime Happy Dance!
+    float dtDance = e - 3.9f;
+    dogX = 26.0f;
+    dogY = GROUND_Y - fabsf(sinf(dtDance * 11.0f)) * 3.0f;
+    dogFace = -1;
+    dogSpr = (fmodf(dtDance * 7.5f, 2.0f) < 1.0f) ? DOG_HIND : DOG_WALK_B;
+  } else if (e < 6.8f) {
+    float u = clamp01((e - 6.2f) / 0.6f);
+    dogX = 26.0f - 3.0f * u; // 26 -> 23
+    dogY = static_cast<float>(GROUND_Y);
+    dogFace = -1;
+    dogSpr = (fmodf(e * 7.0f, 2.0f) < 1.0f) ? DOG_HIND : DOG_WALK_B;
+  } else if (e < 12.8f) {
+    // Gobbling up his meal!
+    dogX = 23.0f;
+    dogY = static_cast<float>(GROUND_Y);
+    dogFace = -1;
+    dogSpr = (fmodf(e * 8.0f, 2.0f) < 1.0f) ? DOG_EAT_A : DOG_EAT_B;
+  } else if (e < 13.4f) {
+    // Steps to the empty bowl to pick it up (x=12 fully clears the roof eave at x=19)
+    float u = clamp01((e - 12.8f) / 0.6f);
+    dogX = 23.0f - 11.0f * u; // 23 -> 12
+    dogY = static_cast<float>(GROUND_Y);
+    dogFace = (u < 0.65f) ? -1 : 1;
+    dogSpr = (u < 0.65f) ? ((fmodf(e * 7.0f, 2.0f) < 1.0f) ? DOG_HIND : DOG_WALK_B) : DOG_HIND;
+  } else if (e < 14.9f) {
+    // Trots behind the doghouse carrying the empty dish in his mouth
+    float u = clamp01((e - 13.4f) / 1.5f);
+    dogX = 12.0f + (static_cast<float>(HOUSE_CX) - 12.0f) * u; // 12 -> 32
+    dogY = static_cast<float>(GROUND_Y);
+    dogFace = 1;
+    dogBehindHouse = true;
+    dogSpr = (fmodf(e * 7.0f, 2.0f) < 1.0f) ? DOG_HIND : DOG_WALK_B;
+  } else if (e < 15.3f) {
+    // Dropping empty dish inside the doghouse
+    dogHidden = true;
+  } else if (e < 16.6f) {
+    // Walks back out from behind the doghouse to the left clear of the eave (x=12)
+    float u = clamp01((e - 15.3f) / 1.3f);
+    dogX = static_cast<float>(HOUSE_CX) - (static_cast<float>(HOUSE_CX) - 12.0f) * u; // 32 -> 12
+    dogY = static_cast<float>(GROUND_Y);
+    dogFace = -1;
+    dogBehindHouse = true;
+    dogSpr = (fmodf(e * 7.0f, 2.0f) < 1.0f) ? DOG_HIND : DOG_WALK_B;
+  } else if (e < 17.0f) {
+    dogX = 12.0f;
+    dogY = static_cast<float>(GROUND_Y);
+    dogFace = 1;
+    dogSpr = DOG_HIND;
+  } else if (e < 17.9f) {
+    // Jumps back up onto the roof
+    float t = clamp01((e - 17.0f) / 0.9f);
+    dogX = 12.0f + (static_cast<float>(HOUSE_CX) - 12.0f) * smoothstep01(t);
+    dogY = GROUND_Y + (DOG_ROOF_Y - GROUND_Y) * t - sinf(t * PI_F) * 8.0f;
+    dogFace = 1;
+    dogSpr = DOG_WALK_B;
+  } else if (e < 18.6f) {
+    float bounce = (e - 17.9f < 0.3f) ? sinf(((e - 17.9f) / 0.3f) * PI_F) * 2.0f : 0.0f;
+    dogX = static_cast<float>(HOUSE_CX);
+    dogY = DOG_ROOF_Y - bounce;
+    dogFace = 1;
+    dogSpr = DOG_HIND;
+  } else {
+    dogSleeping = true;
+  }
+
+  // Dog bowl position & remaining food level
+  bool bowlVisible = (e < 14.9f);
+  bool bowlBehindHouse = dogBehindHouse;
+  float bowlX = 16.0f;
+  float bowlY = static_cast<float>(GROUND_Y);
+  uint8_t foodLevel = 3;
+  if (e < 2.2f) {
+    int16_t bob = (static_cast<int>(charliePhase) % 2 == 0) ? 1 : 0;
+    bowlX = charlieX + 6.0f;
+    bowlY = static_cast<float>(GROUND_Y - 7 + bob);
+  } else if (e < 2.7f) {
+    float u = smoothstep01(clamp01((e - 2.2f) / 0.5f));
+    bowlX = 18.0f + (16.0f - 18.0f) * u;
+    bowlY = (GROUND_Y - 7.0f) + 7.0f * u;
+  } else if (e < 8.2f) {
+    foodLevel = 3;
+  } else if (e < 10.4f) {
+    foodLevel = 2;
+  } else if (e < 12.2f) {
+    foodLevel = 1;
+  } else if (e < 13.15f) {
+    foodLevel = 0;
+  } else if (e < 13.4f) {
+    // Smoothly lifts empty bowl from the grass up to Snoopy's mouth (no teleport)
+    float u = smoothstep01(clamp01((e - 13.15f) / 0.25f));
+    foodLevel = 0;
+    bowlX = 16.0f + 2.0f * u;
+    bowlY = static_cast<float>(GROUND_Y) - 10.0f * u;
+  } else if (e < 14.9f) {
+    // Carried in Snoopy's mouth behind the doghouse
+    foodLevel = 0;
+    bowlX = dogX + 6.0f;
+    bowlY = static_cast<float>(GROUND_Y - 10);
+  }
+
+  auto drawMealDog = [&]() {
+    if (dogHidden) return;
+    int16_t sx = static_cast<int16_t>(roundf(dogX));
+    int16_t sy = static_cast<int16_t>(roundf(dogY));
+    if (dogSleeping) {
+      drawDogSprite(DOG_LIE_SLEEP, DOG_LIE_SLEEP_H, sx, sy + DOG_SLEEP_OVERHANG, 1);
+      if (sinf(_animTime * 1.6f) > 0.5f) {
+        for (int16_t dx = 2; dx <= 4; ++dx) setFbPixel(sx + dx, sy - 5, DOG_WHITE);
+      }
+    } else {
+      float wagSpeed = (e >= 6.8f && e < 12.8f) ? 20.0f : 13.0f;
+      int16_t tailY = (e >= 6.8f && e < 12.8f) ? (sy - 6) : (sy - 4);
+      drawTail(sx - dogFace * 3, tailY, dogFace, 1.3f + 0.45f * sinf(_animTime * wagSpeed));
+      drawDogSprite(dogSpr, DOG_HIND_H, sx, sy, dogFace);
+    }
+  };
+
+  if (dogBehindHouse) drawMealDog();
+  if (bowlVisible && bowlBehindHouse) {
+    drawFoodBowl(static_cast<int16_t>(roundf(bowlX)),
+                 static_cast<int16_t>(roundf(bowlY)), foodLevel, _mealType);
+  }
+  renderDoghouse(0);
+  renderDecorations(false, 0);
+  if (charlieVisible) {
+    drawKid(static_cast<int16_t>(roundf(charlieX)), GROUND_Y, charlieFace, VISITOR_STARE,
+            charliePhase, charlieWalk, false, charlieWave, charlieArmFwd, false, charlieSmile);
+  }
+  if (bowlVisible && !bowlBehindHouse) {
+    drawFoodBowl(static_cast<int16_t>(roundf(bowlX)),
+                 static_cast<int16_t>(roundf(bowlY)), foodLevel, _mealType);
+  }
+  if (!dogBehindHouse) drawMealDog();
+  renderParticles();
+}
+
+// ===========================================================================
 // Demo Mode
 // ===========================================================================
 namespace {
@@ -4170,12 +6365,22 @@ const float DEMO_ACE_AIR_S = 55.0f;   // intro + one full dogfight cycle
 
 void SnoopyClockface::updateDemo(float dt, Scene &want, float &elapsed)
 {
-  enum DemoKind : uint8_t { DK_VISIT, DK_PAIR, DK_CRITTER, DK_DECOR, DK_SHORT, DK_ACE };
+  enum DemoKind : uint8_t {
+    DK_SCHOOL, DK_WRITER, DK_MEAL, DK_VISIT, DK_PAIR, DK_CRITTER, DK_DECOR, DK_SHORT, DK_ACE
+  };
   struct DemoStep {
     DemoKind kind;
     uint8_t arg;
   };
   static const DemoStep DEMO_STEPS[] = {
+    {DK_ACE,     0},                    // Flying Ace vs. Red Baron (perspective fix)
+    {DK_SCHOOL,  0},                    // Joe Cool goes to school
+    {DK_MEAL,    MEAL_BREAKFAST},       // Breakfast (8:00 am)
+    {DK_MEAL,    MEAL_LUNCH},           // Lunch (1:00 pm)
+    {DK_MEAL,    MEAL_DINNER},          // Dinner (6:00 pm)
+    {DK_WRITER,  2},                    // Typewriter story: Lucy hates it (paper scraps fix)
+    {DK_WRITER,  0},                    // Typewriter story: Charlie Brown likes it
+    {DK_WRITER,  1},                    // Typewriter story: Linus likes it
     {DK_VISIT,   VISITOR_STARE},        // Charlie Brown
     {DK_VISIT,   VISITOR_SALLY},        // Sally Brown banging on the doghouse
     {DK_PAIR,    VISITOR_STARE},        // Charlie Brown + Sally together
@@ -4197,7 +6402,6 @@ void SnoopyClockface::updateDemo(float dt, Scene &want, float &elapsed)
     {DK_SHORT,   SHORT_WEST},           // cowboy daydream
     {DK_DECOR,   1},                    // December lights
     {DK_SHORT,   SHORT_RACE},           // racecar daydream
-    {DK_ACE,     0},                    // Flying Ace vs. Red Baron, condensed
   };
   static const uint8_t DEMO_STEP_COUNT = sizeof(DEMO_STEPS) / sizeof(DEMO_STEPS[0]);
 
@@ -4211,11 +6415,17 @@ void SnoopyClockface::updateDemo(float dt, Scene &want, float &elapsed)
     _demoRunning = true;
     _demoTimer = 0.0f;
     _demoHold = 0.0f;
-    // Decorations show off best at night, Flying Ace runs at noon, else daylight sweep
-    _demoSkyHour = (step.kind == DK_DECOR) ? 21.0f
-                 : (step.kind == DK_ACE)   ? 12.0f
+    // Decorations show off best at night, Flying Ace runs at noon, school runs
+    // in bright morning daylight, meals match their real clock hour skies, else daylight sweep
+    _demoSkyHour = (step.kind == DK_DECOR)  ? 21.0f
+                 : (step.kind == DK_ACE)    ? 12.0f
+                 : (step.kind == DK_SCHOOL) ? 11.0f
+                 : (step.kind == DK_MEAL)   ? ((step.arg == MEAL_BREAKFAST) ? 8.0f
+                                             : (step.arg == MEAL_LUNCH)     ? 13.0f
+                                                                            : 18.0f)
                  : DEMO_DAY_HOURS[_demo.step % (sizeof(DEMO_DAY_HOURS) / sizeof(DEMO_DAY_HOURS[0]))];
     switch (step.kind) {
+      case DK_WRITER:  startWriter(step.arg); break;
       case DK_VISIT:   startVisit(step.arg, 0); break;
       case DK_PAIR:    startVisit(step.arg, 1); break;
       case DK_CRITTER: startCritter(step.arg); break;
@@ -4230,6 +6440,21 @@ void SnoopyClockface::updateDemo(float dt, Scene &want, float &elapsed)
 
   bool done = false;
   switch (step.kind) {
+    case DK_SCHOOL:
+      want = SCENE_SCHOOL;
+      _schoolHallLen = SCHOOL_HALL_DEMO_S;
+      elapsed = _demoTimer;
+      done = _demoTimer >= (SCHOOL_INTRO_S + SCHOOL_HALL_DEMO_S + SCHOOL_OUTRO_S);
+      break;
+    case DK_WRITER:
+      done = (_writerStage == 0 && _dogMode == DOG_SLEEP);
+      break;
+    case DK_MEAL:
+      want = SCENE_MEAL;
+      _mealType = static_cast<MealType>(step.arg);
+      elapsed = _demoTimer;
+      done = _demoTimer >= MEAL_DURATION_S;
+      break;
     case DK_VISIT:
     case DK_PAIR:
       done = (_visitorPhase == V_IDLE && _dogMode == DOG_SLEEP);
@@ -4316,9 +6541,13 @@ void SnoopyClockface::update()
   } else if (isDaydreamTime(snap)) {
     want = SCENE_DREAM;
     elapsed = snap.second + frac;
-  } else if (isShortDreamTime(snap)) {
+  } else if (isSchoolTripTime(snap, frac, elapsed)) {
+    want = SCENE_SCHOOL;
+    _schoolHallLen = SCHOOL_HALL_S;
+  } else if (isMealTime(snap, frac, _mealType, elapsed)) {
+    want = SCENE_MEAL;
+  } else if (isShortDreamTime(snap, frac, elapsed)) {
     want = SCENE_SHORT;
-    elapsed = snap.minute * 60.0f + snap.second + frac;
     _shortType = static_cast<ShortDream>(snap.hour % 4);
   }
   if (want != _scene) {
@@ -4349,6 +6578,16 @@ void SnoopyClockface::update()
     updateShort(dt, elapsed);
     updateParticles(dt);
     renderShort(elapsed);
+  } else if (_scene == SCENE_SCHOOL) {
+    updateAmbient(dt);
+    updateSchool(dt, elapsed);
+    updateParticles(dt);
+    renderSchool(elapsed);
+  } else if (_scene == SCENE_MEAL) {
+    updateAmbient(dt);
+    updateMeal(dt, elapsed);
+    updateParticles(dt);
+    renderMeal(elapsed);
   } else {
     bool daytime = _demo.enabled || (snap.hour >= 7 && snap.hour < 20);
     // There's only ice to skate on from December 1 through March 10
@@ -4360,6 +6599,7 @@ void SnoopyClockface::update()
     updateDecor(dt, snap);
     updateVisitor(dt, daytime);
     updateCritter(dt, daytime);
+    updateWriter(dt, daytime);
     updateDog(dt);
     updateParticles(dt);
 

@@ -58,7 +58,27 @@
  * doghouse) or a racecar driver (doghouse on wheels). Only the noon flying
  * ace gets the full hour and the dream-bubble reveal.
  *
+ * Joe Cool school trip: at one random school-session hour per day (9am-4pm,
+ * chosen from 9, 10, 11, 1, 2, 3, or 4), instead of that hour's short daydream,
+ * Snoopy walks into his doghouse, comes out dressed as Joe Cool (sunglasses
+ * and red sweater), and walks to the schoolhouse as the background scrolls.
+ * Inside the hallway for 5 minutes, neighborhood kids open/close lockers and
+ * walk past while Joe Cool tries to get their attention and gets ignored.
+ * Afterward, he is thrown back outside the school, tucks the outfit back into
+ * his fur, walks back to his doghouse, and hops back on top to sleep.
+ *
+ * Meals: Snoopy eats three meals a day—Breakfast at 8:00am, Lunch at 1:00pm
+ * (right after the 1pm dream reveal, or right after Joe Cool if 1pm is today's
+ * school hour), and Dinner at 6:00pm. Charlie Brown brings out his heaped red
+ * dog dish, Snoopy hops down for his happy suppertime dance, gobbles up the
+ * meal, stashes the empty dish behind his doghouse, and hops back on top to
+ * sleep. Short daydreams scheduled for 8am and 6pm play right after he eats.
+ *
  * Some kids come in pairs (Charlie Brown with Sally, or Linus with Lucy).
+ * At random daytime times, Woodstock wakes him to write a story on his
+ * vintage typewriter atop the doghouse roof, then fetches Charlie Brown,
+ * Linus, or Lucy to read it (Charlie Brown and Linus love the story; Lucy
+ * hates it and rips it into flying paper scraps).
  * Stray animals wander by too: a squirrel scampering across the
  * grass, a cat he barks at, and a butterfly that lands on his nose. At 7am on
  * October 1 and December 1 he gets up, goes around behind the doghouse and
@@ -70,12 +90,14 @@ class SnoopyClockface : public IClockface {
     static const int16_t MATRIX_SIZE             = 64;
     static const unsigned long FRAME_INTERVAL_MS = 33; // ~30 FPS
 
-    static const uint8_t CLOUD_COUNT    = 3;
-    static const uint8_t STAR_COUNT     = 16;
-    static const uint8_t FIREFLY_COUNT  = 5;
-    static const uint8_t PARTICLE_COUNT = 28;
-    static const uint8_t TUFT_COUNT     = 26;
-    static const int16_t MOON_DIAM      = 9;  // -4..+4 precomputed lunar disc mask
+    static const uint8_t CLOUD_COUNT       = 3;
+    static const uint8_t STAR_COUNT        = 16;
+    static const uint8_t FIREFLY_COUNT     = 5;
+    static const uint8_t PARTICLE_COUNT    = 28;
+    static const uint8_t TUFT_COUNT        = 26;
+    static const uint8_t HALL_LOCKER_COUNT = 6;
+    static const uint8_t HALL_KID_COUNT    = 3;
+    static const int16_t MOON_DIAM         = 9;  // -4..+4 precomputed lunar disc mask
 
     // Random visit timing (seconds). Deliberately much rarer than the
     // Christmas face's random cameos (which recur every ~2.5-8 minutes).
@@ -93,10 +115,18 @@ class SnoopyClockface : public IClockface {
     static constexpr float DREAM_FADE_IN_END_S = 15.0f;
 
     enum Scene : uint8_t {
-      SCENE_YARD  = 0,
-      SCENE_AIR   = 1,
-      SCENE_DREAM = 2,
-      SCENE_SHORT = 3   // 2-minute top-of-the-hour daydreams
+      SCENE_YARD   = 0,
+      SCENE_AIR    = 1,
+      SCENE_DREAM  = 2,
+      SCENE_SHORT  = 3,   // 2-minute top-of-the-hour daydreams
+      SCENE_SCHOOL = 4,   // Joe Cool school trip (random hour 9am-4pm)
+      SCENE_MEAL   = 5    // Breakfast (8am), Lunch (1pm), Dinner (6pm)
+    };
+
+    enum MealType : uint8_t {
+      MEAL_BREAKFAST = 0,
+      MEAL_LUNCH     = 1,
+      MEAL_DINNER    = 2
     };
 
     enum ShortDream : uint8_t {
@@ -118,8 +148,18 @@ class SnoopyClockface : public IClockface {
     static constexpr float FIRST_CRITTER_MAX_S = 480.0f;
     static constexpr float CRITTER_GAP_MIN_S   = 600.0f;   // 10 minutes
     static constexpr float CRITTER_GAP_MAX_S   = 1200.0f;  // 20 minutes
+    // Typewriter story timing (seconds), daytime random routine
+    static constexpr float FIRST_WRITER_MIN_S  = 360.0f;   // 6 minutes
+    static constexpr float FIRST_WRITER_MAX_S  = 720.0f;   // 12 minutes
+    static constexpr float WRITER_GAP_MIN_S    = 1200.0f;  // 20 minutes
+    static constexpr float WRITER_GAP_MAX_S    = 2400.0f;  // 40 minutes
     static constexpr float SHORT_DREAM_S       = 120.0f;
     static constexpr float SHORT_DREAM_DEMO_S  = 24.0f;   // Demo Mode length
+    static constexpr float SCHOOL_INTRO_S      = 15.0f;   // dress up + scroll to school
+    static constexpr float SCHOOL_HALL_S       = 300.0f;  // 5 minutes inside school
+    static constexpr float SCHOOL_HALL_DEMO_S  = 24.0f;   // Demo Mode length inside school
+    static constexpr float SCHOOL_OUTRO_S      = 14.5f;   // thrown out + walk home + sleep
+    static constexpr float MEAL_DURATION_S     = 20.0f;   // full mealtime sequence
 
     enum VisitorType : uint8_t {
       VISITOR_STARE     = 0,  // Charlie Brown
@@ -154,7 +194,8 @@ class SnoopyClockface : public IClockface {
       DOG_WALK_BACK  = 7,  // trotting home
       DOG_DECOR_WALK = 8,  // walking behind the doghouse while decorating
       DOG_INSIDE     = 9,  // inside the doghouse
-      DOG_HUG        = 10  // leaning head on Lucy's shoulder during full hug
+      DOG_HUG        = 10, // leaning head on Lucy's shoulder during full hug
+      DOG_TYPING     = 11  // seated on the roof typing on his typewriter
     };
 
     enum ParticleType : uint8_t {
@@ -172,7 +213,8 @@ class SnoopyClockface : public IClockface {
       P_BUBBLE  = 11,
       P_STREAK  = 12,
       P_BLEAH   = 13,
-      P_SLOBBER = 14
+      P_SLOBBER = 14,
+      P_PAPER   = 15
     };
 
     struct Cloud {
@@ -209,6 +251,28 @@ class SnoopyClockface : public IClockface {
       int16_t x;
       int16_t y;
       uint8_t kind; // 0 dark blade, 1 light blade, 2..4 flower colors
+    };
+
+    struct HallLocker {
+      float openAmt;     // 0.0 closed .. 1.0 open
+      uint16_t bookColA;
+      uint16_t bookColB;
+    };
+
+    struct HallKid {
+      bool active;
+      VisitorType type;
+      float x;
+      int8_t face;
+      int8_t dir;        // +1 moving right, -1 moving left
+      float speed;
+      float walkPhase;
+      bool usesLocker;   // true = stops at a locker; false = walks through
+      int8_t lockerIdx;
+      uint8_t stage;     // 0 walk in, 1 open, 2 rummage, 3 close, 4 walk out
+      float timer;
+      bool hasBook;
+      uint16_t bookCol;
     };
 
     Adafruit_GFX *_display = nullptr;
@@ -336,11 +400,54 @@ class SnoopyClockface : public IClockface {
     float _pumpkinX = 0.0f;
     int _decorDoneKey = -1;
 
+    // World-Famous Author (typewriter + Woodstock + Charlie Brown / Linus / Lucy)
+    uint8_t _writerStage = 0;       // 0 idle, 1 wake, 2 type, 3 fetch kid, 4 deliver/read, 5 react, 6 exit
+    uint8_t _writerReader = 0;      // 0 Charlie Brown, 1 Linus, 2 Lucy
+    uint8_t _writerLastReader = 255;
+    float _writerTimer = 0.0f;
+    float _writerCooldown = 0.0f;
+    float _writerFxTimer = 0.0f;
+    float _writerTypeAmt = 0.0f;    // 0 hidden .. 1 resting on roof ridge
+    float _writerPaperAmt = 0.0f;   // 0..1 paper progress rising from typewriter
+    bool _writerTyping = false;
+    bool _writerPaperInMachine = false;
+    bool _writerPageFlying = false;
+    float _writerPageX = 0.0f;
+    float _writerPageY = 0.0f;
+    bool _writerKidVisible = false;
+    bool _writerKidHasPage = false;
+    float _writerKidX = 70.0f;
+    int8_t _writerKidFace = -1;
+    float _writerKidWalkPhase = 0.0f;
+    float _writerKidHop = 0.0f;
+    bool _writerBirdVisible = false;
+    float _writerBirdX = -6.0f;
+    float _writerBirdY = 10.0f;
+    int8_t _writerBirdFace = 1;
+    bool _writerBirdFlap = false;
+    uint8_t _writerSub = 0;
+
     // Short daydream
     ShortDream _shortType = SHORT_SPACE;
     float _shortFxTimer = 0.0f;
     float _shortLen = 120.0f;      // seconds (shorter in Demo Mode)
     float _skateAwayS = 40.0f;     // empty roof while out skating (shorter in Demo Mode)
+
+    // Joe Cool school trip state
+    float _schoolHallLen = SCHOOL_HALL_S;
+    float _schoolPrevElapsed = -1.0f;
+    HallLocker _lockers[HALL_LOCKER_COUNT];
+    HallKid _hallKids[HALL_KID_COUNT];
+    float _hallSpawnTimer = 0.0f;
+    uint8_t _hallLastKid = 255;
+    int8_t _joeFace = 1;
+    uint8_t _joeAction = 0;        // 0 cool lean, 1 wave/get attention, 2 swagger dance, 3 ignored (...)
+    float _joeActionTimer = 0.0f;
+    float _joeCooldown = 0.0f;
+
+    // Mealtime state (Breakfast 8am, Lunch 1pm, Dinner 6pm)
+    MealType _mealType = MEAL_BREAKFAST;
+    float _mealPrevElapsed = -1.0f;
 
     // Demo Mode: cycles through every animation back to back (shared pacing)
     DemoScheduler _demo;
@@ -351,7 +458,10 @@ class SnoopyClockface : public IClockface {
     float _demoSkyHour = 11.0f;
 
     static bool isDaydreamTime(const TimeSnapshot &snap);
-    static bool isShortDreamTime(const TimeSnapshot &snap);
+    static bool isShortDreamTime(const TimeSnapshot &snap, float frac, float &elapsed);
+    static uint8_t schoolHourForDay(const TimeSnapshot &snap);
+    bool isSchoolTripTime(const TimeSnapshot &snap, float frac, float &elapsed) const;
+    bool isMealTime(const TimeSnapshot &snap, float frac, MealType &meal, float &elapsed) const;
 
     void initScene();
     void updateMoonPhase(const TimeSnapshot &snap);
@@ -374,7 +484,11 @@ class SnoopyClockface : public IClockface {
     void updateCritter(float dt, bool daytime);
     void renderCritter(bool front);
     void updateDecor(float dt, const TimeSnapshot &snap);
-    void renderDecorations(bool glowPass, int16_t shakeX = 0);
+    void renderDecorations(bool glowPass, int16_t shakeX = 0, int16_t worldOffsetX = 0);
+    void startWriter(int forcedReader = -1);
+    void updateWriter(float dt, bool daytime);
+    void renderTypewriter(int16_t shakeX);
+    void renderWriter();
     void updateShort(float dt, float s);
     void renderShort(float s);
     void renderSpaceDream(float s);
@@ -382,6 +496,17 @@ class SnoopyClockface : public IClockface {
     void renderWestDream(float s);
     void renderRaceDream(float s);
     void drawSeated(int16_t cx, int16_t seatY, uint8_t hat);
+    void initSchoolHall();
+    void spawnHallKid(bool forceLocker = false, float startOffset = 0.0f);
+    void updateSchool(float dt, float elapsed);
+    void updateSchoolHall(float dt);
+    void renderSchool(float elapsed);
+    void renderSchoolOutside(float camX, float doorOpen);
+    void renderSchoolHall();
+    void drawSchoolBuilding(int16_t leftX, float doorOpen);
+    void drawFoodBowl(int16_t cx, int16_t bottomY, uint8_t foodLevel, MealType meal);
+    void updateMeal(float dt, float elapsed);
+    void renderMeal(float elapsed);
     void updateDog(float dt);
     void updateParticles(float dt);
     // forcedType < 0 picks at random; companionMode: -1 random, 0 none, 1 pair
@@ -402,7 +527,7 @@ class SnoopyClockface : public IClockface {
     void renderAir(float elapsed);
     void renderDream(float sinceOne);
     void renderFields(int16_t topY);
-    void renderBiplane(int16_t cx, int16_t cy, int8_t face);
+    void renderBiplane(int16_t cx, int16_t cy, int8_t face, bool large = false);
     void renderBird(int16_t x, int16_t y, int8_t face, bool wingUp);
     void renderPilot(int16_t cx, int16_t bottomY, float elapsed);
     void fadeToBlack(float amount);
